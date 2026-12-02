@@ -57,22 +57,7 @@ export function renderShell(root, routes) {
         <button type="button" class="bottom-link" data-open-menu data-bottom-more aria-expanded="false">${icon('menu', 'size-6')}<span>Thêm</span></button>
       </nav>
 
-      <div class="fixed inset-0 z-40 hidden md:hidden" data-drawer>
-        <div class="absolute inset-0 bg-slate-900/35" data-close-menu></div>
-        <div class="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col rounded-l-3xl bg-surface shadow-2xl">
-          <div class="app-drawer-head flex items-center justify-between px-4">
-            <span class="gradient-text font-bold">${APP_NAME}</span>
-            <button class="btn-icon" data-close-menu aria-label="Đóng menu">${icon('x')}</button>
-          </div>
-          <nav class="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menu đầy đủ">${navLinks(routes)}</nav>
-          <div class="border-t border-fg/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <p class="truncate px-2 text-sm font-medium text-fg">${displayName()}</p>
-            <p class="mb-2 px-2 text-xs text-subtle">${ROLE_LABELS[p.role]}</p>
-
-            <button class="nav-link w-full" data-logout>${icon('logout')} Đăng xuất</button>
-          </div>
-        </div>
-      </div>
+      <div class="fixed inset-0 z-40 hidden md:hidden" data-drawer></div>
     </div>`,
   );
 
@@ -92,19 +77,57 @@ export function renderShell(root, routes) {
       else moreButton.removeAttribute('aria-current');
     }
   }
-  const openMenu = () => { menuOpen = true; drawer.classList.remove('hidden'); syncBottomNav(); };
-  const closeMenu = () => { menuOpen = false; drawer.classList.add('hidden'); syncBottomNav(); };
+  function markActive(scope) {
+    for (const link of $$('[data-path]', scope)) {
+      if (link.dataset.path === activePath) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  const openMenu = () => {
+    if (menuOpen) return;
+    setHtml(drawer, html`<div class="absolute inset-0 bg-slate-900/35" data-close-menu></div>
+        <div class="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col rounded-l-3xl bg-surface shadow-2xl">
+          <div class="app-drawer-head flex items-center justify-between px-4">
+            <span class="gradient-text font-bold">${APP_NAME}</span>
+            <button class="btn-icon" data-close-menu aria-label="Đóng menu">${icon('x')}</button>
+          </div>
+          <nav class="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menu đầy đủ">${navLinks(routes)}</nav>
+          <div class="border-t border-fg/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <p class="truncate px-2 text-sm font-medium text-fg">${displayName()}</p>
+            <p class="mb-2 px-2 text-xs text-subtle">${ROLE_LABELS[p.role]}</p>
+
+            <button class="nav-link w-full" data-logout>${icon('logout')} Đăng xuất</button>
+          </div>
+        </div>`);
+    markActive(drawer);
+    menuOpen = true;
+    drawer.classList.remove('hidden');
+    syncBottomNav();
+  };
+  const closeMenu = () => {
+    if (menuOpen) {
+      menuOpen = false;
+      drawer.classList.add('hidden');
+      drawer.replaceChildren();
+    }
+    syncBottomNav();
+  };
+  const logout = async () => {
+    closeMenu();
+    if (await confirmDialog({ title: 'Đăng xuất', message: 'Bạn muốn đăng xuất khỏi ứng dụng?', confirmLabel: 'Đăng xuất', danger: false })) await signOut();
+  };
   moreButton?.addEventListener('click', openMenu);
-  $$('[data-close-menu]', root).forEach((b) => b.addEventListener('click', closeMenu));
-  $$('a', drawer).forEach((a) => a.addEventListener('click', closeMenu));
-  $$('[data-logout]', root).forEach((b) =>
-    b.addEventListener('click', async () => {
+  drawer.addEventListener('click', event => {
+    if (event.target.closest('[data-logout]')) { void logout(); return; }
+    if (event.target.closest('[data-close-menu]')) { closeMenu(); return; }
+    const link = event.target.closest('a[data-path]');
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      event.preventDefault();
+      location.hash = link.getAttribute('href');
       closeMenu();
-      if (await confirmDialog({ title: 'Đăng xuất', message: 'Bạn muốn đăng xuất khỏi ứng dụng?', confirmLabel: 'Đăng xuất', danger: false })) {
-        await signOut();
-      }
-    }),
-  );
+    }
+  });
+  $('[data-logout]', root)?.addEventListener('click', logout);
 
   const titleEl = $('[data-page-title]', root);
   const actionEl = $('[data-header-action]', root);
@@ -143,10 +166,7 @@ export function renderShell(root, routes) {
       closeMenu();
       void refreshReminders({ force: route.path === '/' || route.path === '/thong-bao' });
       setHeader(route.label, null);
-      $$('[data-path]', root).forEach((a) => {
-        if (a.dataset.path === route.navPath) a.setAttribute('aria-current', 'page');
-        else a.removeAttribute('aria-current');
-      });
+      markActive(root);
     },
   };
 }

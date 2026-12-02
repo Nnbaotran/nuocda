@@ -13,8 +13,11 @@ self.addEventListener('activate', event => {
 });
 
 async function fallback(req) {
+  const current = await caches.open(CACHE);
+  const cached = await current.match(req);
+  if (cached) return cached;
   const keys = await caches.keys();
-  const ordered = [CACHE, ...keys.filter(k => k.startsWith('lexuan-') && k !== CACHE).reverse()];
+  const ordered = keys.filter(k => k.startsWith('lexuan-') && k !== CACHE).reverse();
   for (const key of ordered) {
     const cache = await caches.open(key);
     const hit = await cache.match(req);
@@ -24,7 +27,10 @@ async function fallback(req) {
 }
 async function remember(req,res) {
   if (!res.ok || res.redirected) return;
-  try { await (await caches.open(CACHE)).put(req,res.clone()); } catch { /* cache quota must not break online app */ }
+  try {
+    const copy = res.clone();
+    await (await caches.open(CACHE)).put(req,copy);
+  } catch { /* cache quota must not break online app */ }
 }
 self.addEventListener('fetch', event => {
   const req = event.request;
@@ -35,7 +41,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const res = await fetch(req, {cache:'no-cache'});
-        if (res.headers.get('content-type')?.includes('text/html')) await remember('/',res);
+        if (res.headers.get('content-type')?.includes('text/html')) event.waitUntil(remember('/',res));
         return res;
       } catch {
         return (await fallback('/')) || new Response('Không có kết nối mạng. Vui lòng kết nối lại.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
@@ -55,7 +61,7 @@ self.addEventListener('fetch', event => {
       const res = await fetch(req, mutable ? {cache:'no-cache'} : undefined);
       const type = res.headers.get('content-type') || '';
       // Do not cache SPA fallback HTML in place of missing JS/CSS.
-      if (!type.includes('text/html')) await remember(req,res);
+      if (!type.includes('text/html')) event.waitUntil(remember(req,res));
       return res;
     } catch {
       const hit = await fallback(req);
