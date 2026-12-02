@@ -52,7 +52,7 @@ export function renderShell(root, routes) {
 
       <nav class="glass-nav app-bottom-nav fixed z-30 flex rounded-3xl md:hidden" aria-label="Điều hướng nhanh">
         ${bottom.map((r) => r.primary
-          ? html`<a href="#${r.path}" class="bottom-link bottom-primary" data-path="${r.path}"><span class="bottom-primary-icon grid shrink-0 place-items-center rounded-full bg-accent text-white">${icon(r.icon, 'size-7')}</span><span class="font-bold">${r.label}</span></a>`
+          ? html`<a href="#${r.path}" class="bottom-link bottom-primary" data-path="${r.path}" aria-label="${r.label}" title="${r.label}"><span class="bottom-primary-icon grid shrink-0 place-items-center rounded-full bg-accent text-white">${icon(r.icon, 'bottom-primary-glyph')}</span></a>`
           : html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}">${icon(r.icon, 'size-6')}<span>${r.label}</span></a>`)}
         <button type="button" class="bottom-link" data-open-menu data-bottom-more aria-expanded="false">${icon('menu', 'size-6')}<span>Thêm</span></button>
       </nav>
