@@ -286,7 +286,7 @@
     padding: .125rem .125rem .375rem;
     border-radius: 1rem;
   }
-  .app-bottom-nav .bottom-link[data-active] {
+  .app-bottom-nav .bottom-link:not(.bottom-primary)[data-active] {
     background: #d7ebfa;
     color: var(--c-accent-ink);
     font-weight: 700;
@@ -304,10 +304,7 @@
     background: transparent;
     pointer-events: none;
   }
-  .app-bottom-nav .bottom-link[data-active]::after { background: var(--c-accent); }
-  .app-bottom-nav .bottom-primary[data-active] .bottom-primary-icon {
-    box-shadow: 0 0 0 3px #b9ddf7, 0 4px 12px rgba(34,107,181,.32);
-  }
+  .app-bottom-nav .bottom-link:not(.bottom-primary)[data-active]::after { background: var(--c-accent); }
 
   .modal-backdrop {
     @apply fixed inset-0 z-50 flex items-end justify-center bg-slate-900/35 transition-opacity duration-150 md:items-center md:p-4;
