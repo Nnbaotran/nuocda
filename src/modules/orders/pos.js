@@ -1,8 +1,8 @@
 // Màn hình bán hàng kiểu POS — dùng chung cho LÊN ĐƠN MỚI và SỬA ĐƠN.
 // Thiết kế cho người lớn tuổi / ít dùng công nghệ:
-//   - 4 bước, mỗi màn hình chỉ làm 1 việc: ① Chọn hàng → ② Cách trả tiền → ③ Xác nhận → ④ Xong
+// Chọn hàng và phương thức thanh toán cùng màn hình; nhập trả một phần khi cần, rồi xác nhận.
 //   - Nút cao ≥ 56px, chữ to, tiền hiện rất to; bấm ô sản phẩm = thêm 1 (rung nhẹ trên Android)
-//   - Mọi thao tác chọn hàng nằm trên chính ô hàng: số tròn đỏ = nhập số lượng, cây bút = sửa giá
+//   - Mọi thao tác chọn hàng nằm trên chính ô hàng: số tròn xanh = nhập số lượng, cây bút = sửa giá
 //   - Không phải gõ bàn phím: có bàn phím số to ngay trên màn hình
 //   - Màu theo việc: xanh lá = đồng ý/trả tiền, vàng = ghi nợ, xanh lam = trả một phần, đỏ = xoá
 // Chỉ vẽ lại phần thay đổi (ô được bấm, giỏ hàng, thanh tổng tiền), không vẽ lại cả trang.
@@ -10,7 +10,7 @@ import { fromLocalInputVN, toLocalInputVN } from '../../lib/dates.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { formatQty, formatVND } from '../../lib/format.js';
 import { confirmDialog, icon, openModal } from '../../lib/ui.js';
-import { balanceLabel, lineTotal } from './logic.js';
+import { lineTotal } from './logic.js';
 import {
   addOne, cartCount, cartItems, cartLines, cartTotal, createCart,
   keypadPress, keypadValue, quickAmounts, setPrice, setQty,
@@ -92,33 +92,24 @@ export function mountPos(container, opts) {
     st.paid = initial.paid;
     st.paidText = initial.paid ? String(initial.paid) : '';
   }
-  const priceOf = (id) => rows.find((r) => r.product_id === id)?.price ?? 0;
+  const rowById = new Map(rows.map(r => [r.product_id, r]));
+  const priceOf = id => rowById.get(id)?.price ?? 0;
+  let tileRefs = new Map(), pickBar = null;
   const total = () => cartTotal(st.cart);
   const paidNow = () => (st.pay === 'full' ? total() : st.pay === 'debt' ? 0 : st.paid);
 
   // ---------- Khung chung ----------
   const head = (n, text) => html`<h3 class="flex items-center gap-3 text-xl font-bold text-fg">
     <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-lg text-white">${n}</span>${text}</h3>`;
-  const customerStrip = () => html`<div class="card flex items-center gap-3 p-3">
-    <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent/10 text-xl font-black text-accent-ink">${customer.name.trim().charAt(0).toUpperCase()}</span>
-    <div class="min-w-0 flex-1">
-      <p class="text-sm text-muted">${mode === 'edit' ? 'Sửa đơn của khách' : 'Bán cho khách'}</p>
-      <p class="text-2xl leading-tight font-bold break-words text-fg">${customer.name}</p>
-      ${opts.balance != null ? html`<p class="text-base ${opts.balance > 0 ? 'text-warn' : 'text-good'}">${balanceLabel(opts.balance).text}</p>` : ''}
-    </div>
-    ${onChangeCustomer && mode === 'create' ? html`<button type="button" class="btn-secondary min-h-12 shrink-0 self-start px-3 text-base" data-act="change-customer">Đổi khách</button>` : ''}
-  </div>`;
-
   // Thanh ghim đáy chứa nút chính của từng bước (luôn thấy, không phải kéo xuống)
   const barCls = () => `${fixedBar
-    ? 'fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-0 md:left-64'
-    : 'sticky bottom-0 z-10 -mx-5 -mb-4'} border-t border-fg/10 bg-surface/95 px-4 py-3 shadow-[0_-8px_24px_var(--c-shadow)] backdrop-blur`;
+    ? 'fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 md:bottom-0 md:left-64'
+    : 'sticky bottom-0 z-10 -mx-5 -mb-4'} border-t border-fg/10 bg-surface px-3 py-2 shadow-[0_-5px_16px_var(--c-shadow)]`;
   const actionBar = (inner) => html`<div class="${barCls()}"><div class="mx-auto flex max-w-xl items-center gap-3">${inner}</div></div>`;
-  const pad = () => (fixedBar ? 'pb-44 md:pb-28' : 'pb-4');
+  const pad = () => (fixedBar ? 'pb-32 md:pb-20' : 'pb-4');
 
   function render() {
     if (st.step === 'pick') return renderPick();
-    if (st.step === 'pay') return renderPay();
     if (st.step === 'partial') return renderPartial();
     if (st.step === 'confirm') return renderConfirm();
     return renderDone();
@@ -130,90 +121,72 @@ export function mountPos(container, opts) {
     const active = rows.filter((r) => r.is_active || st.cart.has(r.product_id));
     setHtml(
       container,
-      html`<div class="space-y-5 ${pad()}">
-        ${customerStrip()}
-        <section class="space-y-3">
-          ${head(1, 'Chọn hàng')}
-          <div class="flex items-start justify-between gap-3">
-            <p class="text-base text-muted">Bấm vào ô hàng để thêm 1. Bấm số tròn đỏ để nhập số lượng, bấm bút để sửa giá.</p>
+      html`<div class="space-y-3 ${pad()}">
+        <section class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-fg">Chọn hàng</h2>
             <button type="button" class="hidden min-h-11 shrink-0 rounded-xl px-3 text-base font-semibold text-bad hover:bg-rose-500/10" data-act="clear" data-clear>${icon('trash', 'size-5 inline')} Xoá hết</button>
           </div>
+          <p class="text-xs text-muted">Chạm để thêm 1 · Số tròn: số lượng · Bút: giá bán</p>
           ${active.length
-            ? html`<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            ? html`<div class="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
                 ${active.map((r) => html`<div class="pos-tile" data-tile="${r.product_id}" role="button" tabindex="0" aria-label="Thêm 1 ${r.unit} ${r.name}">
                   <button type="button" class="pos-badge hidden" data-badge="${r.product_id}" aria-label="Nhập số lượng ${r.name}"></button>
-                  <span class="pr-10 text-xl leading-tight font-bold text-fg">${r.name}</span>
+                  <span class="pr-7 text-base leading-tight font-bold text-fg md:text-lg">${r.name}</span>
                   <span>
                     <span class="flex w-full items-center justify-between gap-2">
-                      <span class="text-lg font-semibold text-accent-ink tabular-nums" data-price-text>${formatVND(r.price)}</span>
+                      <span class="text-base font-semibold text-accent-ink tabular-nums" data-price-text>${formatVND(r.price)}</span>
                       <button type="button" class="pos-pen" data-price="${r.product_id}" aria-label="Sửa giá ${r.name}">${icon('edit', 'size-5')}</button>
                     </span>
-                    <span class="block text-sm text-muted" data-unit-text>mỗi ${r.unit}</span>
+                    <span class="block text-xs text-muted" data-unit-text>mỗi ${r.unit}</span>
                   </span>
                 </div>`)}
               </div>`
             : html`<p class="card text-lg text-muted">Chưa có sản phẩm đang bán. Thêm ở mục Sản phẩm.</p>`}
         </section>
-        <div class="${barCls()}" data-bar></div>
+        <div class="${barCls()}" data-bar>
+          <div class="mx-auto flex max-w-5xl flex-col gap-2 md:flex-row md:items-center">
+            <div class="min-w-0 flex-1 flex items-baseline justify-between gap-2 md:block">
+              <p class="text-xs text-muted" data-cart-count>Tổng tiền</p>
+              <p class="truncate text-2xl font-black text-fg tabular-nums" data-cart-total aria-live="polite">0 ₫</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 md:min-w-[24rem]">
+              <button type="button" class="pos-pay" data-pay="full">Khách trả đủ</button>
+              <button type="button" class="pos-pay" data-pay="debt">Ghi nợ hết</button>
+              <button type="button" class="pos-pay" data-pay="partial">Trả một phần</button>
+            </div>
+          </div>
+        </div>
       </div>`,
     );
+    tileRefs = new Map($$('[data-tile]', container).map(tile => [tile.dataset.tile, {
+      tile, badge: $('[data-badge]', tile), price: $('[data-price-text]', tile), unit: $('[data-unit-text]', tile),
+    }]));
+    pickBar = { count: $('[data-cart-count]', container), total: $('[data-cart-total]', container),
+      buttons: $$('[data-pay]', container), clear: $('[data-clear]', container) };
     refreshPick();
   }
 
-  function refreshPick() {
-    for (const tile of $$('[data-tile]', container)) {
-      const id = tile.dataset.tile;
-      const item = st.cart.get(id);
-      const row = rows.find((r) => r.product_id === id);
-      tile.dataset.inCart = item ? 'true' : 'false';
-      const b = $('[data-badge]', tile);
-      b.classList.toggle('hidden', !item);
-      b.textContent = item ? formatQty(item.qty) : '';
+  function refreshPick(changedId) {
+    if (st.step !== 'pick' || !pickBar) return;
+    const entries = changedId ? [[changedId, tileRefs.get(changedId)]] : tileRefs;
+    for (const [id, refs] of entries) {
+      if (!refs) continue;
+      const item = st.cart.get(id), row = rowById.get(id);
+      refs.tile.dataset.inCart = item ? 'true' : 'false';
+      refs.badge.classList.toggle('hidden', !item);
+      refs.badge.textContent = item ? formatQty(item.qty) : '';
       const custom = item && item.price !== row.price;
-      $('[data-price-text]', tile).textContent = formatVND(item?.price ?? row.price);
-      const unitEl = $('[data-unit-text]', tile);
-      unitEl.textContent = custom ? `mỗi ${row.unit} · giá sửa` : `mỗi ${row.unit}`;
-      unitEl.classList.toggle('text-warn', !!custom);
-      unitEl.classList.toggle('text-muted', !custom);
+      refs.price.textContent = formatVND(item?.price ?? row.price);
+      refs.unit.textContent = custom ? `mỗi ${row.unit} · giá sửa` : `mỗi ${row.unit}`;
+      refs.unit.classList.toggle('text-warn', !!custom);
+      refs.unit.classList.toggle('text-muted', !custom);
     }
-    const t = total();
-    const count = cartCount(st.cart);
-    $('[data-clear]', container)?.classList.toggle('hidden', !count);
-    setHtml(
-      $('[data-bar]', container),
-      html`<div class="mx-auto flex max-w-5xl items-center gap-3">
-        <div class="min-w-0 flex-1">
-          <p class="text-sm text-muted">Tổng tiền ${count ? `(${count} loại hàng)` : ''}</p>
-          <p class="truncate text-3xl font-black text-fg tabular-nums">${formatVND(t)}</p>
-        </div>
-        <button type="button" class="btn-success w-auto min-w-40" data-act="to-pay" ${!count ? 'disabled' : ''}>Tiếp tục ${icon('back', 'size-6 rotate-180')}</button>
-      </div>`,
-    );
-  }
-
-  // ---------- ② Cách trả tiền ----------
-  function renderPay() {
-    const t = total();
-    setHtml(
-      container,
-      html`<div class="mx-auto max-w-xl space-y-5 pb-6">
-        ${customerStrip()}
-        ${head(2, 'Khách trả tiền thế nào?')}
-        <div class="card text-center">
-          <p class="text-lg text-muted">Tổng tiền đơn</p>
-          <p class="text-5xl font-black text-fg tabular-nums">${formatVND(t)}</p>
-        </div>
-        <div class="space-y-3">
-          <button type="button" class="btn-success min-h-20 flex-col gap-0 text-2xl" data-pay="full">${icon('check', 'size-7 inline')} Khách trả đủ
-            <span class="text-base font-semibold opacity-90">Nhận ${formatVND(t)}</span></button>
-          <button type="button" class="btn-warning min-h-20 flex-col gap-0 text-2xl" data-pay="debt">Ghi nợ hết
-            <span class="text-base font-semibold opacity-80">Khách chưa trả đồng nào</span></button>
-          <button type="button" class="btn-info min-h-20 flex-col gap-0 text-2xl" data-pay="partial" ${t <= 0 ? 'disabled' : ''}>Trả một phần
-            <span class="text-base font-semibold opacity-90">Phần còn lại ghi nợ</span></button>
-        </div>
-        <button type="button" class="pos-btn" data-act="back-pick">${icon('back', 'size-6')} Quay lại chọn hàng</button>
-      </div>`,
-    );
+    const t = total(), count = cartCount(st.cart);
+    pickBar.clear?.classList.toggle('hidden', !count);
+    pickBar.count.textContent = count ? `Tổng tiền (${count} loại hàng)` : 'Tổng tiền';
+    pickBar.total.textContent = formatVND(t);
+    for (const button of pickBar.buttons) button.disabled = !count || (button.dataset.pay === 'partial' && t <= 0);
   }
 
   // ---------- ②b Trả một phần: nhập số tiền ----------
@@ -314,6 +287,7 @@ export function mountPos(container, opts) {
   }
 
   async function save() {
+    if (st.saving || !cartCount(st.cart) || st.step !== 'confirm') return;
     st.note = $('[data-note]', container)?.value.trim() ?? st.note;
     const d = $('[data-date]', container)?.value;
     st.orderDate = d ? fromLocalInputVN(d) : st.orderDate;
@@ -336,38 +310,46 @@ export function mountPos(container, opts) {
   }
 
   function go(step) {
+    if (step !== 'pick') { tileRefs.clear(); pickBar = null; }
     st.step = step;
     render();
     (fixedBar ? window : container.closest('.overflow-y-auto') ?? window).scrollTo?.({ top: 0 });
   }
 
+  async function changeCustomer() {
+    if (!onChangeCustomer || st.saving || !container.isConnected) return;
+    if (st.step !== 'done' && cartCount(st.cart) && !(await confirmDialog({ title: 'Đổi khách?', message: 'Đơn đang chọn chưa lưu. Bạn muốn bỏ đơn này để chọn khách khác?', confirmLabel: 'Đổi khách' }))) return;
+    if (container.isConnected && !st.saving) return onChangeCustomer();
+  }
+
   // ---------- Một bộ bắt sự kiện cho cả màn hình (gán onclick để không bị gắn trùng) ----------
   container.onclick = async (e) => {
     const b = e.target.closest('button, [data-tile]');
-    if (!b || b.disabled) return;
+    if (!b || b.disabled || st.saving || !container.contains(b)) return;
     const d = b.dataset;
     if (d.tile) {
       addOne(st.cart, d.tile, priceOf(d.tile));
       buzz();
-      return refreshPick();
+      return refreshPick(d.tile);
     }
     if (d.badge) {
-      const row = rows.find((r) => r.product_id === d.badge);
+      const row = rowById.get(d.badge);
       const q = await openKeypad({ title: `Số lượng ${row.name}`, sub: `Tính theo ${row.unit}. Bấm 0 rồi Xong để bỏ hàng này khỏi đơn.`, mode: 'qty', value: st.cart.get(d.badge)?.qty });
-      if (q !== null) { setQty(st.cart, d.badge, q, row.price); refreshPick(); }
+      if (q !== null && container.isConnected && st.step === 'pick') { setQty(st.cart, d.badge, q, row.price); refreshPick(d.badge); }
       return;
     }
     if (d.price) {
-      const row = rows.find((r) => r.product_id === d.price);
+      const row = rowById.get(d.price);
       const p = await openKeypad({ title: `Giá ${row.name} cho đơn này`, sub: `Giá thường: ${formatVND(row.price)} mỗi ${row.unit}`, mode: 'money', value: st.cart.get(d.price)?.price ?? row.price });
-      if (p !== null) {
+      if (p !== null && container.isConnected && st.step === 'pick') {
         if (!st.cart.has(d.price)) addOne(st.cart, d.price, row.price); // sửa giá = bán hàng này, mặc định 1
         setPrice(st.cart, d.price, p);
-        refreshPick();
+        refreshPick(d.price);
       }
       return;
     }
     if (d.pay) {
+      if (st.step !== 'pick' || !cartCount(st.cart) || (d.pay === 'partial' && total() <= 0)) return;
       st.pay = d.pay;
       if (d.pay === 'partial') { if (!(st.paid > 0 && st.paid < total())) st.paidText = ''; return go('partial'); }
       return go('confirm');
@@ -375,9 +357,6 @@ export function mountPos(container, opts) {
     if (d.pkey) { st.paidText = keypadPress(st.paidText, d.pkey, 'money'); buzz(); return refreshPartial(); }
     if (d.amount) { st.paidText = d.amount; buzz(); return refreshPartial(); }
     switch (d.act) {
-      case 'to-pay':
-        if (!cartCount(st.cart)) return;
-        return go('pay');
       case 'clear':
         if (await confirmDialog({ title: 'Xoá hết hàng đã chọn?', message: 'Bỏ toàn bộ hàng trong đơn đang lên.', confirmLabel: 'Xoá hết' })) {
           st.cart.clear();
@@ -385,7 +364,7 @@ export function mountPos(container, opts) {
         }
         return;
       case 'back-pick': return go('pick');
-      case 'back-pay': return go('pay');
+      case 'back-pay': return go('pick');
       case 'partial-ok':
         st.paid = keypadValue(st.paidText);
         return go('confirm');
@@ -394,7 +373,7 @@ export function mountPos(container, opts) {
         st.cart.clear(); st.pay = null; st.paid = 0; st.paidText = ''; st.note = ''; st.orderDate = null; st.result = null;
         return go('pick');
       case 'view': return onViewOrder?.(st.result.id);
-      case 'change-customer': return onChangeCustomer?.();
+      case 'change-customer': return changeCustomer();
       default:
     }
   };
@@ -409,5 +388,5 @@ export function mountPos(container, opts) {
   };
 
   render();
-  return { lineTotal };
+  return { lineTotal, changeCustomer };
 }

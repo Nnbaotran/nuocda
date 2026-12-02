@@ -40,10 +40,10 @@ export function renderShell(root, routes) {
       </aside>
 
       <header class="glass-nav sticky top-0 z-20 md:mx-4 md:mt-3 md:rounded-2xl">
-        <div class="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 md:h-16 md:px-6">
+        <div class="mx-auto flex h-12 max-w-5xl items-center gap-2 px-3 md:h-14 md:px-5">
           <img src="/assets/logo-v5.svg" alt="" class="size-8 md:hidden" />
           <h1 class="min-w-0 flex-1 truncate font-semibold text-fg" data-page-title>${APP_NAME}</h1>
-          <span class="gradient-text hidden text-sm font-semibold sm:inline md:hidden">${APP_NAME}</span>
+          <button type="button" class="btn-secondary shrink-0 px-2 text-sm" data-header-action hidden style="display:none">Đổi khách</button>
           <a href="#/thong-bao" class="btn-icon relative" aria-label="Thông báo công nợ">${icon('bell')}<span data-reminder-count hidden class="absolute -top-1 -right-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-white"></span></a>
           <button class="btn-icon md:hidden" data-open-menu aria-label="Mở menu">${icon('menu')}</button>
         </div>
@@ -92,6 +92,16 @@ export function renderShell(root, routes) {
     }),
   );
 
+  const titleEl = $('[data-page-title]', root);
+  const actionEl = $('[data-header-action]', root);
+  function setHeader(title, action) {
+    titleEl.textContent = title;
+    titleEl.title = title;
+    actionEl.hidden = !action;
+    actionEl.style.display = action ? '' : 'none';
+    actionEl.onclick = action ?? null;
+    document.title = `${title} – ${APP_NAME}`;
+  }
   let refreshId = 0, lastCheck = 0, lastDay = '';
   async function refreshReminders({ force = false } = {}) {
     const day = todayVN();
@@ -111,10 +121,10 @@ export function renderShell(root, routes) {
   return {
     page: $('#page', root),
     refreshReminders,
+    setHeader,
     setActive(route) {
       void refreshReminders({ force: route.path === '/' || route.path === '/thong-bao' });
-      $('[data-page-title]', root).textContent = route.label;
-      document.title = `${route.label} – ${APP_NAME}`;
+      setHeader(route.label, null);
       $$('[data-path]', root).forEach((a) => {
         if (a.dataset.path === route.navPath) a.setAttribute('aria-current', 'page');
         else a.removeAttribute('aria-current');

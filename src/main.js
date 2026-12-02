@@ -45,7 +45,7 @@ async function navigate() {
   setHtml(page, loadingState(3));
   shell.page.replaceChildren(page);
   try {
-    await route.render(page, { routes, params: route.params, signal });
+    await route.render(page, { routes, params: route.params, signal, setHeader: (title, action) => { if (!signal.aborted && id === navId) shell.setHeader(title, action); } });
   } catch (err) {
     if (id === navId) setHtml(page, errorState('Không tải được trang (mất mạng?). Bấm để thử lại.', () => navigate()));
     console.error(err);

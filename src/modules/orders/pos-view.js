@@ -47,49 +47,50 @@ export async function renderPosPickCustomer(root) {
 
   try {
     [customers, balances] = await Promise.all([listCustomers(), customerBalances()]);
-    draw();
+    if (!root.isConnected) return;
+    draw($('[data-q]', section).value);
     $('[data-q]', section).addEventListener('input', (e) => draw(e.target.value));
   } catch (err) {
     setHtml(list, errorState(err.message, () => renderPosPickCustomer(root)));
   }
 }
 
-/** Dữ liệu cho POS của 1 khách: thông tin khách, hàng + giá riêng, nợ hiện tại. */
+/** POS chỉ tải hồ sơ, sản phẩm và giá; không tải sổ công nợ khi đã bỏ thẻ khách. */
 export async function loadPosData(customerId) {
-  const [customer, products, prices, balances] = await Promise.all([
+  const [customer, products, prices] = await Promise.all([
     getCustomer(customerId),
     listProducts(),
     getCustomerPrices(customerId),
-    customerBalances(),
   ]);
   const rows = buildPriceRows(products, prices).map((r) => ({ product_id: r.product_id, name: r.name, unit: r.unit, is_active: r.is_active, price: r.price }));
-  return { customer, rows, balance: balances.get(customerId) ?? 0 };
+  return { customer, rows };
 }
 
 /** Vẽ POS lên đơn mới (dùng ở trang Bán hàng và thẻ Bán hàng trong hồ sơ khách). */
-export async function mountCreatePos(container, customerId, { allowChangeCustomer = true } = {}) {
+export async function mountCreatePos(container, customerId, { allowChangeCustomer = true, setHeader, signal } = {}) {
   setHtml(container, loadingState(4));
   try {
-    const { customer, rows, balance } = await loadPosData(customerId);
+    const { customer, rows } = await loadPosData(customerId);
+    if (signal?.aborted || !container.isConnected) return;
     if (!customer.is_active) {
       return setHtml(container, html`<div class="card py-10 text-center text-xl text-muted">Khách <strong class="text-fg">${customer.name}</strong> đang ngừng giao dịch.<br />
         <a class="mt-4 inline-block text-accent-ink underline" href="#/khach-hang/${customer.id}">Mở hồ sơ để cho giao dịch lại</a></div>`);
     }
-    mountPos(container, {
+    const pos = mountPos(container, {
       customer,
       rows,
-      balance,
       mode: 'create',
       onSave: async ({ items, paid, note, orderDate }) => createOrder({ customerId: customer.id, items, paid, note, orderDate }),
       onViewOrder: (id) => (location.hash = `#/don-hang/${id}`),
       onChangeCustomer: allowChangeCustomer ? () => (location.hash = '#/ban-hang') : null,
     });
+    setHeader?.(`Lên đơn cho ${customer.name}`, allowChangeCustomer ? pos.changeCustomer : null);
   } catch (err) {
-    setHtml(container, errorState(err.message, () => mountCreatePos(container, customerId, { allowChangeCustomer })));
+    if (!signal?.aborted && container.isConnected) setHtml(container, errorState(err.message, () => mountCreatePos(container, customerId, { allowChangeCustomer, setHeader, signal })));
   }
 }
 
 /** #/ban-hang/:id */
-export function renderPosPage(root, { params }) {
-  return mountCreatePos(root, params.id);
+export function renderPosPage(root, { params, setHeader, signal }) {
+  return mountCreatePos(root, params.id, { setHeader, signal });
 }

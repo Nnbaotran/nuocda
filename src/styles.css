@@ -122,14 +122,18 @@
   }
   /* Ô sản phẩm: bấm 1 lần = thêm 1 */
   .pos-tile {
-    @apply relative flex min-h-32 flex-col justify-between rounded-2xl border-2 border-fg/12 bg-surface p-4 text-left shadow-sm transition duration-150 select-none hover:-translate-y-0.5 hover:border-accent/50 active:scale-[0.97];
+    @apply relative flex min-h-24 flex-col justify-between rounded-2xl border-2 border-fg/12 bg-surface p-3 text-left shadow-sm transition duration-150 select-none hover:-translate-y-0.5 hover:border-accent/50 active:scale-[0.97];
   }
   .pos-tile[data-in-cart="true"] {
     @apply border-accent bg-accent/[0.06];
   }
   .pos-badge {
-    @apply absolute -top-3 -right-2 z-10 grid h-11 min-w-11 place-items-center rounded-full bg-accent px-2 text-xl font-black text-white shadow-lg ring-4 ring-page;
+    @apply absolute -top-2 -right-1 z-10 grid h-9 min-w-9 place-items-center rounded-full bg-accent px-2 text-base font-black text-white shadow-lg ring-4 ring-page;
   }
+  .pos-pay { @apply min-h-12 rounded-xl px-2 text-sm font-bold leading-tight transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 md:px-4 md:text-base; }
+  .pos-pay[data-pay="full"] { @apply bg-emerald-600 text-white hover:bg-emerald-500; }
+  .pos-pay[data-pay="debt"] { @apply bg-amber-400 text-amber-950 hover:bg-amber-300; }
+  .pos-pay[data-pay="partial"] { @apply bg-sky-600 text-white hover:bg-sky-500; }
   /* Cây bút sửa giá trên ô hàng */
   .pos-pen {
     @apply grid size-9 shrink-0 place-items-center rounded-lg text-accent-ink/70 transition hover:bg-accent/12 hover:text-accent-ink active:scale-90;
@@ -257,8 +261,8 @@
   to { transform: translateY(0); opacity: 1; }
 }
 @keyframes fade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
