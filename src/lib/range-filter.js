@@ -1,4 +1,5 @@
 // Bộ lọc khoảng ngày dùng chung: các nút nhanh (Hôm nay, Tháng này…) + "Tuỳ chọn" từ ngày – đến ngày.
+import { setDateValue } from './date-input.js';
 import { isDateStr, PRESETS, presetRange, todayVN } from './dates.js';
 import { $, $$, html, setHtml } from './dom.js';
 
@@ -56,8 +57,8 @@ export function mountRangeFilter(container, { initial = 'month', onChange }) {
     if (id === current.preset) return;
     if (id === 'custom') {
       current = { preset: 'custom', from: current.from ?? today, to: current.to ?? today };
-      fromEl.value = current.from;
-      toEl.value = current.to;
+      setDateValue(fromEl,current.from);
+      setDateValue(toEl,current.to);
     } else {
       current = { preset: id, ...presetRange(id, today) };
     }

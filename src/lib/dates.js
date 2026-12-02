@@ -6,7 +6,8 @@ const dateTimeVN = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numer
 
 /** Ngày hôm nay ở Việt Nam: '2026-11-25' */
 export function todayVN(now = new Date()) {
-  return dayVN.format(now);
+  const parts = Object.fromEntries(dayVN.formatToParts(now).map(p => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function toUTCDate(s) {
@@ -88,5 +89,20 @@ export function toLocalInputVN(date = new Date()) {
 
 /** '2026-11-25T13:05' (giờ VN) -> '2026-11-25T13:05:00+07:00' */
 export function fromLocalInputVN(value) {
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00+07:00` : null;
+  return /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value) && isDateStr(value.slice(0,10)) ? `${value}:00+07:00` : null;
+}
+export function displayInputDate(value, withTime = false) {
+  if (!value) return '';
+  const date = formatDateStr(value.slice(0,10));
+  if (!date) return '';
+  return withTime ? `${date} ${value.slice(11,16)}` : date;
+}
+export function parseInputDate(text, withTime = false) {
+  const m = String(text ?? '').trim().match(withTime
+    ? /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+([01]\d|2[0-3]):([0-5]\d)$/
+    : /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return '';
+  const date = `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  if (!isDateStr(date)) return '';
+  return withTime ? `${date}T${m[4]}:${m[5]}` : date;
 }

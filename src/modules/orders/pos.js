@@ -6,6 +6,7 @@
 //   - Không phải gõ bàn phím: có bàn phím số to ngay trên màn hình
 //   - Màu theo việc: xanh lá = đồng ý/trả tiền, vàng = ghi nợ, xanh lam = trả một phần, đỏ = xoá
 // Chỉ vẽ lại phần thay đổi (ô được bấm, giỏ hàng, thanh tổng tiền), không vẽ lại cả trang.
+import { validateDateFields } from '../../lib/date-input.js';
 import { fromLocalInputVN, toLocalInputVN } from '../../lib/dates.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { formatQty, formatVND } from '../../lib/format.js';
@@ -287,7 +288,7 @@ export function mountPos(container, opts) {
   }
 
   async function save() {
-    if (st.saving || !cartCount(st.cart) || st.step !== 'confirm') return;
+    if (st.saving || !cartCount(st.cart) || st.step !== 'confirm' || !validateDateFields(container)) return;
     st.note = $('[data-note]', container)?.value.trim() ?? st.note;
     const d = $('[data-date]', container)?.value;
     st.orderDate = d ? fromLocalInputVN(d) : st.orderDate;
@@ -351,7 +352,7 @@ export function mountPos(container, opts) {
     if (d.pay) {
       if (st.step !== 'pick' || !cartCount(st.cart) || (d.pay === 'partial' && total() <= 0)) return;
       st.pay = d.pay;
-      if (d.pay === 'partial') { if (!(st.paid > 0 && st.paid < total())) st.paidText = ''; return go('partial'); }
+      if (d.pay === 'partial') { st.paidText = st.paid > 0 && st.paid < total() ? String(st.paid) : ''; return go('partial'); }
       return go('confirm');
     }
     if (d.pkey) { st.paidText = keypadPress(st.paidText, d.pkey, 'money'); buzz(); return refreshPartial(); }
@@ -364,7 +365,13 @@ export function mountPos(container, opts) {
         }
         return;
       case 'back-pick': return go('pick');
-      case 'back-pay': return go('pick');
+      case 'back-pay':
+        if (st.step === 'confirm') {
+          st.note = $('[data-note]', container)?.value.trim() ?? st.note;
+          const d = $('[data-date]', container)?.value;
+          if (d) st.orderDate = fromLocalInputVN(d) ?? st.orderDate;
+        }
+        return go('pick');
       case 'partial-ok':
         st.paid = keypadValue(st.paidText);
         return go('confirm');

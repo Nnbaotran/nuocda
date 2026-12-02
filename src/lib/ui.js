@@ -1,5 +1,6 @@
 // Thành phần giao diện dùng chung: thông báo, hộp thoại, trạng thái tải/trống/lỗi, ô nhập tiền.
 import { $, html, raw, setHtml, toNode } from './dom.js';
+import { validateDateFields } from './date-input.js';
 import { groupThousands, parseMoney } from './format.js';
 
 // ---- Biểu tượng (SVG nét mảnh) ---------------------------------------
@@ -92,6 +93,7 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, danger 
 
   if (onSubmit) form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!validateDateFields(form)) return;
     const btn = $('[data-submit]', el);
     errBox.classList.add('hidden');
     btn.disabled = true;

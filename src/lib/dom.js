@@ -1,3 +1,5 @@
+import { mountDateInputs } from './date-input.js';
+
 // Tiện ích DOM nhỏ gọn. Mọi dữ liệu chèn vào HTML đều được "escape" để chống chèn mã độc.
 
 export function escapeHtml(value) {
@@ -33,14 +35,19 @@ export function html(strings, ...values) {
 }
 
 export function setHtml(el, tpl) {
-  el.innerHTML = render(tpl);
+  const markup = render(tpl);
+  el.innerHTML = markup;
+  if (/type=["'](?:date|datetime-local)["']/.test(markup)) mountDateInputs(el);
   return el;
 }
 
 export function toNode(tpl) {
   const t = document.createElement('template');
-  t.innerHTML = render(tpl).trim();
-  return t.content.firstElementChild;
+  const markup = render(tpl).trim();
+  t.innerHTML = markup;
+  const node = t.content.firstElementChild;
+  if (node && /type=["'](?:date|datetime-local)["']/.test(markup)) mountDateInputs(node);
+  return node;
 }
 
 export const $ = (sel, root = document) => root.querySelector(sel);
