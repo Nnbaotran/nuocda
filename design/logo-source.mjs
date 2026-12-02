@@ -1,33 +1,21 @@
-// Hãng đá Lệ Xuân — Ice Blue v3. Single vector source for logo, favicon and PWA.
-const colors={bg:'#17669E',rim:'#2E86BC',top:'#E5F8FF',left:'#79D0F3',right:'#2698D1',edge:'#F5FCFF',ink:'#155782'};
-const poly=(points,fill)=>({kind:'poly',points,fill});
+// Lệ Xuân — LX Aqua v4. Original lettermark and water flow; no ice-cube motif.
+const colors={bg:'#176AA6',rim:'#419CD0',white:'#F5FCFF',wave:'#83D9F6'};
 const line=(points,fill,width)=>({kind:'line',points,fill,width});
 const round=(x,y,w,h,r,fill)=>({kind:'round',x,y,w,h,r,fill});
 function artwork(variant='logo'){
   const full=variant==='maskable'||variant==='apple';
-  const simple=variant==='favicon';
-  const scale=variant==='maskable'?.81:variant==='apple'?.92:1;
-  const shapes=[round(0,0,64,64,full?0:15,colors.bg)];
-  if(!full) shapes.push(round(1.5,1.5,61,61,14,colors.rim),round(3,3,58,58,12,colors.bg));
-  const ice=[
-    poly([[32,9],[52,20.5],[32,32],[12,20.5]],colors.top),
-    poly([[12,20.5],[32,32],[32,55],[12,43.5]],colors.left),
-    poly([[32,32],[52,20.5],[52,43.5],[32,55]],colors.right),
-    line([[32,9],[52,20.5],[52,43.5],[32,55],[12,43.5],[12,20.5],[32,9]],colors.edge,1.7),
-    line([[12,20.5],[32,32],[52,20.5]],colors.edge,1.5),
-    line([[32,32],[32,55]],colors.edge,1.5)
+  const scale=variant==='maskable'?.80:variant==='apple'?.92:1;
+  const shapes=[round(0,0,64,64,full?0:16,colors.bg)];
+  if(!full) shapes.push(round(1.2,1.2,61.6,61.6,15,colors.rim),round(2.8,2.8,58.4,58.4,13.4,colors.bg));
+  // A unified L/X monogram, with a distinct water-flow underline.
+  const mark=[
+    line([[15,17],[15,37],[28,37]],colors.white,5.6),
+    line([[34,17],[49,37]],colors.white,5.6),
+    line([[49,17],[34,37]],colors.white,5.6),
+    line(Array.from({length:25},(_,i)=>{const x=15+i*34/24;return [x,46-2.5*Math.sin((x-15)*2*Math.PI/34)];}),colors.wave,3.9)
   ];
-  if(!simple)ice.push(
-    line([[20,30],[20,41],[27,45]],colors.ink,3.2),
-    line([[38,34],[46,42]],colors.edge,2.8),
-    line([[46,29],[38,47]],colors.edge,2.8),
-    line([[32,15],[32,26]],colors.ink,1.2),
-    line([[27,18],[37,23]],colors.ink,1.2),
-    line([[27,23],[37,18]],colors.ink,1.2)
-  );
   const tr=([x,y])=>[32+(x-32)*scale,32+(y-32)*scale];
-  shapes.push(...ice.map(s=>({...s,points:s.points.map(tr),width:s.width? s.width*scale:undefined})));
-  if(!simple&&variant!=='maskable')shapes.push(line([[54,8],[54,14]],colors.edge,1.4),line([[51,11],[57,11]],colors.edge,1.4));
+  shapes.push(...mark.map(s=>({...s,points:s.points.map(tr),width:s.width*scale})));
   return shapes;
 }
 function svg(variant){
