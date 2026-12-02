@@ -104,10 +104,10 @@ export function mountPos(container, opts) {
     <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-lg text-white">${n}</span>${text}</h3>`;
   // Thanh ghim đáy chứa nút chính của từng bước (luôn thấy, không phải kéo xuống)
   const barCls = () => `${fixedBar
-    ? 'fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 md:bottom-0 md:left-64'
+    ? 'pos-dock fixed z-20'
     : 'sticky bottom-0 z-10 -mx-5 -mb-4'} border-t border-fg/10 bg-surface px-3 py-2 shadow-[0_-5px_16px_var(--c-shadow)]`;
   const actionBar = (inner) => html`<div class="${barCls()}"><div class="mx-auto flex max-w-xl items-center gap-3">${inner}</div></div>`;
-  const pad = () => (fixedBar ? 'pb-32 md:pb-20' : 'pb-4');
+  const pad = () => (fixedBar ? 'pos-page-space' : 'pb-4');
 
   function render() {
     if (st.step === 'pick') return renderPick();
@@ -130,7 +130,7 @@ export function mountPos(container, opts) {
           </div>
           <p class="text-xs text-muted">Chạm để thêm 1 · Số tròn: số lượng · Bút: giá bán</p>
           ${active.length
-            ? html`<div class="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
+            ? html`<div class="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 ${active.map((r) => html`<div class="pos-tile" data-tile="${r.product_id}" role="button" tabindex="0" aria-label="Thêm 1 ${r.unit} ${r.name}">
                   <button type="button" class="pos-badge hidden" data-badge="${r.product_id}" aria-label="Nhập số lượng ${r.name}"></button>
                   <span class="pr-7 text-base leading-tight font-bold text-fg md:text-lg">${r.name}</span>
@@ -149,9 +149,9 @@ export function mountPos(container, opts) {
           <div class="mx-auto flex max-w-5xl flex-col gap-2 md:flex-row md:items-center">
             <div class="min-w-0 flex-1 flex items-baseline justify-between gap-2 md:block">
               <p class="text-xs text-muted" data-cart-count>Tổng tiền</p>
-              <p class="truncate text-2xl font-black text-fg tabular-nums" data-cart-total aria-live="polite">0 ₫</p>
+              <p class="min-w-0 break-words text-2xl font-black text-fg tabular-nums" data-cart-total aria-live="polite">0 ₫</p>
             </div>
-            <div class="grid grid-cols-3 gap-2 md:min-w-[24rem]">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 md:min-w-[24rem]">
               <button type="button" class="pos-pay" data-pay="full">Khách trả đủ</button>
               <button type="button" class="pos-pay" data-pay="debt">Ghi nợ hết</button>
               <button type="button" class="pos-pay" data-pay="partial">Trả một phần</button>

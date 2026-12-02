@@ -1,52 +1,65 @@
-// Service worker: giúp cài app lên màn hình chính (PWA) và mở nhanh hơn.
-// - Trang chính: luôn lấy bản mới từ mạng; mất mạng mới dùng bản đã lưu.
-// - File /assets (đã có mã phiên bản): lưu lại để lần sau mở nhanh.
-// - KHÔNG đụng tới dữ liệu Supabase (khác tên miền) -> số liệu luôn là bản mới nhất.
+// One worker for Web/PWA. Online navigation gets fresh HTML; never cache API data.
 const CACHE = 'lexuan-__BUILD_VERSION__';
 
 self.addEventListener('install', () => self.skipWaiting());
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('lexuan-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k.startsWith('lexuan-') && k !== CACHE);
+    // Keep two previous asset generations for tabs still running an older bundle.
+    await Promise.all(old.slice(0, Math.max(0, old.length - 2)).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
+async function fallback(req) {
+  const keys = await caches.keys();
+  const ordered = [CACHE, ...keys.filter(k => k.startsWith('lexuan-') && k !== CACHE).reverse()];
+  for (const key of ordered) {
+    const cache = await caches.open(key);
+    const hit = await cache.match(req);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+async function remember(req,res) {
+  if (!res.ok || res.redirected) return;
+  try { await (await caches.open(CACHE)).put(req,res.clone()); } catch { /* cache quota must not break online app */ }
+}
+self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/', copy));
-          return res;
-        })
-        .catch(() => caches.match('/')),
-    );
+    event.respondWith((async () => {
+      try {
+        const res = await fetch(req, {cache:'no-cache'});
+        if (res.headers.get('content-type')?.includes('text/html')) await remember('/',res);
+        return res;
+      } catch {
+        return (await fallback('/')) || new Response('Không có kết nối mạng. Vui lòng kết nối lại.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+      }
+    })());
     return;
   }
-
-  if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ||
-          fetch(req).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE).then((c) => c.put(req, copy));
-            }
-            return res;
-          }),
-      ),
-    );
-  }
+  if (!url.pathname.startsWith('/assets/')) return;
+  event.respondWith((async () => {
+    // Versioned entry URLs and hashed chunks use exact keys; unversioned app entry revalidates.
+    const mutable = ['/assets/app.js','/assets/app.css'].includes(url.pathname) && !url.searchParams.has('v');
+    if (!mutable) {
+      const hit = await fallback(req);
+      if (hit) return hit;
+    }
+    try {
+      const res = await fetch(req, mutable ? {cache:'no-cache'} : undefined);
+      const type = res.headers.get('content-type') || '';
+      // Do not cache SPA fallback HTML in place of missing JS/CSS.
+      if (!type.includes('text/html')) await remember(req,res);
+      return res;
+    } catch {
+      const hit = await fallback(req);
+      return hit || Response.error();
+    }
+  })());
 });

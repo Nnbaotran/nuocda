@@ -22,7 +22,7 @@ export function renderShell(root, routes) {
   const bottom = primary ? [...others.slice(0, 2), primary, ...others.slice(2)] : others;
   setHtml(
     root,
-    html`<div class="min-h-dvh md:pl-64">
+    html`<div class="app-shell min-h-dvh md:pl-64">
       <aside class="glass-nav fixed inset-y-3 left-3 z-30 hidden w-[15rem] flex-col rounded-3xl md:flex">
         <div class="flex h-16 items-center gap-3 px-5">
           <img src="/assets/logo-v5.svg" alt="" class="size-9" />
@@ -39,21 +39,21 @@ export function renderShell(root, routes) {
         </div>
       </aside>
 
-      <header class="glass-nav fixed inset-x-0 top-[env(safe-area-inset-top)] z-[25] md:top-3 md:right-4 md:left-[17rem] md:rounded-2xl">
-        <div class="mx-auto flex h-12 max-w-5xl items-center gap-2 px-3 md:h-14 md:px-5">
-          <img src="/assets/logo-v5.svg" alt="" class="size-8 md:hidden" />
-          <h1 class="min-w-0 flex-1 truncate font-semibold text-fg" data-page-title>${APP_NAME}</h1>
+      <header class="glass-nav app-header">
+        <div class="app-header-inner mx-auto flex max-w-5xl items-center gap-2 px-3 md:px-5">
+          <img src="/assets/logo-v5.svg" alt="" class="app-header-logo size-8 shrink-0 md:hidden" />
+          <h1 class="app-page-title min-w-0 flex-1 font-semibold text-fg" data-page-title>${APP_NAME}</h1>
           <button type="button" class="btn-secondary shrink-0 px-2 text-sm" data-header-action hidden style="display:none">Đổi khách</button>
-          <a href="#/thong-bao" class="btn-icon relative" aria-label="Thông báo công nợ">${icon('bell')}<span data-reminder-count hidden class="absolute -top-1 -right-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-white"></span></a>
-          <button class="btn-icon md:hidden" data-open-menu aria-label="Mở menu">${icon('menu')}</button>
+          <a href="#/thong-bao" class="btn-icon shrink-0 relative" aria-label="Thông báo công nợ">${icon('bell')}<span data-reminder-count hidden class="absolute -top-1 -right-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-white"></span></a>
+          <button class="app-header-menu btn-icon shrink-0 md:hidden" data-open-menu aria-label="Mở menu">${icon('menu')}</button>
         </div>
       </header>
 
-      <main id="page" class="mx-auto max-w-5xl px-4 pt-[calc(4.125rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-[5.875rem] md:pb-10"></main>
+      <main id="page" class="app-page mx-auto max-w-5xl"></main>
 
-      <nav class="glass-nav fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 flex rounded-3xl md:hidden" aria-label="Điều hướng nhanh">
+      <nav class="glass-nav app-bottom-nav fixed z-30 flex rounded-3xl md:hidden" aria-label="Điều hướng nhanh">
         ${bottom.map((r) => r.primary
-          ? html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}"><span class="-mt-6 grid size-14 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/40 ring-4 ring-page">${icon(r.icon, 'size-7')}</span><span class="font-bold">${r.label}</span></a>`
+          ? html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}"><span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-white">${icon(r.icon, 'size-5')}</span><span class="font-bold">${r.label}</span></a>`
           : html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}">${icon(r.icon, 'size-6')}<span>${r.label}</span></a>`)}
         <button class="bottom-link" data-open-menu>${icon('menu', 'size-6')}<span>Thêm</span></button>
       </nav>
@@ -61,7 +61,7 @@ export function renderShell(root, routes) {
       <div class="fixed inset-0 z-40 hidden md:hidden" data-drawer>
         <div class="absolute inset-0 bg-slate-900/35" data-close-menu></div>
         <div class="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col rounded-l-3xl bg-surface shadow-2xl">
-          <div class="flex h-14 items-center justify-between px-4">
+          <div class="app-drawer-head flex items-center justify-between px-4">
             <span class="gradient-text font-bold">${APP_NAME}</span>
             <button class="btn-icon" data-close-menu aria-label="Đóng menu">${icon('x')}</button>
           </div>
@@ -94,9 +94,11 @@ export function renderShell(root, routes) {
 
   const titleEl = $('[data-page-title]', root);
   const actionEl = $('[data-header-action]', root);
+  const headerEl = $('.app-header', root);
   function setHeader(title, action) {
     titleEl.textContent = title;
     titleEl.title = title;
+    headerEl.classList.toggle('has-action', Boolean(action));
     actionEl.hidden = !action;
     actionEl.style.display = action ? '' : 'none';
     actionEl.onclick = action ?? null;
