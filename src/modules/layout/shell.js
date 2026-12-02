@@ -45,7 +45,6 @@ export function renderShell(root, routes) {
           <h1 class="app-page-title min-w-0 flex-1 font-semibold text-fg" data-page-title>${APP_NAME}</h1>
           <button type="button" class="btn-secondary shrink-0 px-2 text-sm" data-header-action hidden style="display:none">Đổi khách</button>
           <a href="#/thong-bao" class="btn-icon shrink-0 relative" aria-label="Thông báo công nợ">${icon('bell')}<span data-reminder-count hidden class="absolute -top-1 -right-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-white"></span></a>
-          <button class="app-header-menu btn-icon shrink-0 md:hidden" data-open-menu aria-label="Mở menu">${icon('menu')}</button>
         </div>
       </header>
 
@@ -79,21 +78,23 @@ export function renderShell(root, routes) {
 
   const drawer = $('[data-drawer]', root);
   const moreButton = $('[data-bottom-more]', root);
-  const menuButtons = $$('[data-open-menu]', root);
+  const bottomLinks = $$('.app-bottom-nav [data-path]', root);
   const bottomPaths = new Set(bottom.map(r => r.path));
   let activePath = '/';
   let menuOpen = false;
-  function syncMore() {
-    moreButton?.toggleAttribute('data-active', menuOpen || !bottomPaths.has(activePath));
+  function syncBottomNav() {
+    const moreActive = menuOpen || !bottomPaths.has(activePath);
+    for (const link of bottomLinks) link.toggleAttribute('data-active', !moreActive && link.dataset.path === activePath);
     if (moreButton) {
+      moreButton.toggleAttribute('data-active', moreActive);
+      moreButton.setAttribute('aria-expanded', String(menuOpen));
       if (!bottomPaths.has(activePath)) moreButton.setAttribute('aria-current', 'true');
       else moreButton.removeAttribute('aria-current');
     }
-    menuButtons.forEach(b => b.setAttribute('aria-expanded', String(menuOpen)));
   }
-  const openMenu = () => { menuOpen = true; drawer.classList.remove('hidden'); syncMore(); };
-  const closeMenu = () => { menuOpen = false; drawer.classList.add('hidden'); syncMore(); };
-  $$('[data-open-menu]', root).forEach((b) => b.addEventListener('click', openMenu));
+  const openMenu = () => { menuOpen = true; drawer.classList.remove('hidden'); syncBottomNav(); };
+  const closeMenu = () => { menuOpen = false; drawer.classList.add('hidden'); syncBottomNav(); };
+  moreButton?.addEventListener('click', openMenu);
   $$('[data-close-menu]', root).forEach((b) => b.addEventListener('click', closeMenu));
   $$('a', drawer).forEach((a) => a.addEventListener('click', closeMenu));
   $$('[data-logout]', root).forEach((b) =>
