@@ -1,5 +1,6 @@
 // Khung giao diện: header dính trên cùng, sidebar (máy tính), thanh điều hướng dưới + menu trượt (điện thoại).
 import { listDueReminders } from '../customers/reminders.js';
+import { todayVN } from '../../lib/dates.js';
 import { APP_NAME } from '../../config.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { confirmDialog, icon } from '../../lib/ui.js';
@@ -91,23 +92,27 @@ export function renderShell(root, routes) {
     }),
   );
 
-  let refreshId = 0;
-  async function refreshReminders() {
+  let refreshId = 0, lastCheck = 0, lastDay = '';
+  async function refreshReminders({ force = false } = {}) {
+    const day = todayVN();
+    if (!force && day === lastDay && Date.now() - lastCheck < 30_000) return;
     const id = ++refreshId;
     const badge = $('[data-reminder-count]', root);
     if (!badge) return;
     try {
       const rows = await listDueReminders();
       if (id !== refreshId || !badge.isConnected) return;
+      lastCheck = Date.now();
+      lastDay = day;
       badge.hidden = rows.length === 0;
       badge.textContent = rows.length > 99 ? '99+' : String(rows.length);
-    } catch { if (id === refreshId && badge.isConnected) badge.hidden = true; }
+    } catch { if (id === refreshId && badge.isConnected) { badge.hidden = true; lastCheck = 0; } }
   }
   return {
     page: $('#page', root),
     refreshReminders,
     setActive(route) {
-      void refreshReminders();
+      void refreshReminders({ force: route.path === '/' || route.path === '/thong-bao' });
       $('[data-page-title]', root).textContent = route.label;
       document.title = `${route.label} – ${APP_NAME}`;
       $$('[data-path]', root).forEach((a) => {

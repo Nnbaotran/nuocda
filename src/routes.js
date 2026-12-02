@@ -5,7 +5,10 @@ import { matchPath } from './lib/router.js';
 import { renderHome } from './modules/home/view.js';
 
 const OWNER = ['OWNER'];
-const lazy = (load, name) => async (...args) => (await load())[name](...args);
+const lazy = (load, name) => async (root, context) => {
+  const module = await load();
+  if (!context.signal?.aborted) return module[name](root, context);
+};
 
 const customersList = lazy(() => import('./modules/customers/list-view.js'), 'renderCustomers');
 const customerDetail = lazy(() => import('./modules/customers/detail-view.js'), 'renderCustomerDetail');

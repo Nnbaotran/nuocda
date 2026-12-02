@@ -1,4 +1,5 @@
 // Điểm khởi động app: khôi phục đăng nhập -> vẽ khung -> điều hướng theo địa chỉ (#/...).
+import { clearCache } from './lib/cache.js';
 import { setupDevice } from './lib/device.js';
 import { setHtml } from './lib/dom.js';
 import { errorState, loadingState } from './lib/ui.js';
@@ -10,6 +11,7 @@ import { findRoute, routesFor } from './routes.js';
 
 const app = document.getElementById('app');
 let shell = null;
+let routeController;
 let navId = 0; // chống vẽ chồng khi bấm chuyển trang liên tục lúc mã trang đang tải
 
 function currentPath() {
@@ -19,6 +21,9 @@ function currentPath() {
 
 async function navigate() {
   const id = ++navId;
+  routeController?.abort();
+  routeController = new AbortController();
+  const signal = routeController.signal;
   const profile = currentProfile();
   if (!profile) {
     shell = null;
@@ -40,7 +45,7 @@ async function navigate() {
   setHtml(page, loadingState(3));
   shell.page.replaceChildren(page);
   try {
-    await route.render(page, { routes, params: route.params });
+    await route.render(page, { routes, params: route.params, signal });
   } catch (err) {
     if (id === navId) setHtml(page, errorState('Không tải được trang (mất mạng?). Bấm để thử lại.', () => navigate()));
     console.error(err);
@@ -53,13 +58,14 @@ async function start() {
   window.addEventListener('hashchange', navigate);
   const refresh = () => {
     if (!shell || !currentProfile()) return;
-    void shell.refreshReminders();
+    void shell.refreshReminders({ force: true });
     // Refresh only reminder panels; never replace an active POS/customer form.
     shell.page.querySelector('[data-reminder-refresh]')?.dispatchEvent(new Event('reminder-refresh'));
   };
   window.addEventListener('debt-reminders-change', refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   onSessionChange(() => {
+    clearCache();
     invalidateDebtReminders();
     shell = null;
     navigate();

@@ -1,15 +1,12 @@
 // Biểu đồ đường SVG thuần (không thư viện). Một trục tiền duy nhất.
-// Màu 3 đường: bảng màu đã kiểm tra cho người mù màu, riêng cho nền sáng (#fff) và nền tối (#111114).
+// Màu 3 đường: bảng màu đã kiểm tra cho người mù màu, trên nền sáng.
 // Chạm / rê chuột: đường dóng dọc + chấm + ô thông tin các giá trị tại mốc đó.
 import { $, html, setHtml } from '../../lib/dom.js';
 import { formatVND } from '../../lib/format.js';
 import { compactVND, niceTicks } from './logic.js';
 
 // xanh dương, cam, xanh ngọc
-const PALETTE = {
-  light: { series: ['#2a7ee0', '#e0601d', '#009e80'], surface: '#ffffff', axis: '#647084', grid: 'rgba(15,23,42,.08)', zero: 'rgba(15,23,42,.35)', cross: 'rgba(15,23,42,.35)' },
-};
-const pal = () => PALETTE.light;
+const PALETTE = { series: ['#2a7ee0', '#e0601d', '#009e80'], surface: '#ffffff', axis: '#647084', grid: 'rgba(15,23,42,.08)', zero: 'rgba(15,23,42,.35)', cross: 'rgba(15,23,42,.35)' };
 
 /**
  * series: [{ key, label }] (tối đa 3, màu theo thứ tự cố định)
@@ -21,7 +18,7 @@ export function mountLineChart(container, { series, points, label, longLabel, he
     container,
     html`<div class="space-y-2">
       <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-2" aria-label="Chú thích">
-        ${series.map((s, i) => html`<li class="flex items-center gap-1.5"><span class="inline-block h-0.5 w-4 rounded" data-swatch="${i}" style="background:${pal().series[i]}"></span>${s.label}</li>`)}
+        ${series.map((s, i) => html`<li class="flex items-center gap-1.5"><span class="inline-block h-0.5 w-4 rounded" data-swatch="${i}" style="background:${PALETTE.series[i]}"></span>${s.label}</li>`)}
       </ul>
       <div class="relative" data-plot>
         <div class="pointer-events-none absolute z-10 hidden min-w-40 rounded-xl border border-fg/10 bg-field/95 px-3 py-2 text-xs shadow-xl" data-tip></div>
@@ -30,20 +27,27 @@ export function mountLineChart(container, { series, points, label, longLabel, he
   );
   const plot = $('[data-plot]', container);
   const tip = $('[data-tip]', plot);
-  let svg;
-
+  let svg, hoverFrame = 0, resizeFrame = 0, lastWidth = -1;
+  let destroyed = false;
   function draw() {
+    if (destroyed || !container.isConnected) return;
+    const width = plot.clientWidth || 600;
+    if (width === lastWidth) return;
+    lastWidth = width;
+    cancelAnimationFrame(hoverFrame);
+    hoverFrame = 0;
+    tip.classList.add('hidden');
     svg?.remove();
-    const P = pal();
+    const P = PALETTE;
     const SERIES_COLORS = P.series;
-    container.querySelectorAll('[data-swatch]').forEach((el) => (el.style.background = SERIES_COLORS[Number(el.dataset.swatch)]));
-    const W = Math.max(280, plot.clientWidth || 600);
+    const W = Math.max(280, width);
     const H = height;
     const m = { l: 48, r: 10, t: 10, b: 26 };
     const iw = W - m.l - m.r;
     const ih = H - m.t - m.b;
-    const vals = points.flatMap((p) => series.map((s) => Number(p[s.key]) || 0));
-    const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals));
+    let min = 0, max = 0;
+    for (const p of points) for (const s of series) { const v = Number(p[s.key]) || 0; min = Math.min(min, v); max = Math.max(max, v); }
+    const ticks = niceTicks(min, max);
     const lo = ticks[0];
     const hi = ticks[ticks.length - 1];
     const n = points.length;
@@ -85,16 +89,23 @@ export function mountLineChart(container, { series, points, label, longLabel, he
 
     const g = svg.querySelector('[data-hover]');
     const hit = svg.querySelector('[data-hit]');
-    const show = (ev) => {
+    const cross = g.querySelector('[data-cross]');
+    const dots = series.map((_, i) => g.querySelector(`[data-dot="${i}"]`));
+    let lastPoint = -1, pointerX = 0;
+    const show = () => {
+      hoverFrame = 0;
+      if (!n || destroyed || !container.isConnected) return;
       const rect = svg.getBoundingClientRect();
-      const px = ((ev.clientX - rect.left) / rect.width) * W;
+      const px = ((pointerX - rect.left) / rect.width) * W;
       const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round(((px - m.l) / iw) * (n - 1))));
+      if (i === lastPoint) return;
+      lastPoint = i;
       const p = points[i];
       g.style.display = '';
-      g.querySelector('[data-cross]').setAttribute('x1', x(i));
-      g.querySelector('[data-cross]').setAttribute('x2', x(i));
+      cross.setAttribute('x1', x(i));
+      cross.setAttribute('x2', x(i));
       series.forEach((s, si) => {
-        const c = g.querySelector(`[data-dot="${si}"]`);
+        const c = dots[si];
         c.setAttribute('cx', x(i));
         c.setAttribute('cy', y(Number(p[s.key]) || 0));
       });
@@ -108,18 +119,21 @@ export function mountLineChart(container, { series, points, label, longLabel, he
       tip.style.left = `${Math.max(0, Math.min(rect.width - tw, left - tw / 2))}px`;
       tip.style.top = '0px';
     };
+    const schedule = ev => { pointerX = ev.clientX; if (!hoverFrame) hoverFrame = requestAnimationFrame(show); };
     const hide = () => {
+      cancelAnimationFrame(hoverFrame); hoverFrame = 0; lastPoint = -1;
       g.style.display = 'none';
       tip.classList.add('hidden');
     };
-    hit.addEventListener('pointermove', show);
-    hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointermove', schedule);
+    hit.addEventListener('pointerdown', schedule);
     hit.addEventListener('pointerleave', hide);
   }
 
   draw();
-  const ro = new ResizeObserver(() => draw());
-  ro.observe(plot);
-  // Đổi sáng/tối -> vẽ lại bằng bộ màu của chế độ mới (tự gỡ khi biểu đồ không còn trên trang)
-  return { destroy: () => { ro.disconnect(); } };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (!resizeFrame && !destroyed) resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; draw(); });
+  }) : null;
+  ro?.observe(plot);
+  return { destroy() { destroyed = true; ro?.disconnect(); cancelAnimationFrame(hoverFrame); cancelAnimationFrame(resizeFrame); svg?.remove(); } };
 }

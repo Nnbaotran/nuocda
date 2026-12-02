@@ -1,10 +1,12 @@
 // Ngày tháng theo giờ Việt Nam, dạng chuỗi 'yyyy-mm-dd' (không phụ thuộc múi giờ máy). Có test.
 
 const TZ = 'Asia/Ho_Chi_Minh';
+const dayVN = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const dateTimeVN = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** Ngày hôm nay ở Việt Nam: '2026-11-25' */
 export function todayVN(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return dayVN.format(now);
 }
 
 function toUTCDate(s) {
@@ -78,8 +80,7 @@ export function rangeToTimestamps(from, to) {
 /** Giá trị cho <input type="datetime-local"> theo giờ VN: '2026-11-25T13:05' */
 export function toLocalInputVN(date = new Date()) {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-      .formatToParts(new Date(date))
+    dateTimeVN.formatToParts(new Date(date))
       .map((x) => [x.type, x.value]),
   );
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;

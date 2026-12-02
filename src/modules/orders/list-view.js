@@ -2,13 +2,14 @@
 import { $, html, setHtml } from '../../lib/dom.js';
 import { formatDateTime, formatVND } from '../../lib/format.js';
 import { mountRangeFilter } from '../../lib/range-filter.js';
-import { emptyState, errorState, icon, loadingState, openModal } from '../../lib/ui.js';
+import { emptyState, errorState, icon, loadingState } from '../../lib/ui.js';
 import { listCustomers } from '../customers/api.js';
-import { matchCustomer } from '../customers/logic.js';
 import { listOrders } from './api.js';
 import { ORDER_STATUS } from './logic.js';
 
-export function renderOrders(root) {
+export function renderOrders(root, { signal } = {}) {
+  const desktop = window.matchMedia('(min-width: 768px)');
+  let loadId = 0, ready = false;
   const state = { range: null, customerId: '', status: 'all', customers: [], orders: [] };
 
   setHtml(
@@ -37,6 +38,7 @@ export function renderOrders(root) {
   async function loadCustomers() {
     try {
       state.customers = await listCustomers();
+      if (!root.isConnected) return;
       for (const c of state.customers) custSel.add(new Option(c.name, c.id));
     } catch {
       /* lọc theo khách không bắt buộc */
@@ -44,12 +46,17 @@ export function renderOrders(root) {
   }
 
   async function load() {
+    const id = ++loadId;
+    ready = false;
     setHtml(listEl, loadingState());
     try {
-      state.orders = await listOrders({ from: state.range.from, to: state.range.to, customerId: state.customerId || null, status: state.status });
+      const orders = await listOrders({ from: state.range.from, to: state.range.to, customerId: state.customerId || null, status: state.status });
+      if (id !== loadId || !root.isConnected) return;
+      state.orders = orders;
+      ready = true;
       draw();
     } catch (err) {
-      setHtml(listEl, errorState(err.message, load));
+      if (id === loadId && root.isConnected) setHtml(listEl, errorState(err.message, load));
     }
   }
 
@@ -61,7 +68,7 @@ export function renderOrders(root) {
     setHtml(
       listEl,
       html`<p class="mb-2 text-xs text-subtle">${rows.length} đơn${rows.length >= 500 ? ' (hiện 500 đơn mới nhất, hãy thu hẹp khoảng ngày)' : ''}</p>
-      <ul class="space-y-2 md:hidden">
+      ${!desktop.matches ? html`<ul class="space-y-2">
         ${rows.map(
           (o) => html`<li><a href="#/don-hang/${o.id}" class="card card-hover block p-3 ${o.status === 'cancelled' ? 'opacity-60' : ''}">
             <div class="flex items-center justify-between gap-2">
@@ -77,8 +84,7 @@ export function renderOrders(root) {
             </div>
           </a></li>`,
         )}
-      </ul>
-      <div class="table-wrap hidden md:block">
+      </ul>` : html`<div class="table-wrap overflow-x-auto">
         <table class="table">
           <thead><tr><th>Mã đơn</th><th>Ngày giờ</th><th>Khách</th><th class="text-right">Tổng tiền</th><th class="text-right">Đã trả</th><th class="text-right" title="Phần chưa trả lúc mua; khách trả nợ sau đó xem ở thẻ Công nợ">Ghi nợ</th><th>Trạng thái</th></tr></thead>
           <tbody>
@@ -95,10 +101,13 @@ export function renderOrders(root) {
             )}
           </tbody>
         </table>
-      </div>`,
+      </div>`}`,
     );
   }
 
+  const redrawLayout = () => { if (ready && root.isConnected) draw(); };
+  desktop.addEventListener('change', redrawLayout);
+  signal?.addEventListener('abort', () => desktop.removeEventListener('change', redrawLayout), { once: true });
   section.addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-href]');
     if (tr && !e.target.closest('a')) location.hash = tr.dataset.href;

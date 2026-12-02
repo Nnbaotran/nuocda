@@ -16,7 +16,10 @@ const TABS = [
   { id: 'products', label: 'Theo sản phẩm' },
 ];
 
-export function renderReports(root) {
+export function renderReports(root, { signal } = {}) {
+  let chart = null, loadId = 0;
+  const destroyChart = () => { chart?.destroy(); chart = null; };
+  signal?.addEventListener('abort', destroyChart, { once: true });
   const state = { range: null, includePayroll: true, tab: 'total', data: null, asTable: false };
   setHtml(
     root,
@@ -32,16 +35,21 @@ export function renderReports(root) {
   const body = $('[data-body]', section);
 
   async function load() {
+    const id = ++loadId;
+    destroyChart();
     setHtml(body, loadingState(3));
     try {
-      state.data = await reportOverview({ from: state.range.from, to: state.range.to, includePayroll: state.includePayroll });
+      const data = await reportOverview({ from: state.range.from, to: state.range.to, includePayroll: state.includePayroll });
+      if (id !== loadId || !root.isConnected) return;
+      state.data = data;
       draw();
     } catch (err) {
-      setHtml(body, errorState(err.message, load));
+      if (id === loadId && root.isConnected) setHtml(body, errorState(err.message, load));
     }
   }
 
   function draw() {
+    destroyChart();
     const d = state.data;
     const s = d.summary;
     const cost = Number(s.expenses) + Number(s.payroll);
@@ -99,7 +107,7 @@ export function renderReports(root) {
     </div>`);
     const chartEl = $('[data-chart]', panel);
     if (chartEl) {
-      mountLineChart(chartEl, {
+      chart = mountLineChart(chartEl, {
         series: [
           { key: 'revenue', label: 'Doanh thu' },
           { key: 'cost', label: state.includePayroll ? 'Chi phí (gồm lương)' : 'Chi phí' },
