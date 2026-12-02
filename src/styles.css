@@ -258,7 +258,7 @@
     .app-header.has-action .app-page-title { font-size: .9375rem; }
     .app-bottom-nav .bottom-link { min-width: 0; gap: .125rem; font-size: 10px; }
     .app-bottom-nav .bottom-link > span:last-child { white-space: nowrap; }
-    .app-bottom-nav .bottom-primary { font-size: 11px; }
+    .app-bottom-nav .bottom-primary { font-size: 11px; margin-top: -.5rem; }
     .input { font-size: 16px; }
     .pos-tile { min-height: 5.5rem; padding: .625rem; }
     .pos-pen { min-width: 2.75rem; min-height: 2.75rem; }
@@ -280,8 +280,34 @@
   .bottom-link {
     @apply flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-subtle transition;
   }
-  .bottom-link[aria-current="page"] {
-    @apply text-accent-ink;
+  .app-bottom-nav .bottom-link {
+    position: relative;
+    margin: .25rem .125rem;
+    padding: .125rem .125rem .375rem;
+    border-radius: 1rem;
+  }
+  .app-bottom-nav .bottom-link[aria-current="page"],
+  .app-bottom-nav .bottom-link[data-active] {
+    background: rgba(34,107,181,.12);
+    color: var(--c-accent-ink);
+    font-weight: 700;
+  }
+  .app-bottom-nav .bottom-link::after {
+    content: '';
+    position: absolute;
+    bottom: .125rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1.25rem;
+    height: .1875rem;
+    border-radius: 999px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .app-bottom-nav .bottom-link[aria-current="page"]::after,
+  .app-bottom-nav .bottom-link[data-active]::after { background: var(--c-accent); }
+  .app-bottom-nav .bottom-primary[aria-current="page"] .bottom-primary-icon {
+    box-shadow: 0 0 0 3px #b9ddf7, 0 4px 12px rgba(34,107,181,.32);
   }
 
   .modal-backdrop {

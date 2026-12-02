@@ -55,7 +55,7 @@ export function renderShell(root, routes) {
         ${bottom.map((r) => r.primary
           ? html`<a href="#${r.path}" class="bottom-link bottom-primary" data-path="${r.path}"><span class="bottom-primary-icon grid shrink-0 place-items-center rounded-full bg-accent text-white">${icon(r.icon, 'size-7')}</span><span class="font-bold">${r.label}</span></a>`
           : html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}">${icon(r.icon, 'size-6')}<span>${r.label}</span></a>`)}
-        <button class="bottom-link" data-open-menu>${icon('menu', 'size-6')}<span>Thêm</span></button>
+        <button type="button" class="bottom-link" data-open-menu data-bottom-more aria-expanded="false">${icon('menu', 'size-6')}<span>Thêm</span></button>
       </nav>
 
       <div class="fixed inset-0 z-40 hidden md:hidden" data-drawer>
@@ -78,8 +78,21 @@ export function renderShell(root, routes) {
   );
 
   const drawer = $('[data-drawer]', root);
-  const openMenu = () => drawer.classList.remove('hidden');
-  const closeMenu = () => drawer.classList.add('hidden');
+  const moreButton = $('[data-bottom-more]', root);
+  const menuButtons = $$('[data-open-menu]', root);
+  const bottomPaths = new Set(bottom.map(r => r.path));
+  let activePath = '/';
+  let menuOpen = false;
+  function syncMore() {
+    moreButton?.toggleAttribute('data-active', menuOpen || !bottomPaths.has(activePath));
+    if (moreButton) {
+      if (!bottomPaths.has(activePath)) moreButton.setAttribute('aria-current', 'true');
+      else moreButton.removeAttribute('aria-current');
+    }
+    menuButtons.forEach(b => b.setAttribute('aria-expanded', String(menuOpen)));
+  }
+  const openMenu = () => { menuOpen = true; drawer.classList.remove('hidden'); syncMore(); };
+  const closeMenu = () => { menuOpen = false; drawer.classList.add('hidden'); syncMore(); };
   $$('[data-open-menu]', root).forEach((b) => b.addEventListener('click', openMenu));
   $$('[data-close-menu]', root).forEach((b) => b.addEventListener('click', closeMenu));
   $$('a', drawer).forEach((a) => a.addEventListener('click', closeMenu));
@@ -125,6 +138,8 @@ export function renderShell(root, routes) {
     refreshReminders,
     setHeader,
     setActive(route) {
+      activePath = route.navPath;
+      closeMenu();
       void refreshReminders({ force: route.path === '/' || route.path === '/thong-bao' });
       setHeader(route.label, null);
       $$('[data-path]', root).forEach((a) => {
