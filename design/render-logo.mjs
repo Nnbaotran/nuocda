@@ -57,6 +57,6 @@ function png(art,size){
 
 const assets=new URL('../public/assets/',import.meta.url);
 mkdirSync(new URL('icons/',assets),{recursive:true});
-writeFileSync(new URL('logo-v4.svg',assets),LOGO);
-writeFileSync(new URL('favicon-v4.svg',assets),FAVICON);
-for(const [file,variant,size] of [["favicon-32-v4.png","favicon",32],["icon-192-v4.png","logo",192],["icon-512-v4.png","logo",512],["icon-maskable-512-v4.png","maskable",512],["apple-touch-icon-v4.png","apple",180]])writeFileSync(new URL('icons/'+file,assets),Uint8Array.from(png(artwork(variant),size)));
+writeFileSync(new URL('logo-v5.svg',assets),LOGO);
+writeFileSync(new URL('favicon-v5.svg',assets),FAVICON);
+for(const [file,variant,size] of [["favicon-32-v5.png","favicon",32],["icon-192-v5.png","logo",192],["icon-512-v5.png","logo",512],["icon-maskable-512-v5.png","maskable",512],["apple-touch-icon-v5.png","apple",180]])writeFileSync(new URL('icons/'+file,assets),Uint8Array.from(png(artwork(variant),size)));
