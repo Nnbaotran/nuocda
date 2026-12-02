@@ -4,6 +4,7 @@ import { setHtml } from './lib/dom.js';
 import { errorState, loadingState } from './lib/ui.js';
 import { renderLogin } from './modules/auth/login-view.js';
 import { currentProfile, initSession, onSessionChange, takeNotice } from './modules/auth/session.js';
+import { invalidateDebtReminders } from './modules/customers/reminders.js';
 import { renderShell } from './modules/layout/shell.js';
 import { findRoute, routesFor } from './routes.js';
 
@@ -50,7 +51,16 @@ async function start() {
   setupDevice();
   const { error } = await initSession();
   window.addEventListener('hashchange', navigate);
+  const refresh = () => {
+    if (!shell || !currentProfile()) return;
+    void shell.refreshReminders();
+    // Refresh only reminder panels; never replace an active POS/customer form.
+    shell.page.querySelector('[data-reminder-refresh]')?.dispatchEvent(new Event('reminder-refresh'));
+  };
+  window.addEventListener('debt-reminders-change', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   onSessionChange(() => {
+    invalidateDebtReminders();
     shell = null;
     navigate();
   });

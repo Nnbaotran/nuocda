@@ -66,7 +66,7 @@ src/
   config.js                MỌI cấu hình/đường link nằm ở đây
   main.js, routes.js       Khởi động app, danh sách màn hình + quyền xem
   styles.css               Tailwind + bộ giao diện (nút, thẻ, bảng, form…)
-  lib/                     Dùng chung: format tiền/ngày, DOM an toàn, UI, sáng/tối, thiết bị,
+  lib/                     Dùng chung: format tiền/ngày, DOM an toàn, UI, thiết bị,
                            kết nối Supabase (tải sau), báo lỗi tiếng Việt, bộ nhớ tạm danh sách
   modules/
     auth/                  Đăng nhập, phiên, vai trò
@@ -79,7 +79,7 @@ src/
     reports/               Báo cáo: thẻ tổng quan, biểu đồ SVG thuần, theo khách, theo sản phẩm, xuất CSV
     home/                  Trang tổng quan
 supabase/
-  migrations/              Thay đổi database theo thứ tự thời gian (đã áp lên Supabase)
+  migrations/              Thay đổi database theo thứ tự thời gian (kiểm tra migration đã áp trước khi deploy)
   rollback/                Câu lệnh quay lui tương ứng từng migration
   functions/create-staff/  (đã ngừng – không dùng nữa, có thể xoá trên Supabase)
   seed.sql                 Dữ liệu mẫu (4 loại đá)
@@ -159,3 +159,10 @@ Biểu đồ theo ngày nếu khoảng ≤ 62 ngày, theo tháng nếu dài hơn
 - **Nhớ tạm danh sách** sản phẩm/khách/nhân viên 30 giây (`lib/cache.js`); tiền, đơn, công nợ, giá luôn đọc mới.
 - **Service worker** lưu sẵn file giao diện → mở lại gần như tức thì.
 - Đo ngày 25/11/2026: mã cần tải trước khi thấy màn hình đầu ~360 KB → ~25 KB.
+
+
+## Bản nâng cấp Liquid Blue (nhánh review)
+- Giao diện xanh lam nhạt cố định, không còn đổi sáng/tối.
+- Khi tạo/sửa khách, chọn nhiều ngày nhắc nợ lặp hàng tháng (1–31); ngày vượt tháng được gộp vào ngày cuối tháng. Không chọn = tắt.
+- Chuông thông báo và Tổng quan chỉ hiển thị khách đang giao dịch, còn nợ và đến lịch hôm nay theo giờ Việt Nam. Làm mới sau giao dịch và khi quay lại app. Đây là thông báo trong ứng dụng, không phải push khi đã đóng app.
+- **Trước khi triển khai frontend**, kiểm tra và áp migration `20261202154200_customer_debt_reminders.sql` trên môi trường kiểm thử. Bản frontend mới cần schema này. Không tự áp rollback nếu đã có lịch nhắc (sẽ mất lịch).

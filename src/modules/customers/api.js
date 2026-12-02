@@ -1,3 +1,4 @@
+import { notifyDebtChanged } from './reminders.js';
 import { cached, invalidate, LIST_TTL } from '../../lib/cache.js';
 import { db, throwFriendly } from '../../lib/supabase.js';
 
@@ -33,6 +34,7 @@ export async function createCustomer(info, prices) {
     p_reminder_days: info.reminder_days ?? [],
   });
   if (error) throwFriendly(error, 'Không tạo được hồ sơ khách');
+  notifyDebtChanged();
   return data; // id khách mới
 }
 
@@ -42,6 +44,7 @@ export async function setOpeningDebt(id, amount, date) {
   const sb = await db();
   const { data, error } = await sb.rpc('set_opening_debt', { p_customer_id: id, p_amount: amount, p_date: date || null });
   if (error) throwFriendly(error, 'Không lưu được nợ cũ');
+  notifyDebtChanged();
   return data;
 }
 
@@ -51,6 +54,7 @@ export async function updateCustomer(id, patch) {
   const { data, error } = await sb.from('customers').update(patch).eq('id', id).select('id').maybeSingle();
   if (error) throwFriendly(error, 'Không lưu được hồ sơ khách');
   if (!data) throw new Error('Bạn không có quyền sửa hồ sơ này');
+  notifyDebtChanged();
 }
 
 export async function deleteCustomer(id) {
@@ -62,6 +66,7 @@ export async function deleteCustomer(id) {
     throwFriendly(error, 'Không xoá được hồ sơ khách');
   }
   if (count === 0) throw new Error('Bạn không có quyền xoá hồ sơ này');
+  notifyDebtChanged();
 }
 
 export async function getCustomerPrices(customerId) {

@@ -57,13 +57,7 @@
     text-size-adjust: 100%;
     touch-action: manipulation;
   }
-  /* Tỉ lệ theo thiết bị: điện thoại nhỏ (360px) chữ ~14,8px, điện thoại thường (≥390px) 16px;
-     cả giao diện co giãn theo vì kích thước dùng đơn vị rem. Máy tính bảng/máy tính giữ 16px. */
-  @media (max-width: 639px) {
-    html {
-      font-size: 16px;
-    }
-  }
+  /* Giữ chữ 16px mặc định, tôn trọng cỡ chữ và zoom của thiết bị. */
   /* App đã cài (PWA): không kéo giãn/nảy cả trang khi vuốt quá đầu/cuối */
   html.is-standalone,
   html.is-standalone body {

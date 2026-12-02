@@ -34,7 +34,7 @@ function infoFields(c) {
       <legend class="field-label">Nhắc công nợ hàng tháng</legend>
       <p class="text-xs text-muted">Chọn nhiều ngày. Không chọn = tắt nhắc. Tháng ngắn sẽ nhắc vào ngày cuối tháng.</p>
       <div class="grid grid-cols-5 gap-2 sm:grid-cols-7">
-        ${Array.from({ length: 31 }, (_, i) => i + 1).map(day => html`<label class="reminder-day"><input class="sr-only" type="checkbox" name="reminder_days" value="${day}" ${raw((c.reminder_days ?? []).includes(day) ? 'checked' : '')} /><span>${day}</span></label>`)}
+        ${Array.from({ length: 31 }, (_, i) => i + 1).map(day => html`<label class="reminder-day"><input class="sr-only" type="checkbox" name="reminder_days" aria-label="Ngày ${day} hàng tháng" value="${day}" ${raw((c.reminder_days ?? []).includes(day) ? 'checked' : '')} /><span>${day}</span></label>`)}
       </div>
     </fieldset>
   </div>`;

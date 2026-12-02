@@ -105,6 +105,7 @@ export function renderShell(root, routes) {
   }
   return {
     page: $('#page', root),
+    refreshReminders,
     setActive(route) {
       void refreshReminders();
       $('[data-page-title]', root).textContent = route.label;

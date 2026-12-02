@@ -3,11 +3,14 @@ import { formatVND } from '../../lib/format.js';
 import { icon, loadingState, errorState } from '../../lib/ui.js';
 import { listDueReminders } from './reminders.js';
 
+const versions = new WeakMap();
 async function mount(root, summary) {
+  const version = (versions.get(root) ?? 0) + 1;
+  versions.set(root, version);
   setHtml(root, loadingState(1));
   try {
     const rows = await listDueReminders();
-    if (!root.isConnected) return;
+    if (!root.isConnected || versions.get(root) !== version) return;
     const visible = summary ? rows.slice(0, 3) : rows;
     setHtml(root, html`<section class="card space-y-3">
       <div class="flex items-center gap-3">
@@ -19,8 +22,13 @@ async function mount(root, summary) {
     </section>`);
     root.querySelector('[data-refresh]')?.addEventListener('click', () => mount(root, summary));
   } catch (err) {
-    if (root.isConnected) setHtml(root, errorState(err.message, () => mount(root, summary)));
+    if (root.isConnected && versions.get(root) === version) setHtml(root, errorState(err.message, () => mount(root, summary)));
   }
 }
-export function mountReminderSummary(root) { return mount(root, true); }
-export function renderReminderPage(root) { return mount(root, false); }
+function bind(root, summary) {
+  root.dataset.reminderRefresh = '';
+  root.addEventListener('reminder-refresh', () => mount(root, summary));
+  return mount(root, summary);
+}
+export function mountReminderSummary(root) { return bind(root, true); }
+export function renderReminderPage(root) { return bind(root, false); }

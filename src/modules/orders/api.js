@@ -1,3 +1,4 @@
+import { notifyDebtChanged } from '../customers/reminders.js';
 // Gọi database cho đơn hàng & công nợ. Mọi thao tác ghi đi qua hàm (RPC) để tiền không bị lệch.
 import { rangeToTimestamps } from '../../lib/dates.js';
 import { db, throwFriendly } from '../../lib/supabase.js';
@@ -15,6 +16,7 @@ export async function createOrder({ customerId, items, paid, note, orderDate }) 
     p_order_date: orderDate ?? null,
   });
   if (error) throwFriendly(error, 'Không lưu được đơn hàng');
+  notifyDebtChanged();
   return data; // { id, code, total, paid }
 }
 
@@ -28,6 +30,7 @@ export async function updateOrder({ orderId, items, paid, note, orderDate }) {
     p_order_date: orderDate ?? null,
   });
   if (error) throwFriendly(error, 'Không lưu được thay đổi của đơn');
+  notifyDebtChanged();
   return data;
 }
 
@@ -35,6 +38,7 @@ export async function cancelOrder(orderId, reason) {
   const sb = await db();
   const { data, error } = await sb.rpc('cancel_order', { p_order_id: orderId, p_reason: reason ?? '' });
   if (error) throwFriendly(error, 'Không huỷ được đơn');
+  notifyDebtChanged();
   return data; // { paid_in_order, payments_refund, payments_cancelled }
 }
 
@@ -88,6 +92,7 @@ export async function recordPayment({ customerId, amount, paidOn, note }) {
     p_note: note ?? '',
   });
   if (error) throwFriendly(error, 'Không ghi nhận được khoản trả nợ');
+  notifyDebtChanged();
   return data;
 }
 
@@ -95,6 +100,7 @@ export async function cancelPayment(paymentId, reason) {
   const sb = await db();
   const { error } = await sb.rpc('cancel_payment', { p_payment_id: paymentId, p_reason: reason ?? '' });
   if (error) throwFriendly(error, 'Không huỷ được phiếu thu');
+  notifyDebtChanged();
 }
 
 /** Công nợ hiện tại của mọi khách: Map(customer_id -> số dư) */
