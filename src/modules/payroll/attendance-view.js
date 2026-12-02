@@ -100,7 +100,11 @@ export function renderAttendance(root) {
   }
 
   // ---------- Theo ngày ----------
+  let dayRequest = 0, monthRequest = 0;
   async function renderDay() {
+    if (!root.isConnected || state.mode !== 'day') return;
+    const id = ++dayRequest;
+    const date = state.date;
     const today = todayVN();
     setHtml(view, html`<div class="space-y-3">
       <div class="flex items-center gap-2">
@@ -113,6 +117,7 @@ export function renderAttendance(root) {
     const body = $('[data-day-body]', view);
     try {
       const [emps, recs, locked] = await Promise.all([listEmployees(), listAttendance(state.date, state.date), isMonthClosed(state.date.slice(0, 7))]);
+      if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
       const active = emps.filter((e) => e.is_active);
       const byEmp = new Map(recs.map((r) => [r.employee_id, r]));
       if (!active.length) return setHtml(body, emptyState('Chưa có nhân viên. Thêm ở mục "Nhân viên".'));
@@ -148,17 +153,17 @@ export function renderAttendance(root) {
           if (b.dataset.set) {
             const cur = byEmp.get(b.dataset.set);
             $$(`[data-set="${b.dataset.set}"]`, body).forEach((x) => (x.disabled = true));
-            if (cur?.status === b.dataset.status) await clearAttendance(b.dataset.set, state.date); // bấm lại = bỏ chấm
-            else await saveAttendance([{ employee_id: b.dataset.set, work_date: state.date, status: b.dataset.status, units: ATT_STATUS[b.dataset.status].units }]);
+            if (cur?.status === b.dataset.status) await clearAttendance(b.dataset.set, date); // bấm lại = bỏ chấm
+            else await saveAttendance([{ employee_id: b.dataset.set, work_date: date, status: b.dataset.status, units: ATT_STATUS[b.dataset.status].units }]);
             renderDay();
           } else if (b.matches('[data-all]')) {
             b.disabled = true;
-            await saveAttendance(active.filter((e) => !byEmp.has(e.id)).map((e) => ({ employee_id: e.id, work_date: state.date, status: 'present', units: 1 })));
+            await saveAttendance(active.filter((e) => !byEmp.has(e.id)).map((e) => ({ employee_id: e.id, work_date: date, status: 'present', units: 1 })));
             toast('Đã chấm Đi làm cho những người còn lại');
             renderDay();
           } else if (b.dataset.detail) {
             const emp = active.find((e) => e.id === b.dataset.detail);
-            openCellEditor({ employee: emp, date: state.date, record: byEmp.get(emp.id), locked, onDone: renderDay });
+            openCellEditor({ employee: emp, date, record: byEmp.get(emp.id), locked, onDone: renderDay });
           }
         } catch (err) {
           toast(err.message, 'error');
@@ -166,8 +171,10 @@ export function renderAttendance(root) {
         }
       };
     } catch (err) {
+      if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
       setHtml(body, errorState(err.message, renderDay));
     }
+    if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
     $('[data-date]', view).addEventListener('change', (ev) => {
       if (ev.target.value && ev.target.value <= today) {
         state.date = ev.target.value;
@@ -192,6 +199,8 @@ export function renderAttendance(root) {
   }
 
   async function loadMonth() {
+    if (!root.isConnected || state.mode !== 'month') return;
+    const id = ++monthRequest;
     const body = $('[data-month-body]', view);
     if (!body) return;
     setHtml(body, loadingState(3));
@@ -199,6 +208,7 @@ export function renderAttendance(root) {
     const { from, to } = monthRange(ym);
     try {
       const [emps, recs, locked] = await Promise.all([listEmployees(), listAttendance(from, to), isMonthClosed(ym)]);
+      if (id !== monthRequest || state.mode !== 'month' || !body.isConnected) return;
       const hasRec = new Set(recs.map((r) => r.employee_id));
       const list = emps.filter((e) => e.is_active || hasRec.has(e.id));
       if (!list.length) return setHtml(body, emptyState('Chưa có nhân viên. Thêm ở mục "Nhân viên".'));
@@ -251,7 +261,7 @@ export function renderAttendance(root) {
         openCellEditor({ employee: list.find((x) => x.id === empId), date, record: map.get(b.dataset.cell), locked, onDone: loadMonth });
       };
     } catch (err) {
-      setHtml(body, errorState(err.message, loadMonth));
+      if (id === monthRequest && state.mode === 'month' && body.isConnected) setHtml(body, errorState(err.message, loadMonth));
     }
   }
 

@@ -26,13 +26,17 @@ export function renderExpenses(root) {
   const section = $('section', root);
   const listEl = $('[data-list]', section);
 
+  let requestId = 0;
   async function load() {
+    const id = ++requestId;
     setHtml(listEl, loadingState());
     try {
-      state.items = await listExpenses({ from: state.range.from, to: state.range.to, category: state.category });
+      const items = await listExpenses({ from: state.range.from, to: state.range.to, category: state.category });
+      if (id !== requestId || !root.isConnected) return;
+      state.items = items;
       draw();
     } catch (err) {
-      setHtml(listEl, errorState(err.message, load));
+      if (id === requestId && root.isConnected) setHtml(listEl, errorState(err.message, load));
     }
   }
 

@@ -45,7 +45,8 @@ export function renderDebtTab(panel, { customer }) {
 
   async function loadBalance() {
     try {
-      balance = (await customerBalances()).get(customer.id) ?? 0;
+      balance = (await customerBalances(customer.id)).get(customer.id) ?? 0;
+      if (!panel.isConnected) return;
       const l = balanceLabel(balance);
       const el = $('[data-balance]', panel);
       el.textContent = l.text;
@@ -55,13 +56,16 @@ export function renderDebtTab(panel, { customer }) {
     }
   }
 
+  let requestId = 0;
   async function loadLedger() {
+    const id = ++requestId;
     setHtml(ledgerEl, loadingState(3));
     try {
       const data = await customerLedger(customer.id, range.from, range.to);
+      if (id !== requestId || !ledgerEl.isConnected) return;
       drawLedger(buildLedger(data.opening, data.entries));
     } catch (err) {
-      setHtml(ledgerEl, errorState(err.message, loadLedger));
+      if (id === requestId && ledgerEl.isConnected) setHtml(ledgerEl, errorState(err.message, loadLedger));
     }
   }
 

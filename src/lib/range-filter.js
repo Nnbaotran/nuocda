@@ -53,6 +53,7 @@ export function mountRangeFilter(container, { initial = 'month', onChange }) {
     const b = e.target.closest('[data-preset]');
     if (!b) return;
     const id = b.dataset.preset;
+    if (id === current.preset) return;
     if (id === 'custom') {
       current = { preset: 'custom', from: current.from ?? today, to: current.to ?? today };
       fromEl.value = current.from;
@@ -72,6 +73,7 @@ export function mountRangeFilter(container, { initial = 'month', onChange }) {
     errEl.textContent = msg;
     errEl.classList.toggle('hidden', !msg);
     if (msg) return;
+    if (current.preset === 'custom' && current.from === from && current.to === to) return;
     current = { preset: 'custom', from, to };
     emit();
   };

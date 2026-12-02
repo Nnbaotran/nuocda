@@ -104,9 +104,11 @@ export async function cancelPayment(paymentId, reason) {
 }
 
 /** Công nợ hiện tại của mọi khách: Map(customer_id -> số dư) */
-export async function customerBalances() {
+export async function customerBalances(customerId) {
   const sb = await db();
-  const { data, error } = await sb.from('customer_balances').select('customer_id, balance');
+  let query = sb.from('customer_balances').select('customer_id, balance');
+  if (customerId) query = query.eq('customer_id', customerId);
+  const { data, error } = await query;
   if (error) throwFriendly(error, 'Không tải được công nợ');
   return new Map(data.map((r) => [r.customer_id, Number(r.balance)]));
 }

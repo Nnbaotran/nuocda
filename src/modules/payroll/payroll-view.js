@@ -21,15 +21,19 @@ export function renderPayroll(root) {
   const section = $('section', root);
   const body = $('[data-body]', section);
 
+  let requestId = 0;
   async function load() {
+    const id = ++requestId;
     setHtml(body, loadingState(3));
     const { from, to } = monthRange(state.ym);
     try {
-      [state.rows, state.adjustments] = await Promise.all([payrollPreview(state.ym), listAdjustments(from, to)]);
+      const [rows, adjustments] = await Promise.all([payrollPreview(state.ym), listAdjustments(from, to)]);
+      if (id !== requestId || !root.isConnected) return;
+      state.rows = rows; state.adjustments = adjustments;
       state.closed = state.rows.some((r) => r.closed);
       draw();
     } catch (err) {
-      setHtml(body, errorState(err.message, load));
+      if (id === requestId && root.isConnected) setHtml(body, errorState(err.message, load));
     }
   }
 

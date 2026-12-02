@@ -15,6 +15,7 @@ export async function createProduct(value) {
   const sb = await db();
   const { data, error } = await sb.from('products').insert(value).select(COLUMNS).single();
   if (error) throwFriendly(error, 'Không thêm được sản phẩm');
+  invalidate('products');
   return data;
 }
 
@@ -23,6 +24,7 @@ export async function updateProduct(id, value) {
   const sb = await db();
   const { data, error } = await sb.from('products').update(value).eq('id', id).select(COLUMNS).single();
   if (error) throwFriendly(error, 'Không lưu được sản phẩm');
+  invalidate('products');
   return data;
 }
 
@@ -35,6 +37,7 @@ export async function deleteProduct(id) {
     throwFriendly(error, 'Không xoá được sản phẩm');
   }
   if (count === 0) throw new Error('Bạn không có quyền xoá sản phẩm này');
+  invalidate('products');
 }
 
 /** Có nhớ tạm 30 giây (xem lib/cache.js). */

@@ -16,6 +16,7 @@ export async function createEmployee(v) {
   const sb = await db();
   const { error } = await sb.from('employees').insert(v);
   if (error) throwFriendly(error, 'Không thêm được nhân viên');
+  invalidate('employees');
 }
 export async function updateEmployee(id, v) {
   invalidate('employees');
@@ -23,6 +24,7 @@ export async function updateEmployee(id, v) {
   const { data, error } = await sb.from('employees').update(v).eq('id', id).select('id').maybeSingle();
   if (error) throwFriendly(error, 'Không lưu được nhân viên');
   if (!data) throw new Error('Bạn không có quyền sửa nhân viên này');
+  invalidate('employees');
 }
 export async function deleteEmployee(id) {
   invalidate('employees');
@@ -33,6 +35,7 @@ export async function deleteEmployee(id) {
     throwFriendly(error, 'Không xoá được nhân viên');
   }
   if (count === 0) throw new Error('Bạn không có quyền xoá nhân viên này');
+  invalidate('employees');
 }
 
 // ---- Chấm công ----
