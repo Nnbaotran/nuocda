@@ -49,6 +49,7 @@ export function renderCustomerDetail(root, { params }) {
           <div class="mt-1 space-y-0.5 text-sm text-muted">
             ${c.phone ? html`<p><a class="text-accent-ink hover:underline" href="tel:${c.phone.replace(/[^0-9+]/g, '')}">${c.phone}</a></p>` : ''}
             ${c.address ? html`<p>${c.address}</p>` : ''}
+            <p>Ngày nhắc nợ: ${c.reminder_days?.length ? c.reminder_days.join(', ') : 'Chưa bật'}</p>
             ${c.note ? html`<p class="text-subtle italic">${c.note}</p>` : ''}
           </div>
         </div>

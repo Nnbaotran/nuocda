@@ -1,20 +1,19 @@
 import { APP_NAME } from '../../config.js';
 import { $, html, setHtml } from '../../lib/dom.js';
-import { icon, themeToggle } from '../../lib/ui.js';
+import { icon } from '../../lib/ui.js';
 import { signIn } from './session.js';
 
 export function renderLogin(root, { notice } = {}) {
   setHtml(
     root,
     html`<main class="relative flex min-h-dvh items-center justify-center px-4 py-10">
-      <div class="absolute top-3 right-3">${themeToggle()}</div>
       <div class="fade-in w-full max-w-sm">
         <div class="mb-8 text-center">
           <img src="/assets/logo.svg" alt="" class="mx-auto mb-4 size-16 drop-shadow-[0_8px_24px_rgba(56,189,248,0.35)]" />
           <h1 class="gradient-text text-3xl font-bold tracking-tight">${APP_NAME}</h1>
           <p class="mt-2 text-sm text-muted">Đăng nhập để tiếp tục</p>
         </div>
-        <form class="card space-y-4 p-5" novalidate>
+        <form class="card space-y-5 p-6" novalidate>
           <p class="form-error ${notice ? '' : 'hidden'}" data-form-error>${notice ?? ''}</p>
           <div>
             <label class="field-label" for="email">Email</label>

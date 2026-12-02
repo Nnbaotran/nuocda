@@ -1,0 +1,3 @@
+# Liquid Blue
+Design reference: Lucian UX/UI Prompt (MIT), #417 sidebar and #474 glass surface; adapted as inspiration rather than copying demo code. One light-blue palette, existing Tailwind tokens, no runtime theme switching. Static gradient, glass limited to navigation, reduced-motion respected. Existing transaction flows remain.
+Reminder behavior: recurring monthly days 1–31, last-day fallback, one row per active customer with positive balance on the local Vietnam date. In-app reminders only; no background push/email. Migration must run before new frontend. Existing customers default to no reminders; old RPC remains available.

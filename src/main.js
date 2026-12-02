@@ -1,7 +1,6 @@
 // Điểm khởi động app: khôi phục đăng nhập -> vẽ khung -> điều hướng theo địa chỉ (#/...).
 import { setupDevice } from './lib/device.js';
 import { setHtml } from './lib/dom.js';
-import { refreshThemeButtons, setupTheme } from './lib/theme.js';
 import { errorState, loadingState } from './lib/ui.js';
 import { renderLogin } from './modules/auth/login-view.js';
 import { currentProfile, initSession, onSessionChange, takeNotice } from './modules/auth/session.js';
@@ -23,7 +22,7 @@ async function navigate() {
   if (!profile) {
     shell = null;
     renderLogin(app, { notice: takeNotice() });
-    return refreshThemeButtons();
+    return;
   }
   const routes = routesFor(profile.role);
   if (!shell) shell = renderShell(app, routes);
@@ -45,11 +44,9 @@ async function navigate() {
     if (id === navId) setHtml(page, errorState('Không tải được trang (mất mạng?). Bấm để thử lại.', () => navigate()));
     console.error(err);
   }
-  if (id === navId) refreshThemeButtons();
 }
 
 async function start() {
-  setupTheme();
   setupDevice();
   const { error } = await initSession();
   window.addEventListener('hashchange', navigate);
@@ -59,7 +56,6 @@ async function start() {
   });
   if (error) {
     renderLogin(app, { notice: error });
-    refreshThemeButtons();
   } else navigate();
 }
 

@@ -1,7 +1,7 @@
 import { cached, invalidate, LIST_TTL } from '../../lib/cache.js';
 import { db, throwFriendly } from '../../lib/supabase.js';
 
-const COLUMNS = 'id, name, phone, address, note, is_active, created_at, opening_debt, opening_debt_date';
+const COLUMNS = 'id, name, phone, address, note, is_active, created_at, opening_debt, opening_debt_date, reminder_days';
 
 async function fetchListCustomersFresh() {
   const sb = await db();
@@ -22,7 +22,7 @@ export async function getCustomer(id) {
 export async function createCustomer(info, prices) {
   invalidate('customers');
   const sb = await db();
-  const { data, error } = await sb.rpc('create_customer', {
+  const { data, error } = await sb.rpc('create_customer_with_reminders', {
     p_name: info.name,
     p_phone: info.phone,
     p_address: info.address,
@@ -30,6 +30,7 @@ export async function createCustomer(info, prices) {
     p_prices: prices,
     p_opening_debt: info.openingDebt ?? 0,
     p_opening_date: info.openingDate || null,
+    p_reminder_days: info.reminder_days ?? [],
   });
   if (error) throwFriendly(error, 'Không tạo được hồ sơ khách');
   return data; // id khách mới

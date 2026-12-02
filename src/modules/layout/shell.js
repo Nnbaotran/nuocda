@@ -1,7 +1,8 @@
 // Khung giao diện: header dính trên cùng, sidebar (máy tính), thanh điều hướng dưới + menu trượt (điện thoại).
+import { listDueReminders } from '../customers/reminders.js';
 import { APP_NAME } from '../../config.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
-import { confirmDialog, icon, themeToggle } from '../../lib/ui.js';
+import { confirmDialog, icon } from '../../lib/ui.js';
 import { currentProfile, displayName, ROLE_LABELS, signOut } from '../auth/session.js';
 
 function navLinks(routes) {
@@ -21,7 +22,7 @@ export function renderShell(root, routes) {
   setHtml(
     root,
     html`<div class="min-h-dvh md:pl-64">
-      <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-fg/10 bg-surface/80 backdrop-blur md:flex">
+      <aside class="glass-nav fixed inset-y-3 left-3 z-30 hidden w-[15rem] flex-col rounded-3xl md:flex">
         <div class="flex h-16 items-center gap-3 px-5">
           <img src="/assets/logo.svg" alt="" class="size-9" />
           <span class="gradient-text text-lg font-bold">${APP_NAME}</span>
@@ -32,24 +33,24 @@ export function renderShell(root, routes) {
             <p class="truncate font-medium text-fg">${displayName()}</p>
             <p class="text-xs text-subtle">${ROLE_LABELS[p.role]}</p>
           </div>
-          ${themeToggle({ withLabel: true })}
+
           <button class="nav-link w-full" data-logout>${icon('logout')} Đăng xuất</button>
         </div>
       </aside>
 
-      <header class="sticky top-0 z-20 border-b border-fg/10 bg-page/80 backdrop-blur-md">
+      <header class="glass-nav sticky top-0 z-20 md:mx-4 md:mt-3 md:rounded-2xl">
         <div class="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 md:h-16 md:px-6">
           <img src="/assets/logo.svg" alt="" class="size-8 md:hidden" />
           <h1 class="min-w-0 flex-1 truncate font-semibold text-fg" data-page-title>${APP_NAME}</h1>
           <span class="gradient-text hidden text-sm font-semibold sm:inline md:hidden">${APP_NAME}</span>
-          ${themeToggle()}
+          <a href="#/thong-bao" class="btn-icon relative" aria-label="Thông báo công nợ">${icon('bell')}<span data-reminder-count hidden class="absolute -top-1 -right-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-white"></span></a>
           <button class="btn-icon md:hidden" data-open-menu aria-label="Mở menu">${icon('menu')}</button>
         </div>
       </header>
 
-      <main id="page" class="mx-auto max-w-5xl px-4 pt-4 pb-28 md:px-6 md:pt-6 md:pb-10"></main>
+      <main id="page" class="mx-auto max-w-5xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-10"></main>
 
-      <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-fg/10 bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden" aria-label="Điều hướng nhanh">
+      <nav class="glass-nav fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 flex rounded-3xl md:hidden" aria-label="Điều hướng nhanh">
         ${bottom.map((r) => r.primary
           ? html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}"><span class="-mt-6 grid size-14 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/40 ring-4 ring-page">${icon(r.icon, 'size-7')}</span><span class="font-bold">${r.label}</span></a>`
           : html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}">${icon(r.icon, 'size-6')}<span>${r.label}</span></a>`)}
@@ -57,8 +58,8 @@ export function renderShell(root, routes) {
       </nav>
 
       <div class="fixed inset-0 z-40 hidden md:hidden" data-drawer>
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" data-close-menu></div>
-        <div class="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col border-l border-fg/10 bg-surface shadow-2xl">
+        <div class="absolute inset-0 bg-slate-900/35" data-close-menu></div>
+        <div class="absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col rounded-l-3xl bg-surface shadow-2xl">
           <div class="flex h-14 items-center justify-between px-4">
             <span class="gradient-text font-bold">${APP_NAME}</span>
             <button class="btn-icon" data-close-menu aria-label="Đóng menu">${icon('x')}</button>
@@ -67,7 +68,7 @@ export function renderShell(root, routes) {
           <div class="border-t border-fg/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <p class="truncate px-2 text-sm font-medium text-fg">${displayName()}</p>
             <p class="mb-2 px-2 text-xs text-subtle">${ROLE_LABELS[p.role]}</p>
-            ${themeToggle({ withLabel: true })}
+
             <button class="nav-link w-full" data-logout>${icon('logout')} Đăng xuất</button>
           </div>
         </div>
@@ -90,9 +91,22 @@ export function renderShell(root, routes) {
     }),
   );
 
+  let refreshId = 0;
+  async function refreshReminders() {
+    const id = ++refreshId;
+    const badge = $('[data-reminder-count]', root);
+    if (!badge) return;
+    try {
+      const rows = await listDueReminders();
+      if (id !== refreshId || !badge.isConnected) return;
+      badge.hidden = rows.length === 0;
+      badge.textContent = rows.length > 99 ? '99+' : String(rows.length);
+    } catch { if (id === refreshId && badge.isConnected) badge.hidden = true; }
+  }
   return {
     page: $('#page', root),
     setActive(route) {
+      void refreshReminders();
       $('[data-page-title]', root).textContent = route.label;
       document.title = `${route.label} – ${APP_NAME}`;
       $$('[data-path]', root).forEach((a) => {

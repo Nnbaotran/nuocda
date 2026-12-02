@@ -8,9 +8,8 @@ import { compactVND, niceTicks } from './logic.js';
 // xanh dương, cam, xanh ngọc
 const PALETTE = {
   light: { series: ['#2a7ee0', '#e0601d', '#009e80'], surface: '#ffffff', axis: '#647084', grid: 'rgba(15,23,42,.08)', zero: 'rgba(15,23,42,.35)', cross: 'rgba(15,23,42,.35)' },
-  dark: { series: ['#338ced', '#e76624', '#00a888'], surface: '#111114', axis: '#a5a5b1', grid: 'rgba(255,255,255,.07)', zero: 'rgba(255,255,255,.28)', cross: 'rgba(255,255,255,.35)' },
 };
-const pal = () => PALETTE[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+const pal = () => PALETTE.light;
 
 /**
  * series: [{ key, label }] (tối đa 3, màu theo thứ tự cố định)
@@ -122,7 +121,5 @@ export function mountLineChart(container, { series, points, label, longLabel, he
   const ro = new ResizeObserver(() => draw());
   ro.observe(plot);
   // Đổi sáng/tối -> vẽ lại bằng bộ màu của chế độ mới (tự gỡ khi biểu đồ không còn trên trang)
-  const onTheme = () => (container.isConnected ? draw() : window.removeEventListener('theme-change', onTheme));
-  window.addEventListener('theme-change', onTheme);
-  return { destroy: () => { ro.disconnect(); window.removeEventListener('theme-change', onTheme); } };
+  return { destroy: () => { ro.disconnect(); } };
 }

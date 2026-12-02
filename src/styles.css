@@ -3,12 +3,7 @@
 @source "../index.html";
 @source "./";
 
-/* Lớp dark:… áp dụng khi <html data-theme="dark"> (do người dùng chọn, không theo hệ điều hành) */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
-/* Bảng màu kế thừa AutoTax: đỏ chủ đạo, mặc định nền SÁNG, có chế độ TỐI.
-   Mọi màu dùng qua token (text-fg, bg-surface, text-accent-ink…); giá trị đổi theo
-   <html data-theme="light|dark"> ở khối bên dưới — chỉ sửa màu ở MỘT chỗ. */
+/* Một giao diện xanh lam cố định. */
 @theme {
   --color-page: var(--c-page);
   --color-surface: var(--c-surface);
@@ -31,53 +26,27 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
-/* Chế độ SÁNG (mặc định) */
-:root,
-:root[data-theme="light"] {
+:root {
   color-scheme: light;
-  --c-page: #f3f5f7;
+  --c-page: #eaf4fc;
   --c-surface: #ffffff;
   --c-field: #ffffff;
-  --c-fg: #111827;
-  --c-fg-2: #1f2937;
-  --c-muted: #4b5565;
-  --c-subtle: #647084;
-  --c-faint: #94a3b8;
-  --c-accent: #ef3c4d;
-  --c-accent-2: #c81e32;
-  --c-accent-ink: #c81e32; /* chữ đỏ đủ tương phản trên nền trắng */
+  --c-fg: #142b43;
+  --c-fg-2: #203b54;
+  --c-muted: #405d75;
+  --c-subtle: #506b83;
+  --c-faint: #7792a9;
+  --c-accent: #226bb5;
+  --c-accent-2: #185796;
+  --c-accent-ink: #185796; /* chữ đỏ đủ tương phản trên nền trắng */
   --c-good: #047857;
   --c-warn: #b45309;
   --c-bad: #be123c;
   --c-info: #6d28d9;
   --c-cool: #0369a1;
-  --c-glow-1: rgba(203, 24, 48, 0.1);
-  --c-glow-2: rgba(95, 112, 139, 0.12);
-  --c-shadow: rgba(15, 23, 42, 0.08);
-}
-
-/* Chế độ TỐI */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --c-page: #09090b;
-  --c-surface: #111114;
-  --c-field: #19191e;
-  --c-fg: #f8fafc;
-  --c-fg-2: #e2e8f0;
-  --c-muted: #a5a5b1;
-  --c-subtle: #8a8a96;
-  --c-faint: #5c5c66;
-  --c-accent: #ef3c4d;
-  --c-accent-2: #b8162a;
-  --c-accent-ink: #f8717e;
-  --c-good: #6ee7b7;
-  --c-warn: #fcd34d;
-  --c-bad: #fda4af;
-  --c-info: #c4b5fd;
-  --c-cool: #7dd3fc;
-  --c-glow-1: rgba(199, 20, 45, 0.16);
-  --c-glow-2: rgba(118, 132, 155, 0.1);
-  --c-shadow: rgba(0, 0, 0, 0.35);
+  --c-glow-1: rgba(93, 183, 244, .27);
+  --c-glow-2: rgba(163, 220, 247, .30);
+  --c-shadow: rgba(36, 91, 133, .10);
 }
 
 @layer base {
@@ -92,7 +61,7 @@
      cả giao diện co giãn theo vì kích thước dùng đơn vị rem. Máy tính bảng/máy tính giữ 16px. */
   @media (max-width: 639px) {
     html {
-      font-size: clamp(14px, 4.1vw, 16px);
+      font-size: 16px;
     }
   }
   /* App đã cài (PWA): không kéo giãn/nảy cả trang khi vuốt quá đầu/cuối */
@@ -102,11 +71,11 @@
   }
   body {
     @apply min-h-dvh bg-page font-sans text-fg-2 antialiased;
-    /* Ánh sáng nền kiểu AutoTax: đỏ + xám rất nhẹ, tĩnh (không chạy hiệu ứng để không nặng máy) */
+    /* Ánh sáng xanh tĩnh, không animation nền. */
     background-image:
       radial-gradient(50rem 36rem at 105% -10%, var(--c-glow-1), transparent 62%),
       radial-gradient(46rem 34rem at -10% 105%, var(--c-glow-2), transparent 62%);
-    background-attachment: fixed;
+    background-attachment: scroll;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
@@ -121,7 +90,8 @@
     @apply bg-gradient-to-r from-accent to-accent-2 bg-clip-text text-transparent;
   }
   .card {
-    @apply rounded-2xl border border-fg/10 bg-surface/85 p-4 shadow-lg shadow-(color:--c-shadow) backdrop-blur-sm;
+    @apply rounded-3xl border border-white/90 bg-surface/85 p-4;
+    box-shadow: inset 0 1px 0 #fff, 0 7px 24px -12px var(--c-shadow), 0 0 0 1px #bcd8ed70;
   }
   .card-hover {
     @apply transition duration-200 hover:-translate-y-px hover:border-accent/35;
@@ -129,13 +99,13 @@
 
   /* Nút: cao tối thiểu 44px để dễ chạm trên điện thoại */
   .btn, .btn-primary, .btn-secondary, .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25 hover:-translate-y-px hover:brightness-105 active:translate-y-0 active:scale-[0.98];
   }
   .btn-secondary {
-    @apply border border-fg/12 bg-surface text-fg-2 hover:-translate-y-px hover:bg-fg/5 active:translate-y-0 active:scale-[0.98];
+    @apply border border-fg/12 bg-surface/90 text-fg-2 hover:-translate-y-px hover:bg-fg/5 active:translate-y-0 active:scale-[0.98];
   }
   .btn-danger {
     @apply bg-rose-600 text-white hover:-translate-y-px hover:bg-rose-500 active:translate-y-0 active:scale-[0.98];
@@ -189,7 +159,7 @@
     @apply mb-1.5 block text-sm font-medium text-fg-2;
   }
   .input {
-    @apply block min-h-11 w-full rounded-xl border border-fg/15 bg-field px-3.5 text-base text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-[invalid=true]:border-rose-500/70;
+    @apply block min-h-11 w-full rounded-2xl border border-fg/15 bg-field px-3.5 text-base text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-[invalid=true]:border-rose-500/70;
   }
   textarea.input {
     @apply py-2.5;
@@ -239,7 +209,7 @@
     @apply flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted transition hover:-translate-y-px hover:bg-fg/5 hover:text-fg;
   }
   .nav-link[aria-current="page"] {
-    @apply bg-accent/10 text-accent-ink ring-1 ring-accent/30;
+    @apply bg-accent/12 text-accent-ink ring-1 ring-accent/20 font-semibold;
   }
   .bottom-link {
     @apply flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-subtle transition;
@@ -249,12 +219,25 @@
   }
 
   .modal-backdrop {
-    @apply fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm transition-opacity duration-150 md:items-center md:p-4;
+    @apply fixed inset-0 z-50 flex items-end justify-center bg-slate-900/35 transition-opacity duration-150 md:items-center md:p-4;
   }
   .modal-panel {
-    @apply w-full rounded-t-3xl border border-fg/10 bg-surface shadow-2xl shadow-black/30 md:max-w-lg md:rounded-3xl;
+    @apply w-full rounded-t-3xl border border-white/90 bg-surface shadow-2xl shadow-sky-900/15 md:max-w-lg md:rounded-3xl;
     animation: rise 0.2s ease-out;
   }
+
+  /* Glass is limited to navigation: no per-card blur or continuous animation. */
+  .glass-nav {
+    background: rgba(255,255,255,.96);
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: inset 0 1px 0 white, 0 8px 26px -15px rgba(29,83,126,.35);
+  }
+  @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+    .glass-nav { background: rgba(247,252,255,.82); backdrop-filter: blur(12px) saturate(1.35); -webkit-backdrop-filter: blur(12px) saturate(1.35); }
+  }
+  .reminder-day { @apply flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-fg/15 bg-field text-sm font-semibold text-fg; }
+  .reminder-day:has(input:checked) { @apply border-accent bg-accent/12 text-accent-ink ring-1 ring-accent/30; }
+  .reminder-day:focus-within { @apply outline-2 outline-offset-2 outline-accent; }
 
   .toast-stack {
     @apply pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-3;

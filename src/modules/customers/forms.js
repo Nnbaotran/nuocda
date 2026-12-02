@@ -1,5 +1,5 @@
 // Hộp thoại: thông tin khách (tạo/sửa) và "Cấu hình giá lần đầu".
-import { html } from '../../lib/dom.js';
+import { html, raw } from '../../lib/dom.js';
 import { todayVN } from '../../lib/dates.js';
 import { groupThousands } from '../../lib/format.js';
 import { bindMoneyInputs, moneyValue, openModal, showFieldErrors, showFormError, toast } from '../../lib/ui.js';
@@ -30,6 +30,13 @@ function infoFields(c) {
       <textarea class="input" id="cf-note" name="note" rows="2" maxlength="${CUSTOMER_LIMITS.noteMax}">${c.note}</textarea>
       <p class="field-error hidden" data-error-for="note"></p>
     </div>
+    <fieldset class="space-y-2">
+      <legend class="field-label">Nhắc công nợ hàng tháng</legend>
+      <p class="text-xs text-muted">Chọn nhiều ngày. Không chọn = tắt nhắc. Tháng ngắn sẽ nhắc vào ngày cuối tháng.</p>
+      <div class="grid grid-cols-5 gap-2 sm:grid-cols-7">
+        ${Array.from({ length: 31 }, (_, i) => i + 1).map(day => html`<label class="reminder-day"><input class="sr-only" type="checkbox" name="reminder_days" value="${day}" ${raw((c.reminder_days ?? []).includes(day) ? 'checked' : '')} /><span>${day}</span></label>`)}
+      </div>
+    </fieldset>
   </div>`;
 }
 
@@ -65,7 +72,9 @@ export function readOpeningDebt(form) {
 
 function readInfo(form) {
   const f = form.elements;
-  return validateCustomer({ name: f.name.value, phone: f.phone.value, address: f.address.value, note: f.note.value });
+  const result = validateCustomer({ name: f.name.value, phone: f.phone.value, address: f.address.value, note: f.note.value });
+  if (result.ok) result.value.reminder_days = new FormData(form).getAll('reminder_days').map(Number).sort((a,b) => a-b);
+  return result;
 }
 
 /** Sửa thông tin khách đã có. */
@@ -125,6 +134,7 @@ function openFirstPrices(info, products, onCreated) {
       <p class="text-sm text-muted">
         Giá riêng cho <strong class="text-fg">${info.name}</strong>. Đã điền sẵn giá chung, chỉ cần sửa sản phẩm có giá khác.
       </p>
+      <p class="text-sm text-muted">Ngày nhắc nợ: ${info.reminder_days?.length ? info.reminder_days.join(', ') : 'Không bật'}</p>
       ${info.openingDebt ? html`<p class="text-sm text-warn">Nợ cũ: <strong class="tabular-nums">${groupThousands(info.openingDebt)} ₫</strong></p>` : ''}
       <div data-prices>${priceTable(rows, { editable: true })}</div>
       <button type="button" class="text-sm text-accent-ink underline-offset-4 hover:underline" data-back>← Quay lại sửa thông tin</button>

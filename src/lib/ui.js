@@ -4,6 +4,7 @@ import { groupThousands, parseMoney } from './format.js';
 
 // ---- Biểu tượng (SVG nét mảnh) ---------------------------------------
 const ICON_PATHS = {
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
@@ -12,8 +13,6 @@ const ICON_PATHS = {
   calendar: 'M3 6h18v15H3zM3 10h18M8 3v4M16 3v4',
   wallet: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M16 13h2',
   chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
-  sun: 'M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
-  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   cart: 'M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2M9.5 20.5h.01M17.5 20.5h.01',
   back: 'M15 18l-6-6 6-6',
   cash: 'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 9.5h.01M17.5 14.5h.01',
@@ -35,14 +34,6 @@ export function icon(name, cls = 'size-5') {
   return raw(
     `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name] ?? ''}"/></svg>`,
   );
-}
-
-/** Nút chuyển sáng/tối (bộ điều khiển ở lib/theme.js bắt mọi nút có data-theme-toggle). */
-export function themeToggle({ withLabel = false, cls = '' } = {}) {
-  return html`<button type="button" class="${withLabel ? 'nav-link w-full' : 'btn-icon'} ${cls}" data-theme-toggle aria-label="Đổi chế độ sáng/tối">
-    <span class="dark:hidden">${icon('moon')}</span><span class="hidden dark:inline">${icon('sun')}</span>
-    ${withLabel ? html`<span data-theme-label>Chế độ tối</span>` : ''}
-  </button>`;
 }
 
 // ---- Thông báo nhỏ (toast) --------------------------------------------
