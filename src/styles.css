@@ -212,19 +212,41 @@
 
   /* Shared viewport geometry: browser, installed PWA and touch devices. */
   .app-header { position: fixed; z-index: 25; top: var(--app-safe-top); left: var(--app-safe-left); right: var(--app-safe-right); }
-  .home-dashboard { display: grid; gap: .625rem; }
-  .home-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-  .home-dashboard .home-sale { min-height: 3.25rem; font-size: 1.125rem; }
+  /* Fill available height without locking scroll on short displays or zoomed text. */
+  .home-dashboard {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    gap: .625rem;
+    min-height: max(0px, calc(100dvh - var(--app-page-top) - var(--app-page-bottom)));
+  }
+  .home-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(3.5rem, 1fr); gap: .5rem; }
+  .home-dashboard .home-sale { min-height: clamp(4.5rem, 13dvh, 6.5rem); font-size: clamp(1.25rem, 5vw, 1.75rem); }
+  .home-sale-icon { width: 1.875rem; height: 1.875rem; flex-shrink: 0; }
   .home-dashboard .home-reminder, .home-dashboard .home-shortcut { display: flex; align-items: center; gap: .625rem; padding: .5rem .75rem; min-height: 3.5rem; border-radius: 1rem; font-size: .875rem; }
   @media (min-width: 768px) {
     .home-dashboard { gap: .875rem; }
-    .home-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
-    .home-dashboard .home-sale { min-height: 3.5rem; }
+    .home-shortcuts { gap: .75rem; }
+    .home-dashboard .home-sale { min-height: clamp(3.75rem, 10dvh, 5.5rem); font-size: 1.5rem; }
     .home-dashboard .home-shortcut { min-height: 4.25rem; font-size: 1rem; }
   }
+  @media (min-width: 1024px) {
+    .home-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(4.25rem, 1fr); }
+    .home-dashboard .home-shortcut { flex-direction: column; justify-content: center; gap: .875rem; text-align: center; }
+    .home-dashboard .home-shortcut > span:first-child { width: clamp(2.25rem, 5dvh, 3.25rem); height: clamp(2.25rem, 5dvh, 3.25rem); }
+  }
+  .sidebar-brand { height: 3.25rem; }
+  .sidebar-menu { gap: .125rem; }
+  .sidebar-menu .nav-link { flex-shrink: 0; min-height: clamp(2rem, calc((100dvh - 10rem) / 11), 2.5rem); padding: .25rem .625rem; gap: .625rem; }
+  .sidebar-menu .nav-link svg { flex-shrink: 0; width: 1.125rem; height: 1.125rem; }
+  .sidebar-account { padding: .5rem; }
+  .sidebar-account .nav-link { min-height: 2rem; padding: .25rem .5rem; }
+  @media (pointer: coarse) {
+    .sidebar-menu .nav-link, .sidebar-account .nav-link { min-height: 2.75rem; }
+  }
+  .bottom-primary-icon { width: 2.5rem; height: 2.5rem; box-shadow: 0 3px 8px rgba(34,107,181,.24); }
   .app-header-inner { height: var(--app-header-height); }
   .app-page-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; }
-  .app-page { padding: calc(var(--app-safe-top) + var(--app-header-height) + 1rem) max(1rem, var(--app-safe-right)) calc(var(--app-nav-end) + 1rem) max(1rem, var(--app-safe-left)); }
+  .app-page { --app-page-top: calc(var(--app-safe-top) + var(--app-header-height) + 1rem); --app-page-bottom: calc(var(--app-nav-end) + 1rem); padding: var(--app-page-top) max(1rem, var(--app-safe-right)) var(--app-page-bottom) max(1rem, var(--app-safe-left)); }
   .app-bottom-nav { bottom: var(--app-nav-bottom); left: max(.5rem, var(--app-safe-left)); right: max(.5rem, var(--app-safe-right)); height: var(--app-nav-height); }
   .app-drawer-head { min-height: calc(3.5rem + var(--app-safe-top)); padding-top: var(--app-safe-top); }
   .pos-dock { bottom: calc(var(--app-nav-end) + .25rem); left: var(--app-safe-left); right: var(--app-safe-right); }
@@ -241,7 +263,7 @@
   }
   @media (min-width: 768px) {
     .app-header { top: max(.75rem, var(--app-safe-top)); left: calc(17rem + var(--app-safe-left)); right: max(1rem, var(--app-safe-right)); border-radius: 1rem; }
-    .app-page { padding: calc(max(.75rem, var(--app-safe-top)) + var(--app-header-height) + 1.625rem) 1.5rem 2.5rem; }
+    .app-page { --app-page-top: calc(max(.75rem, var(--app-safe-top)) + var(--app-header-height) + 1rem); --app-page-bottom: 1rem; padding: var(--app-page-top) 1.5rem var(--app-page-bottom); }
     .pos-dock { left: calc(16rem + var(--app-safe-left)); right: var(--app-safe-right); bottom: var(--app-safe-bottom); }
     .pos-page-space { padding-bottom: 5rem; }
   }

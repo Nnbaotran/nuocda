@@ -23,14 +23,14 @@ export function renderShell(root, routes) {
   setHtml(
     root,
     html`<div class="app-shell min-h-dvh md:pl-64">
-      <aside class="glass-nav fixed inset-y-3 left-3 z-30 hidden w-[15rem] flex-col rounded-3xl md:flex">
-        <div class="flex h-16 items-center gap-3 px-5">
+      <aside class="glass-nav app-sidebar fixed inset-y-3 left-3 z-30 hidden w-[15rem] flex-col rounded-3xl md:flex">
+        <div class="sidebar-brand flex shrink-0 items-center gap-2 px-4">
           <img src="/assets/logo-v5.svg" alt="" class="size-9" />
           <span class="gradient-text text-lg font-bold">${APP_NAME}</span>
         </div>
-        <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-2" aria-label="Menu chính">${navLinks(routes)}</nav>
-        <div class="border-t border-fg/10 p-3">
-          <div class="mb-2 px-2 text-sm">
+        <nav class="sidebar-menu flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1" aria-label="Menu chính">${navLinks(routes)}</nav>
+        <div class="sidebar-account shrink-0 border-t border-fg/10">
+          <div class="mb-1 px-2 text-sm">
             <p class="truncate font-medium text-fg">${displayName()}</p>
             <p class="text-xs text-subtle">${ROLE_LABELS[p.role]}</p>
           </div>
@@ -53,7 +53,7 @@ export function renderShell(root, routes) {
 
       <nav class="glass-nav app-bottom-nav fixed z-30 flex rounded-3xl md:hidden" aria-label="Điều hướng nhanh">
         ${bottom.map((r) => r.primary
-          ? html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}"><span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-white">${icon(r.icon, 'size-5')}</span><span class="font-bold">${r.label}</span></a>`
+          ? html`<a href="#${r.path}" class="bottom-link bottom-primary" data-path="${r.path}"><span class="bottom-primary-icon grid shrink-0 place-items-center rounded-full bg-accent text-white">${icon(r.icon, 'size-5')}</span><span class="font-bold">${r.label}</span></a>`
           : html`<a href="#${r.path}" class="bottom-link" data-path="${r.path}">${icon(r.icon, 'size-6')}<span>${r.label}</span></a>`)}
         <button class="bottom-link" data-open-menu>${icon('menu', 'size-6')}<span>Thêm</span></button>
       </nav>

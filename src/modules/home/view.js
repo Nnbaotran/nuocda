@@ -8,7 +8,7 @@ export function renderHome(root, { routes }) {
     root,
     html`<section class="home-dashboard">
       <div data-reminders></div>
-      <a href="#/ban-hang" class="btn-success home-sale">${icon('cart', 'size-6')} BÁN HÀNG</a>
+      <a href="#/ban-hang" class="btn-success home-sale">${icon('cart', 'home-sale-icon')} BÁN HÀNG</a>
       <div class="home-shortcuts">
         ${shortcuts.map(
           (r) => html`<a href="#${r.path}" class="card card-hover home-shortcut">
