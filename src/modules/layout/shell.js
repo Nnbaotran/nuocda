@@ -39,7 +39,7 @@ export function renderShell(root, routes) {
         </div>
       </aside>
 
-      <header class="glass-nav sticky top-0 z-20 md:mx-4 md:mt-3 md:rounded-2xl">
+      <header class="glass-nav fixed inset-x-0 top-[env(safe-area-inset-top)] z-[25] md:top-3 md:right-4 md:left-[17rem] md:rounded-2xl">
         <div class="mx-auto flex h-12 max-w-5xl items-center gap-2 px-3 md:h-14 md:px-5">
           <img src="/assets/logo-v5.svg" alt="" class="size-8 md:hidden" />
           <h1 class="min-w-0 flex-1 truncate font-semibold text-fg" data-page-title>${APP_NAME}</h1>
@@ -49,7 +49,7 @@ export function renderShell(root, routes) {
         </div>
       </header>
 
-      <main id="page" class="mx-auto max-w-5xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-10"></main>
+      <main id="page" class="mx-auto max-w-5xl px-4 pt-[calc(4.125rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-[5.875rem] md:pb-10"></main>
 
       <nav class="glass-nav fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 flex rounded-3xl md:hidden" aria-label="Điều hướng nhanh">
         ${bottom.map((r) => r.primary
