@@ -245,6 +245,10 @@
     .sidebar-menu .nav-link, .sidebar-account .nav-link { min-height: 2.75rem; }
   }
   .bottom-primary-icon { width: 3.5rem; height: 3.5rem; box-shadow: 0 4px 12px rgba(34,107,181,.32); }
+  .app-bottom-nav .bottom-primary[data-active] .bottom-primary-icon {
+    background: linear-gradient(145deg, #4c9fe4 0%, #2679c7 48%, #185796 100%);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.75), inset 0 -3px 5px rgba(15,65,115,.24), 0 0 0 2px #e0f4ff, 0 0 0 4px #81c7f2, 0 5px 12px rgba(34,107,181,.38);
+  }
   .app-bottom-nav .bottom-primary { color: var(--c-accent-ink); }
   .app-header-inner { height: var(--app-header-height); }
   .app-page-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; }
