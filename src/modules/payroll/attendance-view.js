@@ -115,8 +115,22 @@ export function renderAttendance(root) {
       <div data-day-body>${loadingState(3)}</div>
     </div>`);
     const body = $('[data-day-body]', view);
+    $('[data-date]', view).addEventListener('change', (ev) => {
+      if (ev.target.value && ev.target.value <= today) {
+        state.date = ev.target.value;
+        renderDay();
+      }
+    });
+    $$('[data-day]', view).forEach((b) =>
+      b.addEventListener('click', () => {
+        const next = addDays(state.date, Number(b.dataset.day));
+        if (next > today) return;
+        state.date = next;
+        renderDay();
+      }),
+    );
     try {
-      const [emps, recs, locked] = await Promise.all([listEmployees(), listAttendance(state.date, state.date), isMonthClosed(state.date.slice(0, 7))]);
+      const [emps, recs, locked] = await Promise.all([listEmployees(), listAttendance(date, date), isMonthClosed(date.slice(0, 7))]);
       if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
       const active = emps.filter((e) => e.is_active);
       const byEmp = new Map(recs.map((r) => [r.employee_id, r]));
@@ -174,21 +188,7 @@ export function renderAttendance(root) {
       if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
       setHtml(body, errorState(err.message, renderDay));
     }
-    if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
-    $('[data-date]', view).addEventListener('change', (ev) => {
-      if (ev.target.value && ev.target.value <= today) {
-        state.date = ev.target.value;
-        renderDay();
-      }
-    });
-    $$('[data-day]', view).forEach((b) =>
-      b.addEventListener('click', () => {
-        const next = addDays(state.date, Number(b.dataset.day));
-        if (next > today) return;
-        state.date = next;
-        renderDay();
-      }),
-    );
+
   }
 
   // ---------- Bảng tháng ----------

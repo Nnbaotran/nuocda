@@ -1,5 +1,5 @@
 // Trang Bán hàng: (1) chọn khách bằng danh sách chữ to  ->  (2) màn hình POS của khách đó.
-import { $, html, setHtml } from '../../lib/dom.js';
+import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { formatVND } from '../../lib/format.js';
 import { emptyState, errorState, icon, loadingState } from '../../lib/ui.js';
 import { getCustomer, getCustomerPrices, listCustomers } from '../customers/api.js';
@@ -9,7 +9,7 @@ import { createOrder, customerBalances } from './api.js';
 import { mountPos } from './pos.js';
 
 /** #/ban-hang — chọn khách */
-export async function renderPosPickCustomer(root) {
+export async function renderPosPickCustomer(root, { signal } = {}) {
   setHtml(root, html`<section class="mx-auto max-w-2xl space-y-4">
     <h2 class="text-2xl font-bold text-fg">Bán cho khách nào?</h2>
     <label class="relative block">
@@ -24,6 +24,7 @@ export async function renderPosPickCustomer(root) {
   let balances = new Map();
 
   function draw(q = '') {
+    if (signal?.aborted || !root.isConnected) return;
     const rows = customers.filter((c) => c.is_active && matchCustomer(c, q));
     if (!customers.length) {
       return setHtml(list, emptyState('Chưa có khách nào', html`<a class="btn-primary" href="#/khach-hang">${icon('plus', 'size-4')} Thêm khách</a>`));
@@ -47,11 +48,13 @@ export async function renderPosPickCustomer(root) {
 
   try {
     [customers, balances] = await Promise.all([listCustomers(), customerBalances()]);
-    if (!root.isConnected) return;
-    draw($('[data-q]', section).value);
-    $('[data-q]', section).addEventListener('input', (e) => draw(e.target.value));
+    if (signal?.aborted || !root.isConnected) return;
+    const input = $('[data-q]', section);
+    const scheduleDraw = frameTask(root, () => draw(input.value), signal);
+    draw(input.value);
+    input.addEventListener('input', scheduleDraw);
   } catch (err) {
-    setHtml(list, errorState(err.message, () => renderPosPickCustomer(root)));
+    if (!signal?.aborted && root.isConnected) setHtml(list, errorState(err.message, () => renderPosPickCustomer(root, { signal })));
   }
 }
 

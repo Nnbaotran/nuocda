@@ -5,7 +5,7 @@ import { bindMoneyInputs, confirmDialog, emptyState, errorState, icon, loadingSt
 import { createEmployee, deleteEmployee, listEmployees, updateEmployee } from './api.js';
 import { SALARY_TYPES, validateEmployee } from './logic.js';
 
-export function renderEmployees(root) {
+export function renderEmployees(root, { signal } = {}) {
   const state = { items: [], showInactive: false };
   setHtml(
     root,
@@ -22,13 +22,18 @@ export function renderEmployees(root) {
   const section = $('section', root);
   const listEl = $('[data-list]', section);
 
+  let requestId = 0;
   async function load() {
+    if (signal?.aborted || !root.isConnected) return;
+    const seq = ++requestId;
     setHtml(listEl, loadingState());
     try {
-      state.items = await listEmployees();
+      const items = await listEmployees();
+      if (signal?.aborted || !root.isConnected || seq !== requestId) return;
+      state.items = items;
       draw();
     } catch (err) {
-      setHtml(listEl, errorState(err.message, load));
+      if (!signal?.aborted && root.isConnected && seq === requestId) setHtml(listEl, errorState(err.message, load));
     }
   }
 

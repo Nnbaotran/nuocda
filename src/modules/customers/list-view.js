@@ -1,5 +1,5 @@
 // Danh sách hồ sơ khách (chỉ Chủ). Bấm vào khách -> mở hồ sơ 3 thẻ.
-import { $, html, setHtml } from '../../lib/dom.js';
+import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { emptyState, errorState, icon, loadingState } from '../../lib/ui.js';
 import { formatVND } from '../../lib/format.js';
 import { customerBalances } from '../orders/api.js';
@@ -13,7 +13,7 @@ function debtTag(b) {
   return '';
 }
 
-export function renderCustomers(root) {
+export function renderCustomers(root, { signal } = {}) {
   const state = { items: [], balances: new Map(), query: '', status: 'active' };
   setHtml(
     root,
@@ -36,17 +36,27 @@ export function renderCustomers(root) {
   const section = $('section', root);
   const listEl = $('[data-list]', section);
 
+  let requestId = 0;
+  const active = () => !signal?.aborted && root.isConnected;
+  const scheduleDraw = frameTask(root, draw, signal);
   async function load() {
+    if (!active()) return;
+    const id = ++requestId;
+    scheduleDraw.cancel();
     setHtml(listEl, loadingState());
     try {
-      [state.items, state.balances] = await Promise.all([listCustomers(), customerBalances()]);
+      const [items, balances] = await Promise.all([listCustomers(), customerBalances()]);
+      if (!active() || id !== requestId) return;
+      state.items = items;
+      state.balances = balances;
       draw();
     } catch (err) {
-      setHtml(listEl, errorState(err.message, load));
+      if (active() && id === requestId) setHtml(listEl, errorState(err.message, load));
     }
   }
 
   function draw() {
+    if (!active()) return;
     if (!state.items.length) {
       return setHtml(listEl, emptyState('Chưa có hồ sơ khách nào', html`<button class="btn-primary" data-add>${icon('plus', 'size-4')} Thêm khách đầu tiên</button>`));
     }
@@ -83,11 +93,11 @@ export function renderCustomers(root) {
   });
   $('[data-search]', section).addEventListener('input', (e) => {
     state.query = e.target.value;
-    draw();
+    scheduleDraw();
   });
   $('[data-status]', section).addEventListener('change', (e) => {
     state.status = e.target.value;
-    draw();
+    scheduleDraw();
   });
   load();
 }

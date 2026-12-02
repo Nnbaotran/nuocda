@@ -52,3 +52,22 @@ export function toNode(tpl) {
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+// Coalesce rapid input redraws into one frame; dispose pending work on route abort.
+export function frameTask(root, draw, signal) {
+  let frame = 0;
+  function cancel() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  function schedule() {
+    if (frame || signal?.aborted || !root.isConnected) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!signal?.aborted && root.isConnected) draw();
+    });
+  }
+  signal?.addEventListener('abort', cancel, { once: true });
+  schedule.cancel = cancel;
+  return schedule;
+}

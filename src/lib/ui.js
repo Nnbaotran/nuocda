@@ -58,7 +58,12 @@ export function toast(message, type = 'success') {
  * Mở hộp thoại. body: template html. onSubmit(form) trả về true/undefined để đóng, false để giữ.
  * Trả về { el, close }.
  */
-export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, danger = false, wide = false }) {
+const modalStack = [];
+function onModalKey(event) {
+  if (event.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1]();
+}
+
+export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose, danger = false, wide = false }) {
   const el = toNode(html`
     <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${title}">
       ${raw(onSubmit ? '<form' : '<div')} class="modal-panel ${wide ? 'md:max-w-2xl' : ''}" novalidate>
@@ -79,21 +84,32 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, danger 
   const errBox = $('[data-form-error]', el);
   const prevFocus = document.activeElement;
 
+  let closing = false;
+  let submitting = false;
+  let focusFrame = 0;
   const close = () => {
-    el.classList.add('opacity-0');
-    setTimeout(() => el.remove(), 150);
-    document.removeEventListener('keydown', onKey);
-    prevFocus?.focus?.();
+    if (closing) return;
+    closing = true;
+    if (focusFrame) cancelAnimationFrame(focusFrame);
+    const index = modalStack.indexOf(requestClose);
+    const wasTop = index === modalStack.length - 1;
+    if (index >= 0) modalStack.splice(index, 1);
+    if (!modalStack.length) document.removeEventListener('keydown', onModalKey);
+    el.classList.add('opacity-0', 'pointer-events-none');
+    setTimeout(() => { el.remove(); onClose?.(); }, 150);
+    if (wasTop && prevFocus?.isConnected) prevFocus.focus?.();
   };
-  const onKey = (e) => e.key === 'Escape' && close();
-  document.addEventListener('keydown', onKey);
+  const requestClose = () => { if (!submitting) close(); };
+  if (!modalStack.length) document.addEventListener('keydown', onModalKey);
+  modalStack.push(requestClose);
   el.addEventListener('click', (e) => {
-    if (e.target === el || e.target.closest('[data-close]')) close();
+    if (e.target === el || e.target.closest('[data-close]')) requestClose();
   });
 
   if (onSubmit) form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!validateDateFields(form)) return;
+    if (closing || submitting || !validateDateFields(form)) return;
+    submitting = true;
     const btn = $('[data-submit]', el);
     errBox.classList.add('hidden');
     btn.disabled = true;
@@ -105,13 +121,13 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, danger 
     } catch (err) {
       showFormError(form, err?.message || 'Có lỗi xảy ra, vui lòng thử lại');
     } finally {
-      btn.disabled = false;
-      btn.textContent = label;
+      submitting = false;
+      if (!closing) { btn.disabled = false; btn.textContent = label; }
     }
   });
 
   document.body.append(el);
-  requestAnimationFrame(() => $('input,select,textarea', el)?.focus());
+  focusFrame = requestAnimationFrame(() => { focusFrame = 0; if (!closing && el.isConnected) $('input,select,textarea', el)?.focus(); });
   return { el, close };
 }
 
@@ -126,8 +142,9 @@ export function showFormError(form, message) {
 export function confirmDialog({ title = 'Xác nhận', message, confirmLabel = 'Đồng ý', danger = true }) {
   return new Promise((resolve) => {
     let answered = false;
-    const { el } = openModal({
+    openModal({
       title,
+      onClose: () => { if (!answered) resolve(false); },
       body: html`<p class="text-fg-2">${message}</p>`,
       submitLabel: confirmLabel,
       danger,
@@ -136,12 +153,6 @@ export function confirmDialog({ title = 'Xác nhận', message, confirmLabel = '
         resolve(true);
       },
     });
-    new MutationObserver((_, obs) => {
-      if (!el.isConnected) {
-        obs.disconnect();
-        if (!answered) resolve(false);
-      }
-    }).observe(document.body, { childList: true });
   });
 }
 
@@ -149,8 +160,9 @@ export function confirmDialog({ title = 'Xác nhận', message, confirmLabel = '
 export function promptReason({ title, message, confirmLabel = 'Đồng ý', placeholder = 'Lý do (không bắt buộc)' }) {
   return new Promise((resolve) => {
     let answered = false;
-    const { el } = openModal({
+    openModal({
       title,
+      onClose: () => { if (!answered) resolve(null); },
       danger: true,
       submitLabel: confirmLabel,
       body: html`<div class="space-y-3">
@@ -162,12 +174,6 @@ export function promptReason({ title, message, confirmLabel = 'Đồng ý', plac
         resolve(form.elements.reason.value.trim());
       },
     });
-    new MutationObserver((_, obs) => {
-      if (!el.isConnected) {
-        obs.disconnect();
-        if (!answered) resolve(null);
-      }
-    }).observe(document.body, { childList: true });
   });
 }
 

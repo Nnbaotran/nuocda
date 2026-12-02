@@ -16,7 +16,7 @@ const TABS = [
   { id: 'cong-no', label: 'Công nợ' },
 ];
 
-export function renderCustomerDetail(root, { params }) {
+export function renderCustomerDetail(root, { params, signal }) {
   const id = params.id;
   const state = { customer: null, rows: [], tab: TABS.some((t) => t.id === params.tab) ? params.tab : 'gia-ban', dirty: 0 };
 
@@ -27,16 +27,22 @@ export function renderCustomerDetail(root, { params }) {
   const section = $('section', root);
   const body = $('[data-body]', section);
 
+  let requestId = 0;
   async function load() {
+    if (signal?.aborted || !root.isConnected) return;
+    const seq = ++requestId;
+    const needsPrices = state.tab !== 'cong-no';
     setHtml(body, loadingState(2));
     try {
-      const [customer, products, prices] = await Promise.all([getCustomer(id), listProducts(), getCustomerPrices(id)]);
+      const [customer, products, prices] = await Promise.all([getCustomer(id), needsPrices ? listProducts() : [], needsPrices ? getCustomerPrices(id) : []]);
+      if (signal?.aborted || !root.isConnected || seq !== requestId) return;
       state.customer = customer;
-      state.rows = buildPriceRows(products, prices);
+      state.rows = needsPrices ? buildPriceRows(products, prices) : [];
+      state.pricesLoaded = needsPrices;
       state.dirty = 0;
       draw();
     } catch (err) {
-      setHtml(body, errorState(err.message, load));
+      if (!signal?.aborted && root.isConnected && seq === requestId) setHtml(body, errorState(err.message, load));
     }
   }
 
@@ -136,11 +142,12 @@ export function renderCustomerDetail(root, { params }) {
     if (!b || !state.customer) return;
     const c = state.customer;
     if (b.dataset.tab && b.dataset.tab !== state.tab) {
-      if (!(await leaveDirtyOk())) return;
+      if (!(await leaveDirtyOk()) || signal?.aborted || !root.isConnected) return;
       state.tab = b.dataset.tab;
       state.dirty = 0;
       history.replaceState(null, '', `#/khach-hang/${id}/${state.tab}`);
-      draw();
+      if (state.tab !== 'cong-no' && !state.pricesLoaded) await load();
+      else draw();
     } else if (b.matches('[data-edit]')) {
       openEditCustomer(c, load);
     } else if (b.matches('[data-toggle]')) {

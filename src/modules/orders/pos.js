@@ -19,7 +19,6 @@ import {
 
 const buzz = () => navigator.vibrate?.(12);
 const KEYS = { money: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'], qty: ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'] };
-const keyLabel = (k) => (k === '⌫' ? '⌫' : k);
 
 /** Bàn phím số to (hộp thoại). Trả về Promise<số | null>. */
 export function openKeypad({ title, sub = '', mode = 'money', value = '' }) {
@@ -29,14 +28,15 @@ export function openKeypad({ title, sub = '', mode = 'money', value = '' }) {
     let fresh = true; // gõ số đầu tiên sẽ thay cả số đang hiện, không nối thêm
     let done = false;
     const show = () => (mode === 'money' ? (v ? formatVND(keypadValue(v)) : '0 ₫') : v || '0');
-    const { el, close } = openModal({
+    const { el } = openModal({
       title,
+      onClose: () => { if (!done) resolve(null); },
       submitLabel: 'Xong',
       body: html`<div class="space-y-3">
         ${sub ? html`<p class="text-lg text-muted">${sub}</p>` : ''}
         <div class="pos-display" data-kp-display aria-live="polite">${show()}</div>
         <div class="grid grid-cols-3 gap-2">
-          ${KEYS[mode].map((k) => html`<button type="button" class="pos-key" data-key="${k}" aria-label="${k === '⌫' ? 'Xoá 1 số' : k}">${keyLabel(k)}</button>`)}
+          ${KEYS[mode].map((k) => html`<button type="button" class="pos-key" data-key="${k}" aria-label="${k === '⌫' ? 'Xoá 1 số' : k}">${k}</button>`)}
         </div>
         <button type="button" class="pos-btn min-h-12 text-lg" data-key="C">Xoá hết số</button>
       </div>`,
@@ -55,13 +55,6 @@ export function openKeypad({ title, sub = '', mode = 'money', value = '' }) {
       buzz();
       el.querySelector('[data-kp-display]').textContent = show();
     });
-    new MutationObserver((_, obs) => {
-      if (!el.isConnected) {
-        obs.disconnect();
-        if (!done) resolve(null);
-      }
-    }).observe(document.body, { childList: true });
-    void close;
   });
 }
 

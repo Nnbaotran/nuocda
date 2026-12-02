@@ -26,7 +26,7 @@ function describeLog(log) {
   return `Sửa đơn: ${parts.join('; ') || 'không đổi số liệu'}`;
 }
 
-export function renderOrderDetail(root, { params }) {
+export function renderOrderDetail(root, { params, signal }) {
   const id = params.id;
   let order = null;
 
@@ -37,13 +37,18 @@ export function renderOrderDetail(root, { params }) {
   const section = $('section', root);
   const body = $('[data-body]', section);
 
+  let requestId = 0;
   async function load() {
+    if (signal?.aborted || !root.isConnected) return;
+    const seq = ++requestId;
     setHtml(body, loadingState(3));
     try {
-      order = await getOrder(id);
+      const items = await getOrder(id);
+      if (signal?.aborted || !root.isConnected || seq !== requestId) return;
+      order = items;
       draw();
     } catch (err) {
-      setHtml(body, errorState(err.message, load));
+      if (!signal?.aborted && root.isConnected && seq === requestId) setHtml(body, errorState(err.message, load));
     }
   }
 

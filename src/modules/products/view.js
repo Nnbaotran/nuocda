@@ -1,6 +1,6 @@
 // Màn hình Sản phẩm: Chủ thêm/sửa/xoá/ngừng bán; Nhân viên chỉ xem.
 import { UNIT_SUGGESTIONS } from '../../config.js';
-import { $, html, setHtml } from '../../lib/dom.js';
+import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { formatVND, groupThousands } from '../../lib/format.js';
 import {
   bindMoneyInputs,
@@ -17,7 +17,7 @@ import { isOwner } from '../auth/session.js';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './api.js';
 import { PRODUCT_LIMITS, validateProduct } from './validate.js';
 
-export function renderProducts(root) {
+export function renderProducts(root, { signal } = {}) {
   const owner = isOwner();
   const state = { items: [], query: '', status: 'all' };
 
@@ -44,13 +44,23 @@ export function renderProducts(root) {
   const section = $('section', root);
   const listEl = $('[data-list]', section);
 
+  let requestId = 0;
+  const active = () => !signal?.aborted && root.isConnected;
+  const scheduleDraw = frameTask(root, draw, signal);
+  const desktop = window.matchMedia('(min-width: 768px)');
+  desktop.addEventListener('change', scheduleDraw, { signal });
   async function load() {
+    if (!active()) return;
+    const id = ++requestId;
+    scheduleDraw.cancel();
     setHtml(listEl, loadingState());
     try {
-      state.items = await listProducts();
+      const items = await listProducts();
+      if (!active() || id !== requestId) return;
+      state.items = items;
       draw();
     } catch (err) {
-      setHtml(listEl, errorState(err.message, load));
+      if (active() && id === requestId) setHtml(listEl, errorState(err.message, load));
     }
   }
 
@@ -73,6 +83,7 @@ export function renderProducts(root) {
       : '';
 
   function draw() {
+    if (!active()) return;
     const rows = filtered();
     if (state.items.length === 0) {
       return setHtml(
@@ -85,7 +96,7 @@ export function renderProducts(root) {
     setHtml(
       listEl,
       html`<p class="mb-2 text-xs text-subtle">${rows.length} sản phẩm</p>
-        <ul class="space-y-3 md:hidden">
+        ${!desktop.matches ? html`<ul class="space-y-3">
           ${rows.map(
             (p) => html`<li class="card">
               <div class="flex items-start gap-3">
@@ -102,8 +113,7 @@ export function renderProducts(root) {
               ${p.note ? html`<p class="mt-2 text-sm text-muted">${p.note}</p>` : ''}
             </li>`,
           )}
-        </ul>
-        <div class="table-wrap hidden md:block">
+        </ul>` : html`<div class="table-wrap">
           <table class="table">
             <thead><tr><th>Mã</th><th>Tên sản phẩm</th><th>Đơn vị</th><th class="text-right">Giá mặc định</th><th>Trạng thái</th><th>Ghi chú</th>${owner ? html`<th></th>` : ''}</tr></thead>
             <tbody>
@@ -120,7 +130,7 @@ export function renderProducts(root) {
               )}
             </tbody>
           </table>
-        </div>`,
+        </div>`}`,
     );
   }
 
@@ -212,11 +222,11 @@ export function renderProducts(root) {
   });
   $('[data-search]', section).addEventListener('input', (e) => {
     state.query = e.target.value;
-    draw();
+    scheduleDraw();
   });
   $('[data-status]', section).addEventListener('change', (e) => {
     state.status = e.target.value;
-    draw();
+    scheduleDraw();
   });
 
   load();
