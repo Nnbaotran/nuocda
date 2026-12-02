@@ -2,6 +2,7 @@ import { APP_NAME } from '../../config.js';
 import { $, html, setHtml } from '../../lib/dom.js';
 import { icon } from '../../lib/ui.js';
 import { signIn } from './session.js';
+import { renderRecovery } from './recovery.js';
 
 export function renderLogin(root, { notice } = {}) {
   setHtml(
@@ -27,7 +28,7 @@ export function renderLogin(root, { notice } = {}) {
             </div>
           </div>
           <button type="submit" class="btn-primary w-full">Đăng nhập</button>
-          <p class="text-center text-xs text-subtle">Quên mật khẩu? Đặt lại trong Supabase › Authentication › Users.</p>
+          <button type="button" class="btn-secondary w-full" data-reset-password>${icon('key', 'size-4')} Reset mật khẩu</button>
         </form>
       </div>
     </main>`,
@@ -36,6 +37,7 @@ export function renderLogin(root, { notice } = {}) {
   const form = $('form', root);
   const errBox = $('[data-form-error]', form);
   const pw = form.elements.password;
+  $('[data-reset-password]', form).addEventListener('click', () => renderRecovery(root, { onBack: () => renderLogin(root) }));
   $('[data-toggle-pw]', form).addEventListener('click', () => {
     pw.type = pw.type === 'password' ? 'text' : 'password';
   });

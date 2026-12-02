@@ -4,6 +4,7 @@ import { setupDevice } from './lib/device.js';
 import { setHtml } from './lib/dom.js';
 import { errorState, loadingState } from './lib/ui.js';
 import { renderLogin } from './modules/auth/login-view.js';
+import { recoveryLink, renderRecovery } from './modules/auth/recovery.js';
 import { currentProfile, initSession, onSessionChange, takeNotice } from './modules/auth/session.js';
 import { invalidateDebtReminders } from './modules/customers/reminders.js';
 import { renderShell } from './modules/layout/shell.js';
@@ -20,6 +21,7 @@ function currentPath() {
 }
 
 async function navigate() {
+  if (recoveryLink(location.hash)) { location.reload(); return; }
   const id = ++navId;
   routeController?.abort();
   routeController = new AbortController();
@@ -54,6 +56,8 @@ async function navigate() {
 
 async function start() {
   setupDevice();
+  const recovery = recoveryLink(location.hash);
+  if (recovery) { await renderRecovery(app, { tokens: recovery }); return; }
   const { error } = await initSession();
   window.addEventListener('hashchange', navigate);
   const refresh = () => {
