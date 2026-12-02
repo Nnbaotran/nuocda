@@ -6,14 +6,14 @@ export function renderHome(root, { routes }) {
   const shortcuts = routes.filter((r) => r.path !== '/' && r.path !== '/thong-bao' && !r.primary);
   setHtml(
     root,
-    html`<section class="space-y-5">
+    html`<section class="home-dashboard">
       <div data-reminders></div>
-      <a href="#/ban-hang" class="btn-success min-h-24 text-3xl">${icon('cart', 'size-10')} BÁN HÀNG</a>
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <a href="#/ban-hang" class="btn-success home-sale">${icon('cart', 'size-6')} BÁN HÀNG</a>
+      <div class="home-shortcuts">
         ${shortcuts.map(
-          (r) => html`<a href="#${r.path}" class="card card-hover flex flex-col gap-3">
-            <span class="grid size-10 place-items-center rounded-xl bg-fg/5 text-accent-ink">${icon(r.icon)}</span>
-            <span class="text-lg font-semibold text-fg">${r.label}</span>
+          (r) => html`<a href="#${r.path}" class="card card-hover home-shortcut">
+            <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/8 text-accent-ink">${icon(r.icon)}</span>
+            <span class="min-w-0 font-semibold leading-tight text-fg">${r.label}</span>
           </a>`,
         )}
       </div>
