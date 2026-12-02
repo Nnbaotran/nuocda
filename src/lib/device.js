@@ -28,7 +28,27 @@ export function registerServiceWorker() {
   else window.addEventListener('load', register, { once: true });
 }
 
+let pinchGuardInstalled = false;
+export function setupPinchGuard() {
+  const touchDevice = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  const mobile = window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(max-width: 767px)').matches;
+  if (!touchDevice || (!mobile && !isStandalone()) || pinchGuardInstalled) return false;
+  pinchGuardInstalled = true;
+  document.documentElement.classList.add('no-pinch-zoom');
+  const viewport = document.querySelector('meta[name="viewport"]');
+  viewport?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+  const preventPinch = event => {
+    if (event.cancelable && (event.type !== 'touchmove' || event.touches?.length > 1)) event.preventDefault();
+  };
+  // iOS Safari can ignore viewport zoom restrictions. Cancel only multi-touch/gesture events.
+  document.addEventListener('touchmove', preventPinch, { passive: false, capture: true });
+  document.addEventListener('gesturestart', preventPinch, { passive: false, capture: true });
+  document.addEventListener('gesturechange', preventPinch, { passive: false, capture: true });
+  return true;
+}
+
 export function setupDevice() {
   document.documentElement.classList.toggle('is-standalone', isStandalone());
+  setupPinchGuard();
   registerServiceWorker();
 }
