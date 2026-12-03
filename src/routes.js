@@ -34,7 +34,7 @@ const ROUTES = [
   { path: '/khach-hang/:id/:tab', label: 'Hồ sơ khách', icon: 'users', roles: OWNER, render: customerDetail, hidden: true, nav: '/khach-hang' },
   { path: '/don-hang', label: 'Đơn hàng', icon: 'receipt', roles: OWNER, render: ordersList, bottom: true },
   { path: '/don-hang/:id', label: 'Chi tiết đơn', icon: 'receipt', roles: OWNER, render: orderDetail, hidden: true, nav: '/don-hang' },
-  { path: '/thong-bao', label: 'Thông báo công nợ', icon: 'bell', roles: OWNER, render: reminders },
+  { path: '/thong-bao', label: 'Thông báo công nợ', icon: 'bell', roles: OWNER, render: reminders, hidden: true },
   { path: '/san-pham', label: 'Sản phẩm', icon: 'box', roles: OWNER, render: products },
   { path: '/cham-cong', label: 'Chấm công', icon: 'calendar', roles: OWNER, render: attendance },
   { path: '/luong', label: 'Bảng lương', icon: 'cash', roles: OWNER, render: payroll },

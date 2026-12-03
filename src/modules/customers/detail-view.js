@@ -16,12 +16,12 @@ const TABS = [
   { id: 'cong-no', label: 'Công nợ' },
 ];
 
-export function renderCustomerDetail(root, { params, signal }) {
+export function renderCustomerDetail(root, { params, signal, setHeader }) {
   const id = params.id;
   const state = { customer: null, rows: [], tab: TABS.some((t) => t.id === params.tab) ? params.tab : 'gia-ban', dirty: 0 };
 
-  setHtml(root, html`<section class="space-y-4">
-    <a href="#/khach-hang" class="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg">‹ Danh sách khách</a>
+  setHtml(root, html`<section class="customer-profile space-y-2">
+    <a href="#/khach-hang" class="inline-flex min-h-8 items-center gap-1 text-sm text-muted hover:text-fg">‹ Danh sách khách</a>
     <div data-body>${loadingState(2)}</div>
   </section>`);
   const section = $('section', root);
@@ -47,21 +47,17 @@ export function renderCustomerDetail(root, { params, signal }) {
   }
 
   function header(c) {
-    return html`<div class="card relative overflow-hidden">
-      <div class="pointer-events-none absolute -top-20 -right-12 size-48 rounded-full bg-accent/15 blur-3xl"></div>
+    return html`<div class="card p-3">
       <div class="flex items-start gap-3">
         <div class="min-w-0 flex-1">
-          <h2 class="text-xl font-bold text-fg">${c.name}</h2>
           <div class="mt-1 space-y-0.5 text-sm text-muted">
             ${c.phone ? html`<p><a class="text-accent-ink hover:underline" href="tel:${c.phone.replace(/[^0-9+]/g, '')}">${c.phone}</a></p>` : ''}
             ${c.address ? html`<p>${c.address}</p>` : ''}
-            <p>Ngày nhắc nợ: ${c.reminder_days?.length ? c.reminder_days.join(', ') : 'Chưa bật'}</p>
             ${c.note ? html`<p class="text-subtle italic">${c.note}</p>` : ''}
           </div>
         </div>
-        ${c.is_active ? html`<span class="badge-green">Đang giao dịch</span>` : html`<span class="badge-gray">Ngừng giao dịch</span>`}
       </div>
-      <div class="mt-4 flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2">
         <button class="btn-secondary flex-1" data-edit>${icon('edit', 'size-4')} Sửa</button>
         <button class="btn-secondary flex-1" data-toggle>${c.is_active ? 'Ngừng giao dịch' : 'Giao dịch lại'}</button>
         <button class="btn-secondary hover:text-bad" data-delete aria-label="Xoá hồ sơ">${icon('trash', 'size-4')}</button>
@@ -71,8 +67,7 @@ export function renderCustomerDetail(root, { params, signal }) {
 
   function tabPanel() {
     if (state.tab === 'gia-ban') {
-      return html`<div class="space-y-3">
-        <p class="text-sm text-muted">Giá riêng của khách này. Đổi ở đây không ảnh hưởng khách khác hay giá chung.</p>
+      return html`<div class="space-y-2">
         <div data-prices>${priceTable(state.rows, { editable: true })}</div>
         <div class="sticky bottom-20 z-10 hidden md:bottom-4" data-savebar>
           <div class="flex items-center gap-3 rounded-2xl border border-accent/30 bg-field/95 p-3 shadow-xl shadow-black/40 backdrop-blur">
@@ -88,7 +83,8 @@ export function renderCustomerDetail(root, { params, signal }) {
 
   function draw() {
     const c = state.customer;
-    setHtml(body, html`<div class="space-y-4">
+    setHeader?.(`Hồ sơ của ${c.name}`, null, { reminder: c.reminder_days?.length ? c.reminder_days.join(", ") : "Chưa bật", active: c.is_active });
+    setHtml(body, html`<div class="space-y-2">
       ${header(c)}
       <div class="flex gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1" role="tablist" aria-label="Thẻ hồ sơ khách">
         ${TABS.map((t) => html`<button role="tab" class="min-h-11 flex-1 rounded-xl text-sm font-medium transition ${t.id === state.tab ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}" aria-selected="${t.id === state.tab ? 'true' : 'false'}" data-tab="${t.id}">${t.label}</button>`)}

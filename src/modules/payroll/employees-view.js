@@ -1,12 +1,13 @@
 // Trang Nhân viên: danh sách để chấm công & tính lương (nhân viên KHÔNG có tài khoản đăng nhập).
-import { $, html, setHtml } from '../../lib/dom.js';
+import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { formatVND, groupThousands, parseMoney } from '../../lib/format.js';
 import { bindMoneyInputs, confirmDialog, emptyState, errorState, icon, loadingState, openModal, showFieldErrors, toast } from '../../lib/ui.js';
 import { createEmployee, deleteEmployee, listEmployees, updateEmployee } from './api.js';
+import { searchKey } from '../customers/logic.js';
 import { SALARY_TYPES, validateEmployee } from './logic.js';
 
 export function renderEmployees(root, { signal } = {}) {
-  const state = { items: [], showInactive: false };
+  const state = { items: [], showInactive: false, query: '' };
   setHtml(
     root,
     html`<section class="space-y-4">
@@ -14,6 +15,7 @@ export function renderEmployees(root, { signal } = {}) {
         <label class="flex min-h-11 flex-1 items-center gap-2 text-sm text-muted">
           <input type="checkbox" class="size-5 accent-accent" data-inactive /> Hiện cả người đã nghỉ việc
         </label>
+        <input class="input flex-1 min-w-0 basis-40" type="search" data-search placeholder="Tìm nhân viên…" aria-label="Tìm nhân viên" />
         <button class="btn-primary" data-add>${icon('plus', 'size-4')} Thêm nhân viên</button>
       </div>
       <div data-list>${loadingState()}</div>
@@ -38,11 +40,12 @@ export function renderEmployees(root, { signal } = {}) {
   }
 
   function draw() {
-    const rows = state.items.filter((e) => state.showInactive || e.is_active);
+    const q = searchKey(state.query).trim();
+    const rows = state.items.filter(e => (state.showInactive || e.is_active) && (!q || searchKey([e.name,e.phone,e.position].join(' ')).includes(q)));
     if (!state.items.length) {
       return setHtml(listEl, emptyState('Chưa có nhân viên nào', html`<button class="btn-primary" data-add>${icon('plus', 'size-4')} Thêm nhân viên đầu tiên</button>`));
     }
-    if (!rows.length) return setHtml(listEl, emptyState('Không có nhân viên đang làm'));
+    if (!rows.length) return setHtml(listEl, emptyState('Không có nhân viên phù hợp'));
     setHtml(
       listEl,
       html`<ul class="grid gap-3 md:grid-cols-2">
@@ -73,14 +76,15 @@ export function renderEmployees(root, { signal } = {}) {
     const e = emp ?? { name: '', phone: '', position: '', salary_type: 'monthly', salary_amount: 0, note: '', is_active: true };
     const { el } = openModal({
       title: editing ? 'Sửa nhân viên' : 'Thêm nhân viên',
+      compact: true, wide: true,
       submitLabel: editing ? 'Lưu thay đổi' : 'Thêm nhân viên',
-      body: html`<div class="space-y-4">
-        <div>
+      body: html`<div class="employee-form grid grid-cols-2 gap-2">
+        <div class="col-span-2">
           <label class="field-label" for="ef-name">Họ tên *</label>
           <input class="input" id="ef-name" name="name" maxlength="100" value="${e.name}" required />
           <p class="field-error hidden" data-error-for="name"></p>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="contents">
           <div>
             <label class="field-label" for="ef-pos">Chức vụ</label>
             <input class="input" id="ef-pos" name="position" maxlength="60" value="${e.position}" placeholder="VD: Giao hàng" />
@@ -92,7 +96,7 @@ export function renderEmployees(root, { signal } = {}) {
             <p class="field-error hidden" data-error-for="phone"></p>
           </div>
         </div>
-        <fieldset>
+        <fieldset class="col-span-2">
           <legend class="field-label">Cách trả lương *</legend>
           <div class="grid grid-cols-2 gap-2">
             ${Object.entries(SALARY_TYPES).map(([k, t]) => html`<label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-fg/10 bg-fg/[0.03] px-3 has-[:checked]:border-accent/50 has-[:checked]:bg-accent/10">
@@ -100,18 +104,18 @@ export function renderEmployees(root, { signal } = {}) {
             </label>`)}
           </div>
         </fieldset>
-        <div>
+        <div class="col-span-2">
           <label class="field-label" for="ef-salary">Mức lương (₫) *</label>
           <input class="input text-right text-lg font-semibold tabular-nums" id="ef-salary" name="salary_amount" data-money inputmode="numeric" value="${groupThousands(e.salary_amount)}" />
-          <p class="mt-1 text-xs text-subtle">Lương tháng: chia theo số ngày thực tế của tháng rồi nhân số công.</p>
+          <p class="mt-1 text-xs text-subtle">Lương tháng ÷ số ngày tháng × số công.</p>
           <p class="field-error hidden" data-error-for="salary_amount"></p>
         </div>
-        <div>
+        <div class="col-span-2">
           <label class="field-label" for="ef-note">Ghi chú</label>
           <input class="input" id="ef-note" name="note" maxlength="300" value="${e.note}" />
           <p class="field-error hidden" data-error-for="note"></p>
         </div>
-        <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-fg/10 bg-fg/[0.03] px-3">
+        <label class="col-span-2 flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border border-fg/10 bg-fg/[0.03] px-3">
           <input type="checkbox" name="is_active" class="size-5 accent-accent" ${e.is_active ? 'checked' : ''} /> Đang làm việc
         </label>
       </div>`,
@@ -150,6 +154,8 @@ export function renderEmployees(root, { signal } = {}) {
     if (b.dataset.edit) openForm(state.items.find((x) => x.id === b.dataset.edit));
     if (b.dataset.delete) remove(state.items.find((x) => x.id === b.dataset.delete));
   });
+  const scheduleDraw = frameTask(root, draw, signal);
+  $('[data-search]', section).addEventListener('input', e => { state.query = e.target.value; scheduleDraw(); });
   $('[data-inactive]', section).addEventListener('change', (ev) => {
     state.showInactive = ev.target.checked;
     draw();

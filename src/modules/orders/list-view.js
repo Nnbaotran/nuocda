@@ -2,23 +2,19 @@
 import { $, html, setHtml } from '../../lib/dom.js';
 import { formatDateTime, formatVND } from '../../lib/format.js';
 import { mountRangeFilter } from '../../lib/range-filter.js';
-import { emptyState, errorState, icon, loadingState } from '../../lib/ui.js';
+import { emptyState, errorState, loadingState } from '../../lib/ui.js';
 import { listCustomers } from '../customers/api.js';
-import { listOrders } from './api.js';
+import { listOrdersPage } from './api.js';
 import { ORDER_STATUS } from './logic.js';
 
 export function renderOrders(root, { signal } = {}) {
   const desktop = window.matchMedia('(min-width: 768px)');
   let loadId = 0, ready = false;
-  const state = { range: null, customerId: '', status: 'all', customers: [], orders: [] };
+  const state = { range: null, customerId: '', status: 'all', customers: [], orders: [], page: 1, size: 10, total: 0 };
 
   setHtml(
     root,
     html`<section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-muted">Đơn được lên từ thẻ "Bán hàng" trong hồ sơ khách.</p>
-        <a class="btn-success w-auto min-h-12 px-5 text-lg" href="#/ban-hang">${icon('cart', 'size-6')} Bán hàng</a>
-      </div>
       <div data-range></div>
       <div class="grid grid-cols-2 gap-2">
         <select class="input" data-customer aria-label="Lọc theo khách"><option value="">Tất cả khách</option></select>
@@ -28,7 +24,9 @@ export function renderOrders(root, { signal } = {}) {
           <option value="cancelled">Đã huỷ</option>
         </select>
       </div>
+      <div class="flex items-center justify-between gap-2"><label class="flex items-center gap-2 text-sm text-muted">Số đơn/trang <select class="input w-auto" data-size><option>10</option><option>20</option><option>30</option></select></label><span class="text-xs text-muted" data-count></span></div>
       <div data-list>${loadingState()}</div>
+      <div class="flex items-center justify-center gap-3" data-pager></div>
     </section>`,
   );
   const section = $('section', root);
@@ -48,11 +46,15 @@ export function renderOrders(root, { signal } = {}) {
   async function load() {
     const id = ++loadId;
     ready = false;
+    setHtml($('[data-pager]', section), '');
+    $('[data-count]', section).textContent = '';
     setHtml(listEl, loadingState());
     try {
-      const orders = await listOrders({ from: state.range.from, to: state.range.to, customerId: state.customerId || null, status: state.status });
+      const { rows, total } = await listOrdersPage({ from: state.range.from, to: state.range.to, customerId: state.customerId || null, status: state.status, page: state.page, size: state.size });
       if (id !== loadId || !root.isConnected) return;
-      state.orders = orders;
+      state.total = total;
+      if (state.page > Math.max(1, Math.ceil(total / state.size))) { state.page = Math.max(1, Math.ceil(total / state.size)); return load(); }
+      state.orders = rows;
       ready = true;
       draw();
     } catch (err) {
@@ -62,13 +64,15 @@ export function renderOrders(root, { signal } = {}) {
 
   function draw() {
     const rows = state.orders;
+    const pages = Math.max(1, Math.ceil(state.total / state.size));
+    $('[data-count]', section).textContent = `${state.total} đơn`;
+    setHtml($('[data-pager]', section), state.total ? html`<button class="btn-secondary" data-page="-1" ${state.page <= 1 ? 'disabled' : ''}>‹ Trước</button><span class="text-sm tabular-nums">${state.page} / ${pages}</span><button class="btn-secondary" data-page="1" ${state.page >= pages ? 'disabled' : ''}>Sau ›</button>` : '');
     if (!rows.length) return setHtml(listEl, emptyState('Không có đơn nào trong khoảng này'));
     const debtOf = (o) => (o.status === 'active' ? o.total - o.paid : 0);
     const badge = (o) => html`<span class="${ORDER_STATUS[o.status].badge}">${ORDER_STATUS[o.status].label}</span>`;
     setHtml(
       listEl,
-      html`<p class="mb-2 text-xs text-subtle">${rows.length} đơn${rows.length >= 500 ? ' (hiện 500 đơn mới nhất, hãy thu hẹp khoảng ngày)' : ''}</p>
-      ${!desktop.matches ? html`<ul class="space-y-2">
+      html`${!desktop.matches ? html`<ul class="space-y-2">
         ${rows.map(
           (o) => html`<li><a href="#/don-hang/${o.id}" class="card card-hover block p-3 ${o.status === 'cancelled' ? 'opacity-60' : ''}">
             <div class="flex items-center justify-between gap-2">
@@ -109,22 +113,28 @@ export function renderOrders(root, { signal } = {}) {
   desktop.addEventListener('change', redrawLayout);
   signal?.addEventListener('abort', () => desktop.removeEventListener('change', redrawLayout), { once: true });
   section.addEventListener('click', (e) => {
+    const pageButton = e.target.closest('[data-page]');
+    if (pageButton && !pageButton.disabled && ready) { state.page += Number(pageButton.dataset.page); void load(); return; }
     const tr = e.target.closest('tr[data-href]');
     if (tr && !e.target.closest('a')) location.hash = tr.dataset.href;
   });
   custSel.addEventListener('change', () => {
     state.customerId = custSel.value;
+    state.page = 1;
     load();
   });
   $('[data-status]', section).addEventListener('change', (e) => {
     state.status = e.target.value;
+    state.page = 1;
     load();
   });
 
+  $('[data-size]', section).addEventListener('change', e => { state.size = Number(e.target.value); state.page = 1; void load(); });
   const filter = mountRangeFilter($('[data-range]', section), {
     initial: 'today',
     onChange: (r) => {
       state.range = r;
+      state.page = 1;
       load();
     },
   });

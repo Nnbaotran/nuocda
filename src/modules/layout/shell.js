@@ -43,6 +43,7 @@ export function renderShell(root, routes) {
         <div class="app-header-inner mx-auto flex max-w-5xl items-center gap-2 px-3 md:px-5">
           <img src="/assets/logo-v5.svg" alt="" class="app-header-logo size-8 shrink-0 md:hidden" />
           <h1 class="app-page-title min-w-0 flex-1 font-semibold text-fg" data-page-title>${APP_NAME}</h1>
+          <div class="header-customer-meta hidden" data-header-meta></div>
           <button type="button" class="btn-secondary shrink-0 px-2 text-sm" data-header-action hidden style="display:none">Đổi khách</button>
           <a href="#/thong-bao" class="btn-icon shrink-0 relative" aria-label="Thông báo công nợ">${icon('bell')}<span data-reminder-count hidden class="absolute -top-1 -right-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-white"></span></a>
         </div>
@@ -132,7 +133,12 @@ export function renderShell(root, routes) {
   const titleEl = $('[data-page-title]', root);
   const actionEl = $('[data-header-action]', root);
   const headerEl = $('.app-header', root);
-  function setHeader(title, action) {
+  const metaEl = $('[data-header-meta]', root);
+  function setHeader(title, action, meta) {
+    metaEl.classList.toggle('hidden', !meta);
+    headerEl.classList.toggle('has-meta', Boolean(meta));
+    if (meta) setHtml(metaEl, html`<span class="header-reminder" title="Ngày nhắc nợ: ${meta.reminder}">Nhắc: ${meta.reminder}</span><span class="${meta.active ? 'badge-green' : 'badge-gray'}">${meta.active ? 'Đang giao dịch' : 'Ngừng giao dịch'}</span>`);
+    else metaEl.replaceChildren();
     titleEl.textContent = title;
     titleEl.title = title;
     headerEl.classList.toggle('has-action', Boolean(action));

@@ -44,12 +44,12 @@ export function renderPayroll(root) {
     setHtml(
       body,
       html`<div class="space-y-5">
-        <div class="card flex flex-wrap items-center gap-3 ${state.closed ? 'border-emerald-400/30' : ''}">
+        <div class="card flex flex-col items-stretch gap-3 md:flex-row md:items-center ${state.closed ? 'border-emerald-400/30' : ''}">
           <div class="min-w-0 flex-1">
             <p class="text-sm ${state.closed ? 'text-good' : 'text-warn'}">
               ${state.closed ? `Đã chốt lúc ${formatDateTime(closedAt)}` : 'Chưa chốt – số liệu tạm tính, còn thay đổi theo chấm công'}</p>
             <p class="text-sm text-muted">Tổng thực lĩnh</p>
-            <p class="text-2xl font-bold text-fg tabular-nums">${formatVND(total)}</p>
+            <p class="text-2xl font-bold text-fg tabular-nums whitespace-nowrap">${formatVND(total)}</p>
           </div>
           <div class="flex flex-wrap gap-2">
             ${rows.length ? html`<button class="btn-secondary" data-export>Xuất CSV</button>` : ''}

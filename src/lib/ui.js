@@ -63,10 +63,10 @@ function onModalKey(event) {
   if (event.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1]();
 }
 
-export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose, danger = false, wide = false }) {
+export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose, danger = false, wide = false, compact = false }) {
   const el = toNode(html`
     <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${title}">
-      ${raw(onSubmit ? '<form' : '<div')} class="modal-panel ${wide ? 'md:max-w-2xl' : ''}" novalidate>
+      ${raw(onSubmit ? '<form' : '<div')} class="modal-panel ${wide ? 'md:max-w-2xl' : ''} ${compact ? 'modal-compact' : ''}" novalidate>
         <header class="flex items-center justify-between gap-3 border-b border-fg/10 px-5 py-4">
           <h2 class="text-lg font-semibold text-fg">${title}</h2>
           <button type="button" class="btn-icon" data-close aria-label="Đóng">${icon('x')}</button>
@@ -127,7 +127,7 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose
   });
 
   document.body.append(el);
-  focusFrame = requestAnimationFrame(() => { focusFrame = 0; if (!closing && el.isConnected) $('input,select,textarea', el)?.focus(); });
+  focusFrame = requestAnimationFrame(() => { focusFrame = 0; if (!closing && el.isConnected) $('input,select,textarea', el)?.focus({preventScroll:true}); });
   return { el, close };
 }
 

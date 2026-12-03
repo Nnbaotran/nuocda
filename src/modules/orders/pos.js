@@ -123,7 +123,7 @@ export function mountPos(container, opts) {
           </div>
           <p class="text-xs text-muted">Chạm để thêm 1 · Số tròn: số lượng · Bút: giá bán</p>
           ${active.length
-            ? html`<div class="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            ? html`<div class="pos-product-grid">
                 ${active.map((r) => html`<div class="pos-tile" data-tile="${r.product_id}" role="button" tabindex="0" aria-label="Thêm 1 ${r.unit} ${r.name}">
                   <button type="button" class="pos-badge hidden" data-badge="${r.product_id}" aria-label="Nhập số lượng ${r.name}"></button>
                   <span class="pr-7 text-base leading-tight font-bold text-fg md:text-lg">${r.name}</span>

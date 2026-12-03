@@ -112,3 +112,19 @@ export async function customerBalances(customerId) {
   if (error) throwFriendly(error, 'Không tải được công nợ');
   return new Map(data.map((r) => [r.customer_id, Number(r.balance)]));
 }
+
+// Server-side paging; keep the legacy listOrders contract for other consumers.
+export async function listOrdersPage({from,to,customerId,status='all',page=1,size=10}={}) {
+  if (![10,20,30].includes(size) || !Number.isSafeInteger(page) || page < 1) throw new Error('Trang không hợp lệ');
+  const sb=await db();
+  const {gte,lt}=rangeToTimestamps(from,to);
+  let q=sb.from('orders').select(ORDER_COLS,{count:'exact'}).order('order_date',{ascending:false}).order('id',{ascending:false});
+  if(gte) q=q.gte('order_date',gte);
+  if(lt) q=q.lt('order_date',lt);
+  if(customerId) q=q.eq('customer_id',customerId);
+  if(status!=='all') q=q.eq('status',status);
+  const start=(page-1)*size;
+  const {data,error,count}=await q.range(start,start+size-1);
+  if(error) throwFriendly(error,'Không tải được danh sách đơn');
+  return {rows:data??[],total:count??0};
+}

@@ -9,7 +9,7 @@ export function priceTable(rows, { editable }) {
   }
   return html`<ul class="divide-y divide-fg/5 overflow-hidden rounded-2xl border border-fg/10 bg-surface/70">
     ${rows.map(
-      (r) => html`<li class="flex items-center gap-3 px-4 py-3 ${r.is_active ? '' : 'opacity-60'}" data-row="${r.product_id}">
+      (r) => html`<li class="price-config-row flex items-center gap-2 px-3 py-2 ${r.is_active ? '' : 'opacity-60'}" data-row="${r.product_id}">
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium text-fg">
             ${r.name} ${r.is_active ? '' : html`<span class="badge-gray ml-1">Ngừng bán</span>`}
@@ -21,7 +21,7 @@ export function priceTable(rows, { editable }) {
           <p class="field-error hidden" data-price-error="${r.product_id}"></p>
         </div>
         ${editable
-          ? html`<div class="w-36 shrink-0 sm:w-44">
+          ? html`<div class="w-28 shrink-0 sm:w-40">
               <label class="sr-only" for="price-${r.product_id}">Giá cho ${r.name}</label>
               <input class="input text-right font-semibold tabular-nums" id="price-${r.product_id}" inputmode="numeric" data-money
                 data-price-for="${r.product_id}" data-original="${r.price}" data-default="${r.default_price}" value="${groupThousands(r.price)}" />
