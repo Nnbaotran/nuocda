@@ -7,12 +7,7 @@ const OWNER_EMAIL = 'trannguyen5802@gmail.com';
 const RETURN_URL = 'https://nuocda.pages.dev/';
 const RETURN_HOME = () => location.replace(location.origin + '/');
 
-export function recoveryLink(hash) {
-  const p = new URLSearchParams(hash.replace(/^#/, ''));
-  if (p.get('type') === 'recovery') return { access_token: p.get('access_token'), refresh_token: p.get('refresh_token') };
-  if (p.has('error_code') || p.has('error_description')) return {};
-  return null;
-}
+export { recoveryLink } from '../../lib/router.js';
 
 export function validateNewPassword(password, repeat) {
   if (password.length < 8) return 'Mật khẩu cần ít nhất 8 ký tự.';

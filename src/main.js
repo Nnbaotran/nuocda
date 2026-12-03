@@ -4,7 +4,7 @@ import { setupDevice } from './lib/device.js';
 import { setHtml } from './lib/dom.js';
 import { errorState, loadingState } from './lib/ui.js';
 import { renderLogin } from './modules/auth/login-view.js';
-import { recoveryLink, renderRecovery } from './modules/auth/recovery.js';
+import { recoveryLink } from './lib/router.js';
 import { currentProfile, initSession, onSessionChange, takeNotice } from './modules/auth/session.js';
 import { invalidateDebtReminders } from './modules/customers/reminders.js';
 import { renderShell } from './modules/layout/shell.js';
@@ -57,7 +57,11 @@ async function navigate() {
 async function start() {
   setupDevice();
   const recovery = recoveryLink(location.hash);
-  if (recovery) { await renderRecovery(app, { tokens: recovery }); return; }
+  if (recovery) {
+    try { const { renderRecovery } = await import('./modules/auth/recovery.js'); await renderRecovery(app, { tokens: recovery }); }
+    catch { setHtml(app, errorState('Không tải được màn hình khôi phục mật khẩu.', () => location.reload())); }
+    return;
+  }
   const { error } = await initSession();
   window.addEventListener('hashchange', navigate);
   const refresh = () => {

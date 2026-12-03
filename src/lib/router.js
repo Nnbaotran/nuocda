@@ -12,3 +12,11 @@ export function matchPath(pattern, path) {
   }
   return params;
 }
+
+export function recoveryLink(hash) {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  if (p.get('type') === 'recovery') return { access_token: p.get('access_token'), refresh_token: p.get('refresh_token') };
+  if (p.has('error_code') || p.has('error_description')) return {};
+  return null;
+}
+

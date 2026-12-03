@@ -5,9 +5,7 @@ import { listProducts } from '../products/api.js';
 import { deleteCustomer, getCustomer, getCustomerPrices, saveCustomerPrices, setProductVisibility, updateCustomer } from './api.js';
 import { openEditCustomer } from './forms.js';
 import { buildPriceRows, diffPrices } from './logic.js';
-import { renderDebtTab } from './debt-tab.js';
 import { bindPriceTable, priceTable, readPriceEdits, showPriceErrors } from './price-table.js';
-import { renderSalesTab } from './sales-tab.js';
 
 // id thẻ cũng là phần cuối địa chỉ: #/khach-hang/<mã>/ban-hang
 const TABS = [
@@ -40,7 +38,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
       state.rows = needsPrices ? buildPriceRows(products, prices) : [];
       state.pricesLoaded = needsPrices;
       state.dirty = 0;
-      draw();
+      draw({ freshPrices: needsPrices });
     } catch (err) {
       if (!signal?.aborted && root.isConnected && seq === requestId) setHtml(body, errorState(err.message, load));
     }
@@ -81,7 +79,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
     return ''; // thẻ Bán hàng / Công nợ được vẽ sau (xem draw)
   }
 
-  function draw() {
+  function draw({ freshPrices = false } = {}) {
     const c = state.customer;
     setHeader?.(`Hồ sơ của ${c.name}`, null, { reminder: c.reminder_days?.length ? c.reminder_days.join(", ") : "Chưa bật", active: c.is_active });
     setHtml(body, html`<div class="space-y-2">
@@ -93,8 +91,27 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
     </div>`);
     const panel = $('[data-panel]', body);
     if (state.tab === 'gia-ban') bindPrices();
-    else if (state.tab === 'ban-hang') renderSalesTab(panel, { customer: c, priceRows: state.rows });
-    else renderDebtTab(panel, { customer: c });
+    else mountTab(panel, c, state.tab, freshPrices);
+  }
+
+  async function mountTab(panel, c, tab, freshPrices) {
+    const active = () => !signal?.aborted && panel.isConnected && state.tab === tab;
+    setHtml(panel, loadingState(2));
+    try {
+      if (tab === 'ban-hang') {
+        const { mountCreatePos } = await import('../orders/pos-view.js');
+        if (!active()) return;
+        // Reuse the immediately preceding successful load only; normal tab switches
+        // still read authoritative current prices before creating an order.
+        await mountCreatePos(panel, c.id, { allowChangeCustomer: false, signal,
+          initialData: freshPrices ? { customer: c, rows: state.rows } : undefined });
+      } else {
+        const { renderDebtTab } = await import('./debt-tab.js');
+        if (active()) renderDebtTab(panel, { customer: c });
+      }
+    } catch (err) {
+      if (active()) setHtml(panel, errorState(err.message, () => mountTab(panel, c, tab, false)));
+    }
   }
 
   function bindPrices() {

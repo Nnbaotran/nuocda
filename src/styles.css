@@ -162,6 +162,9 @@
     @apply inline-grid size-11 place-items-center rounded-xl text-muted transition hover:bg-fg/8 hover:text-fg;
   }
 
+  .range-preset { @apply min-h-9 shrink-0 rounded-full border border-fg/10 bg-fg/[0.03] px-2.5 text-xs font-medium text-muted transition hover:text-fg sm:text-sm; }
+  .range-preset[aria-pressed="true"] { @apply border-accent/50 bg-accent/15 text-fg; }
+
   .field-label {
     @apply mb-1.5 block text-sm font-medium text-fg-2;
   }
@@ -284,7 +287,7 @@
   @media (max-width: 767px) {
     .app-header.has-action .app-header-logo { display: none; }
     .app-header.has-action .app-page-title { font-size: .9375rem; }
-    .app-bottom-nav .bottom-link { min-width: 0; gap: .125rem; font-size: 10px; }
+    .app-bottom-nav .bottom-link { gap: .125rem; font-size: 10px; }
     .app-bottom-nav .bottom-link > span:last-child { white-space: nowrap; }
     .input { font-size: 16px; }
     .pos-tile { min-height: 5.5rem; padding: .625rem; }

@@ -1,6 +1,6 @@
 // Trang Báo cáo (chỉ Chủ): thẻ tổng quan + 3 góc nhìn (tổng toàn bộ, theo khách, theo sản phẩm), xuất CSV.
 import { formatDateStr } from '../../lib/dates.js';
-import { $, html, setHtml } from '../../lib/dom.js';
+import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { downloadText } from '../../lib/download.js';
 import { formatQty, formatSignedVND, formatVND } from '../../lib/format.js';
 import { mountRangeFilter } from '../../lib/range-filter.js';
@@ -48,8 +48,8 @@ export function renderReports(root, { signal } = {}) {
     }
   }
 
+  const tabClass = on => `min-h-11 flex-1 rounded-xl text-sm font-medium transition ${on ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}`;
   function draw() {
-    destroyChart();
     const d = state.data;
     const s = d.summary;
     const cost = Number(s.expenses) + Number(s.payroll);
@@ -70,12 +70,24 @@ export function renderReports(root, { signal } = {}) {
           : ''}
         <div class="flex gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1" role="tablist">
           ${TABS.map((t) => html`<button role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab ? 'true' : 'false'}"
-            class="min-h-11 flex-1 rounded-xl text-sm font-medium transition ${t.id === state.tab ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}">${t.label}</button>`)}
+            class="${tabClass(t.id === state.tab)}">${t.label}</button>`)}
         </div>
         <div class="fade-in" data-panel></div>
       </div>`,
     );
+    drawPanel();
+  }
+
+  function drawPanel() {
+    if (signal?.aborted || !root.isConnected || !state.data) return;
     const panel = $('[data-panel]', body);
+    if (!panel) return;
+    destroyChart();
+    for (const b of $$('[data-tab]', body)) {
+      const on = b.dataset.tab === state.tab;
+      b.setAttribute('aria-selected', String(on));
+      b.className = tabClass(on);
+    }
     if (state.tab === 'total') drawTotal(panel);
     else if (state.tab === 'customers') drawCustomers(panel);
     else drawProducts(panel);
@@ -194,10 +206,10 @@ export function renderReports(root, { signal } = {}) {
     if (!b || !state.data) return;
     if (b.dataset.tab && b.dataset.tab !== state.tab) {
       state.tab = b.dataset.tab;
-      draw();
+      drawPanel();
     } else if (b.matches('[data-toggle-table]')) {
       state.asTable = !state.asTable;
-      draw();
+      drawPanel();
     } else if (b.dataset.export) exportCSV(b.dataset.export);
   });
   $('[data-payroll]', section).addEventListener('change', (ev) => {

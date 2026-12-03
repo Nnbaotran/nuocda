@@ -59,21 +59,27 @@ export async function renderPosPickCustomer(root, { signal } = {}) {
 }
 
 /** POS chỉ tải hồ sơ, sản phẩm và giá; không tải sổ công nợ khi đã bỏ thẻ khách. */
+function visibleRows(rows) {
+  return rows.filter(r => r.visible_in_pos !== false).map(({product_id,name,unit,is_active,price}) => ({product_id,name,unit,is_active,price}));
+}
+
 export async function loadPosData(customerId) {
   const [customer, products, prices] = await Promise.all([
     getCustomer(customerId),
     listProducts(),
     getCustomerPrices(customerId),
   ]);
-  const rows = buildPriceRows(products, prices).filter(r => r.visible_in_pos !== false).map((r) => ({ product_id: r.product_id, name: r.name, unit: r.unit, is_active: r.is_active, price: r.price }));
+  const rows = visibleRows(buildPriceRows(products, prices));
   return { customer, rows };
 }
 
 /** Vẽ POS lên đơn mới (dùng ở trang Bán hàng và thẻ Bán hàng trong hồ sơ khách). */
-export async function mountCreatePos(container, customerId, { allowChangeCustomer = true, setHeader, signal } = {}) {
+export async function mountCreatePos(container, customerId, { allowChangeCustomer = true, setHeader, signal, initialData } = {}) {
   setHtml(container, loadingState(4));
   try {
-    const { customer, rows } = await loadPosData(customerId);
+    const { customer, rows } = initialData?.customer.id === customerId
+      ? { customer: initialData.customer, rows: visibleRows(initialData.rows) }
+      : await loadPosData(customerId);
     if (signal?.aborted || !container.isConnected) return;
     if (!customer.is_active) {
       return setHtml(container, html`<div class="card py-10 text-center text-xl text-muted">Khách <strong class="text-fg">${customer.name}</strong> đang ngừng giao dịch.<br />

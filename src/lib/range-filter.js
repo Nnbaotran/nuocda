@@ -12,7 +12,7 @@ export function mountRangeFilter(container, { initial = 'month', onChange }) {
     html`<div class="space-y-2">
       <div class="flex flex-wrap gap-1.5" role="group" aria-label="Khoảng ngày">
         ${[...PRESETS, { id: 'custom', label: 'Tuỳ chọn' }].map(
-          (p) => html`<button type="button" class="min-h-9 shrink-0 rounded-full border px-2.5 text-xs sm:text-sm font-medium transition"
+          (p) => html`<button type="button" class="range-preset"
             data-preset="${p.id}">${p.label}</button>`,
         )}
       </div>
@@ -36,9 +36,6 @@ export function mountRangeFilter(container, { initial = 'month', onChange }) {
   function paint() {
     for (const b of $$('[data-preset]', container)) {
       const on = b.dataset.preset === current.preset;
-      b.className = `min-h-9 shrink-0 rounded-full border px-2.5 text-xs sm:text-sm font-medium transition ${
-        on ? 'border-accent/50 bg-accent/15 text-fg' : 'border-fg/10 bg-fg/[0.03] text-muted hover:text-fg'
-      }`;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     custom.classList.toggle('hidden', current.preset !== 'custom');

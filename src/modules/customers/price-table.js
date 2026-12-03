@@ -37,20 +37,23 @@ export function priceTable(rows, { editable, visibility = false }) {
 export function bindPriceTable(container, onChange) {
   bindMoneyInputs(container);
   const inputs = $$('[data-price-for]', container);
-  const update = () => {
-    let changed = 0;
-    for (const input of inputs) {
-      const v = parseMoney(input.value);
-      const isChanged = v !== Number(input.dataset.original);
-      if (isChanged) changed += 1;
-      input.classList.toggle('border-accent/60', isChanged);
-      const own = input.closest('[data-row]').querySelector('[data-own-badge]');
-      own?.classList.toggle('hidden', v === null || v === Number(input.dataset.default));
-    }
-    onChange?.(changed);
+  const dirty = new Set();
+  const badges = new Map(inputs.map(input => [input, input.closest('[data-row]').querySelector('[data-own-badge]')]));
+  function update(input) {
+    const value = parseMoney(input.value);
+    const changed = value !== Number(input.dataset.original);
+    if (changed) dirty.add(input); else dirty.delete(input);
+    input.classList.toggle('border-accent/60', changed);
+    badges.get(input)?.classList.toggle('hidden', value === null || value === Number(input.dataset.default));
+  }
+  const refresh = () => {
+    inputs.forEach(update);
+    onChange?.(dirty.size);
   };
-  inputs.forEach((i) => i.addEventListener('input', update));
-  return { refresh: update };
+  for (const input of inputs) input.addEventListener('input', () => { update(input); onChange?.(dirty.size); });
+  // Initialize without emitting an extra event (callers can explicitly refresh).
+  inputs.forEach(update);
+  return { refresh };
 }
 
 export function readPriceEdits(container) {

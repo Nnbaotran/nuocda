@@ -2,7 +2,7 @@
 import {formatDateStr,todayVN} from '../../lib/dates.js';
 import {$,$$,html,setHtml} from '../../lib/dom.js';
 import {downloadText} from '../../lib/download.js';
-import {formatDateTime,formatQty,formatVND} from '../../lib/format.js';
+import {formatQty,formatVND} from '../../lib/format.js';
 import {bindMoneyInputs,confirmDialog,emptyState,errorState,icon,loadingState,moneyValue,openModal,promptReason,showFieldErrors,toast} from '../../lib/ui.js';
 import {settlePayroll,recordAdvance,listAdvances,listSalaryHistory,voidSalaryBatch,createAdjustment,deleteAdjustment,listAdjustments,listEmployees,payrollPreview,salaryLocks} from './api.js';
 import {monthLabel,monthRange,SALARY_TYPES,toCSV} from './logic.js';
@@ -64,17 +64,17 @@ export function renderPayroll(root,{signal}={}) {
    syncSelection();
  }
  function syncSelection(){
-   const rows=chosen(),eligible=state.rows.filter(r=>r.can_close);
+   const rows=chosen(),eligible=new Set(state.rows.filter(r=>r.can_close).map(r=>r.employee_id));
    const all=$('[data-all-select]',body);
-   if(all){all.checked=eligible.length>0&&rows.length===eligible.length;all.indeterminate=rows.length>0&&!all.checked;all.disabled=!eligible.length||state.busy;}
+   if(all){all.checked=eligible.size>0&&rows.length===eligible.size;all.indeterminate=rows.length>0&&!all.checked;all.disabled=!eligible.size||state.busy;}
    const btn=$('[data-close]',body);if(btn)btn.disabled=!rows.length||state.busy;
-   for(const input of $$('[data-select]',body)){input.checked=state.selected.has(input.dataset.select);input.disabled=state.busy||!eligible.some(r=>r.employee_id===input.dataset.select);}
+   for(const input of $$('[data-select]',body)){input.checked=state.selected.has(input.dataset.select);input.disabled=state.busy||!eligible.has(input.dataset.select);}
    const total=$('[data-selected-total]',body);
    if(total)total.textContent=`Đã chọn ${rows.length} người · Chi ${formatVND(rows.reduce((s,r)=>s+Math.max(0,Number(r.net_pay)),0))} · Nợ chuyển kỳ ${formatVND(rows.reduce((s,r)=>s+Math.min(0,Number(r.net_pay)),0))}`;
  }
  body.addEventListener('change',e=>{
    if(state.busy){syncSelection();return;}
-   if(e.target.matches('[data-all-select]')){state.selected=new Set(e.target.checked?state.rows.filter(r=>r.can_close).map(r=>r.employee_id):[]);for(const input of $$('[data-select]',body))input.checked=state.selected.has(input.dataset.select);}
+   if(e.target.matches('[data-all-select]')){state.selected=new Set(e.target.checked?state.rows.filter(r=>r.can_close).map(r=>r.employee_id):[]);}
    else if(e.target.matches('[data-select]')){if(e.target.checked)state.selected.add(e.target.dataset.select);else state.selected.delete(e.target.dataset.select);}
    syncSelection();
  });
