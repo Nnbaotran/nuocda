@@ -45,7 +45,7 @@ function openCellEditor({ employee, date, record, locked, onDone }) {
       ${record && !locked ? html`<button type="button" class="text-sm text-bad hover:underline" data-clear>Xoá ô chấm công này</button>` : ''}
     </div>`,
     onSubmit: async (form) => {
-      if (locked) throw new Error('Tháng đã chốt lương');
+      if (locked) throw new Error('Ngày công thuộc kỳ đã chốt lương');
       const f = form.elements;
       const q = parseQuantity(f.units.value);
       const errors = {};
@@ -136,11 +136,12 @@ export function renderAttendance(root) {
       const active = emps.filter((e) => e.is_active);
       const byEmp = new Map(recs.map((r) => [r.employee_id, r]));
       if (!active.length) return setHtml(body, emptyState('Chưa có nhân viên. Thêm ở mục "Nhân viên".'));
+      const marked = active.filter(e=>byEmp.has(e.id)).length;
       const unmarked = active.filter((e) => !byEmp.has(e.id) && !lockedIds.has(e.id)).length;
       setHtml(body, html`<div class="space-y-3">
         ${lockedIds.size ? html`<p class="text-xs text-warn">Một số nhân viên đã chốt lương ngày này; các ô tương ứng đã khóa.</p>` : ''}
         <div class="flex items-center justify-between text-sm">
-          <span class="text-muted">${weekday(state.date)} ${formatDateStr(state.date)} · đã chấm ${active.length - unmarked}/${active.length}</span>
+          <span class="text-muted">${weekday(state.date)} ${formatDateStr(state.date)} · đã chấm ${marked}/${active.length}</span>
           ${unmarked ? html`<button class="btn-secondary min-h-10" data-all>Chấm ${unmarked} người còn lại: Đi làm</button>` : ''}
         </div>
         <ul class="space-y-2">

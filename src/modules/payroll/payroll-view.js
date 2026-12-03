@@ -29,7 +29,7 @@ export function renderPayroll(root,{signal}={}) {
  const locked=(id,date)=>state.locks.some(x=>x.employee_id===id&&date>=x.period_start&&date<=x.period_end);
  const sum=(rows,key)=>rows.reduce((a,r)=>a+Number(r[key]??0),0);
  const check=r=>html`<input type="checkbox" class="size-5 shrink-0 accent-accent" data-select="${r.employee_id}" aria-label="Chọn ${r.employee_name}" ${state.selected.has(r.employee_id)?'checked':''} ${r.can_close?'':'disabled'}/>`;
- const period=r=>r.can_close?`${formatDateStr(r.period_start)} – ${formatDateStr(r.period_end)}`:'Đã chốt đến kỳ này';
+ const period=r=>r.can_close?`${formatDateStr(r.period_start)} – ${formatDateStr(r.period_end)}`:Number(r.carry_in)<0?'Đã chốt · Dư âm chuyển kỳ':'Đã chốt đến kỳ này';
  const money=(n)=>html`<span class="whitespace-nowrap tabular-nums ${Number(n)<0?'text-bad':'text-accent-ink'}">${formatVND(n)}</span>`;
  function draw(){
    if(!active()||!state.ready)return;
@@ -68,11 +68,12 @@ export function renderPayroll(root,{signal}={}) {
    const all=$('[data-all-select]',body);
    if(all){all.checked=eligible.length>0&&rows.length===eligible.length;all.indeterminate=rows.length>0&&!all.checked;all.disabled=!eligible.length||state.busy;}
    const btn=$('[data-close]',body);if(btn)btn.disabled=!rows.length||state.busy;
+   for(const input of $$('[data-select]',body)){input.checked=state.selected.has(input.dataset.select);input.disabled=state.busy||!eligible.some(r=>r.employee_id===input.dataset.select);}
    const total=$('[data-selected-total]',body);
    if(total)total.textContent=`Đã chọn ${rows.length} người · Chi ${formatVND(rows.reduce((s,r)=>s+Math.max(0,Number(r.net_pay)),0))} · Nợ chuyển kỳ ${formatVND(rows.reduce((s,r)=>s+Math.min(0,Number(r.net_pay)),0))}`;
  }
  body.addEventListener('change',e=>{
-   if(state.busy)return;
+   if(state.busy){syncSelection();return;}
    if(e.target.matches('[data-all-select]')){state.selected=new Set(e.target.checked?state.rows.filter(r=>r.can_close).map(r=>r.employee_id):[]);for(const input of $$('[data-select]',body))input.checked=state.selected.has(input.dataset.select);}
    else if(e.target.matches('[data-select]')){if(e.target.checked)state.selected.add(e.target.dataset.select);else state.selected.delete(e.target.dataset.select);}
    syncSelection();
@@ -120,7 +121,8 @@ export function renderPayroll(root,{signal}={}) {
     }
     const active = emps.filter((e) => e.is_active);
     if (!active.length) return toast('Chưa có nhân viên đang làm', 'error');
-    const { from, to } = monthRange(state.ym);
+    const ym=state.ym;
+    const { from, to } = monthRange(ym);
     const today = todayVN();
     const defDate = today >= from && today <= to ? today : to;
     const { el } = openModal({
@@ -144,7 +146,7 @@ export function renderPayroll(root,{signal}={}) {
         </div>
         <div>
           <label class="field-label" for="adj-date">Ngày *</label>
-          <input class="input" id="adj-date" name="adj_date" type="date" value="${defDate}" min="${from}" max="${to}" />
+          <input class="input" id="adj-date" name="adj_date" type="date" value="${defDate}" min="${from}" max="${today<to?today:to}" />
           <p class="field-error hidden" data-error-for="adj_date"></p>
         </div>
         <div>
@@ -158,7 +160,7 @@ export function renderPayroll(root,{signal}={}) {
         const amount = moneyValue(f.amount);
         const errors = {};
         if (!amount || amount <= 0) errors.amount = 'Nhập số tiền lớn hơn 0';
-        if (!f.adj_date.value || f.adj_date.value < from || f.adj_date.value > to) errors.adj_date = `Chọn ngày trong ${monthLabel(state.ym).toLowerCase()}`;
+        if (!f.adj_date.value || f.adj_date.value < from || f.adj_date.value > to || f.adj_date.value > today) errors.adj_date = `Chọn ngày trong ${monthLabel(ym).toLowerCase()}`;
         if (!f.reason.value.trim()) errors.reason = 'Vui lòng ghi lý do';
         showFieldErrors(form, errors);
         if (Object.keys(errors).length) return false;

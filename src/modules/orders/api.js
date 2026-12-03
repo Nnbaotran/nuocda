@@ -125,6 +125,11 @@ export async function listOrdersPage({from,to,customerId,status='all',page=1,siz
   if(status!=='all') q=q.eq('status',status);
   const start=(page-1)*size;
   const {data,error,count}=await q.range(start,start+size-1);
+  if(error?.code==='PGRST103' && page>1) {
+    let base=sb.from('orders').select('id',{count:'exact',head:true});
+    if(gte) base=base.gte('order_date',gte);if(lt) base=base.lt('order_date',lt);if(customerId) base=base.eq('customer_id',customerId);if(status!=='all') base=base.eq('status',status);
+    const result=await base;if(result.error)throwFriendly(result.error,'Không tải được danh sách đơn');return {rows:[],total:result.count??0};
+  }
   if(error) throwFriendly(error,'Không tải được danh sách đơn');
   return {rows:data??[],total:count??0};
 }

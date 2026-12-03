@@ -102,8 +102,8 @@ begin
    where t.employee_id=e.id and t.effective_date between coalesce(e.last_end+1,'-infinity'::date) and cutoff) v on true
  )
  select x.id,x.name,x.position,x.salary_type,x.salary_amount,m1-m0,x.units,x.base,x.bonuses,x.penalties,x.advances,
-   case when x.starts<=cutoff then x.carried else 0 end,
-   case when x.starts<=cutoff then x.base+x.bonuses-x.penalties-x.advances+x.carried else 0 end,
+   case when x.starts<=cutoff or x.last_end=cutoff then x.carried else 0 end,
+   case when x.starts<=cutoff then x.base+x.bonuses-x.penalties-x.advances+x.carried when x.last_end=cutoff then x.carried else 0 end,
    x.starts,cutoff,x.starts<=cutoff
  from amounts x where x.is_active or x.units<>0 or x.bonuses<>0 or x.penalties<>0 or x.advances<>0 or x.carried<>0
  order by x.name,x.id;
@@ -214,3 +214,61 @@ begin
 end $$;
 revoke all on function public.report_overview(date,date,boolean) from public,anon;
 grant execute on function public.report_overview(date,date,boolean) to authenticated;
+
+-- Transaction-local integration smoke test. The intentional subtransaction rollback
+-- removes every fixture and audit row. A real assertion failure aborts the migration.
+do $$
+declare owner_id uuid; emp uuid:=gen_random_uuid(); other_id uuid:=gen_random_uuid();
+ prev_month date:=(date_trunc('month',now() at time zone 'Asia/Ho_Chi_Minh')-interval '1 month')::date;
+ m date:=date_trunc('month',now() at time zone 'Asia/Ho_Chi_Minh')::date;
+ d date:=(now() at time zone 'Asia/Ho_Chi_Minh')::date;
+ p1 uuid:=gen_random_uuid(); p2 uuid:=gen_random_uuid(); adv uuid:=gen_random_uuid(); a2 uuid:=gen_random_uuid();
+ expected jsonb; actual jsonb; n bigint; denied boolean; info jsonb;
+begin
+ select id into owner_id from public.profiles where role='OWNER' and is_active limit 1;
+ if owner_id is null then raise exception 'No active owner to verify payroll';end if;
+ begin
+  perform set_config('request.jwt.claim.sub',owner_id::text,true);
+  insert into public.employees(id,name,salary_type,salary_amount,is_active) values(emp,'__payroll_transaction_test__','daily',100000,true),(other_id,'__payroll_transaction_test_2__','daily',200000,true);
+  insert into public.attendance(employee_id,work_date,status,units) values(emp,m-1,'present',1),(emp,d,'present',1),(other_id,d,'present',1);
+  select jsonb_agg(to_jsonb(v)) into expected from public.payroll_period_preview(prev_month) v where v.employee_id=emp;
+  if (expected->0->>'net_pay')::bigint<>100000 then raise exception 'TEST positive amount';end if;
+  perform public.settle_salary_period(prev_month,expected,p1);
+  if public.settle_salary_period(prev_month,expected,p1)<>p1 then raise exception 'TEST idempotency';end if;
+  perform public.record_salary_advance(emp,150000,adv);
+  perform public.record_salary_advance(emp,150000,adv);
+  select count(*) into n from public.salary_advances where id=adv;
+  if n<>1 then raise exception 'TEST duplicate advance';end if;
+  select jsonb_agg(to_jsonb(v)) into expected from public.payroll_period_preview(m) v where v.employee_id=emp;
+  if (expected->0->>'net_pay')::bigint<>-50000 or (expected->0->>'period_start')::date<>m then raise exception 'TEST negative balance or start';end if;
+  denied:=false;
+  begin perform public.settle_salary_period(m,jsonb_set(expected,'{0,net_pay}','1'::jsonb),gen_random_uuid()); exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'TEST stale preview accepted';end if;
+  perform public.settle_salary_period(m,expected,p2);
+  if not exists(select 1 from public.salary_payouts where batch_id=p2 and paid_amount=0 and carry_out=-50000) then raise exception 'TEST negative carry';end if;
+  if not exists(select 1 from public.payroll_period_preview(m) v where v.employee_id=emp and not v.can_close and v.net_pay=-50000) then raise exception 'TEST repeat close';end if;
+  if not exists(select 1 from public.payroll_period_preview(m) v where v.employee_id=other_id and v.can_close and v.net_pay=200000) then raise exception 'TEST isolation';end if;
+  denied:=false;
+  begin update public.attendance set units=.5 where employee_id=emp and work_date=d; exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'TEST paid attendance can be changed';end if;
+  update public.attendance set units=.5 where employee_id=other_id and work_date=d;
+  perform public.record_salary_advance(emp,20000,a2);
+  if not exists(select 1 from public.salary_advances where id=a2 and effective_date=d+1) then raise exception 'TEST next period advance';end if;
+  denied:=false;
+  begin perform public.void_salary_batch(p1,'test');exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'TEST allowed void older period';end if;
+  perform public.void_salary_batch(p2,'test');
+  if not exists(select 1 from public.payroll_period_preview(m) v where v.employee_id=emp and v.can_close and v.net_pay=-50000) then raise exception 'TEST void restores balance';end if;
+  select coalesce(sum(amount),0) into n from public.salary_cash_events where cash_date=d;
+  if n<>270000 then raise exception 'TEST cash ledger expected 270000 got %',n;end if;
+  info:=public.report_overview(d,d,true);
+  if (info->'summary'->>'payroll')::bigint<>270000 or (info->'series'->0->>'payroll')::bigint<>270000 then raise exception 'TEST report integration';end if;
+  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+  denied:=false;begin perform public.payroll_period_preview(m);exception when insufficient_privilege then denied:=true;end;
+  if not denied then raise exception 'TEST non-owner access';end if;
+  raise sqlstate 'P0009' using message='ROLLBACK_SUCCESSFUL_PAYROLL_FIXTURES';
+ exception when sqlstate 'P0009' then
+  if sqlerrm<>'ROLLBACK_SUCCESSFUL_PAYROLL_FIXTURES' then raise;end if;
+ end;
+ if exists(select 1 from public.employees where id in(emp,other_id)) or exists(select 1 from public.salary_batches) or exists(select 1 from public.salary_advances) then raise exception 'TEST fixture rollback';end if;
+end $$;
