@@ -66,7 +66,7 @@ revoke all on function public._salary_writer_gate(),public._salary_period_guard(
 -- Initial settlement begins at the selected month's first day. Subsequent
 -- settlements start immediately after the last non-void period (also across months).
 create function public.payroll_period_preview(p_month date)
-returns table(employee_id uuid,employee_name text,position text,salary_type text,salary_amount bigint,
+returns table(employee_id uuid,employee_name text,"position" text,salary_type text,salary_amount bigint,
  days_in_month integer,work_units numeric,base_pay bigint,bonus bigint,penalty bigint,
  advance_amount bigint,carry_in bigint,net_pay bigint,period_start date,period_end date,can_close boolean)
 language plpgsql stable security invoker set search_path='' as $$
@@ -74,7 +74,7 @@ declare m0 date:=date_trunc('month',p_month)::date;
  m1 date:=(m0+interval '1 month')::date;
  cutoff date:=least(m1-1,(now() at time zone 'Asia/Ho_Chi_Minh')::date);
 begin
- perform public._require_owner();
+ if not public.is_owner() then raise exception 'Chỉ Chủ mới được thao tác' using errcode='42501'; end if;
  if p_month is null or m0>cutoff then raise exception 'Tháng không hợp lệ';end if;
  return query
  with periods as (
