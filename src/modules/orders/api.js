@@ -49,20 +49,6 @@ export async function deleteCancelledOrder(orderId) {
   if (error) throwFriendly(error, 'Không xoá được đơn');
 }
 
-/** filters: { from, to ('yyyy-mm-dd' hoặc null), customerId, status ('active'|'cancelled'|'all') } */
-export async function listOrders({ from, to, customerId, status = 'all', limit = 500 } = {}) {
-  const sb = await db();
-  const { gte, lt } = rangeToTimestamps(from, to);
-  let q = sb.from('orders').select(ORDER_COLS).order('order_date', { ascending: false }).limit(limit);
-  if (gte) q = q.gte('order_date', gte);
-  if (lt) q = q.lt('order_date', lt);
-  if (customerId) q = q.eq('customer_id', customerId);
-  if (status !== 'all') q = q.eq('status', status);
-  const { data, error } = await q;
-  if (error) throwFriendly(error, 'Không tải được danh sách đơn');
-  return data;
-}
-
 export async function getOrder(id) {
   const sb = await db();
   const [o, items, logs] = await Promise.all([
@@ -113,22 +99,26 @@ export async function customerBalances(customerId) {
   return new Map(data.map((r) => [r.customer_id, Number(r.balance)]));
 }
 
-// Server-side paging; keep the legacy listOrders contract for other consumers.
+// Single query filter path for page data and out-of-range recovery.
+function filterOrders(query,{from,to,customerId,status}) {
+  const {gte,lt}=rangeToTimestamps(from,to);
+  if(gte) query=query.gte('order_date',gte);
+  if(lt) query=query.lt('order_date',lt);
+  if(customerId) query=query.eq('customer_id',customerId);
+  if(status!=='all') query=query.eq('status',status);
+  return query;
+}
 export async function listOrdersPage({from,to,customerId,status='all',page=1,size=10}={}) {
   if (![10,20,30].includes(size) || !Number.isSafeInteger(page) || page < 1) throw new Error('Trang không hợp lệ');
-  const sb=await db();
-  const {gte,lt}=rangeToTimestamps(from,to);
-  let q=sb.from('orders').select(ORDER_COLS,{count:'exact'}).order('order_date',{ascending:false}).order('id',{ascending:false});
-  if(gte) q=q.gte('order_date',gte);
-  if(lt) q=q.lt('order_date',lt);
-  if(customerId) q=q.eq('customer_id',customerId);
-  if(status!=='all') q=q.eq('status',status);
+  const sb=await db(),filters={from,to,customerId,status};
+  const query=filterOrders(sb.from('orders').select(ORDER_COLS,{count:'exact'}),filters)
+    .order('order_date',{ascending:false}).order('id',{ascending:false});
   const start=(page-1)*size;
-  const {data,error,count}=await q.range(start,start+size-1);
+  const {data,error,count}=await query.range(start,start+size-1);
   if(error?.code==='PGRST103' && page>1) {
-    let base=sb.from('orders').select('id',{count:'exact',head:true});
-    if(gte) base=base.gte('order_date',gte);if(lt) base=base.lt('order_date',lt);if(customerId) base=base.eq('customer_id',customerId);if(status!=='all') base=base.eq('status',status);
-    const result=await base;if(result.error)throwFriendly(result.error,'Không tải được danh sách đơn');return {rows:[],total:result.count??0};
+    const result=await filterOrders(sb.from('orders').select('id',{count:'exact',head:true}),filters);
+    if(result.error)throwFriendly(result.error,'Không tải được danh sách đơn');
+    return {rows:[],total:result.count??0};
   }
   if(error) throwFriendly(error,'Không tải được danh sách đơn');
   return {rows:data??[],total:count??0};
