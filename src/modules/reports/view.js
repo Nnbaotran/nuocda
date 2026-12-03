@@ -26,7 +26,7 @@ export function renderReports(root, { signal } = {}) {
     html`<section class="space-y-4">
       <div data-range></div>
       <label class="flex min-h-11 items-center gap-2 text-sm text-fg-2">
-        <input type="checkbox" class="size-5 accent-accent" data-payroll checked /> Tính lương nhân viên (đã chốt) vào chi phí
+        <input type="checkbox" class="size-5 accent-accent" data-payroll checked /> Tính lương đã chi (gồm ứng lương) vào chi phí
       </label>
       <div data-body>${loadingState(3)}</div>
     </section>`,
@@ -66,7 +66,7 @@ export function renderReports(root, { signal } = {}) {
         </div>
         ${open.length
           ? html`<p class="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-sm text-warn">
-              Lương ${open.map((m) => monthLabel(m).toLowerCase()).join(', ')} chưa chốt nên chưa tính vào chi phí.</p>`
+              Lương ${open.map((m) => monthLabel(m).toLowerCase()).join(', ')} còn kỳ chưa chốt; chi phí chỉ gồm các khoản lương đã chi.</p>`
           : ''}
         <div class="flex gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1" role="tablist">
           ${TABS.map((t) => html`<button role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab ? 'true' : 'false'}"

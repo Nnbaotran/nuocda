@@ -260,6 +260,10 @@
   .pos-page-space { padding-bottom: 8rem; }
   .pos-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.625rem; }
   .pos-product-grid .pos-tile { min-height: clamp(5.5rem, calc((100dvh - var(--app-page-top) - var(--app-page-bottom) - 13rem) / 3), 12rem); }
+  .payroll-summary { display:grid; gap:.75rem; }
+  .payroll-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+  .payroll-actions > button { min-width:0; padding-inline:.5rem; }
+  @media(min-width:1024px){ .payroll-summary {grid-template-columns:1fr auto;align-items:center;} .payroll-actions {grid-template-columns:repeat(4,auto);} }
   .header-customer-meta:not(.hidden) { display:flex; align-items:center; gap:.375rem; flex-shrink:0; font-size:.75rem; }
   .header-reminder { max-width:12rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .customer-profile .price-config-row .input { min-height:2.5rem; padding-block:.25rem; }

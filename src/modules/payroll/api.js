@@ -86,28 +86,45 @@ export async function deleteAdjustment(id) {
 
 // ---- Bảng lương ----
 export async function payrollPreview(ym) {
-  const sb = await db();
-  const { data, error } = await sb.rpc('payroll_preview', { p_month: `${ym}-01` });
-  if (error) throwFriendly(error, 'Không tính được bảng lương');
+  const sb=await db();
+  const {data,error}=await sb.rpc('payroll_period_preview',{p_month:ym+'-01'});
+  if(error) throwFriendly(error,'Không tính được bảng lương');
+  return data??[];
+}
+export async function settlePayroll(ym,rows,requestId) {
+  const sb=await db();
+  const {data,error}=await sb.rpc('settle_salary_period',{p_month:ym+'-01',p_rows:rows,p_request_id:requestId});
+  if(error) throwFriendly(error,'Không chốt được lương');
   return data;
 }
-export async function closePayroll(ym) {
-  const sb = await db();
-  const { data, error } = await sb.rpc('close_payroll', { p_month: `${ym}-01` });
-  if (error) throwFriendly(error, 'Không chốt được bảng lương');
+export async function recordAdvance(employeeId,amount,requestId) {
+  const sb=await db();
+  const {data,error}=await sb.rpc('record_salary_advance',{p_employee_id:employeeId,p_amount:amount,p_request_id:requestId});
+  if(error) throwFriendly(error,'Không ghi được ứng lương');
   return data;
 }
-export async function reopenPayroll(ym, reason) {
-  const sb = await db();
-  const { error } = await sb.rpc('reopen_payroll', { p_month: `${ym}-01`, p_reason: reason ?? '' });
-  if (error) throwFriendly(error, 'Không mở chốt được');
+export async function listAdvances(from,to) {
+  const sb=await db();
+  const {data,error}=await sb.from('salary_advances').select('id,employee_id,paid_on,effective_date,amount,employees(name)').gte('paid_on',from).lte('paid_on',to).order('paid_on',{ascending:false}).order('id');
+  if(error) throwFriendly(error,'Không tải được ứng lương');
+  return data??[];
 }
-/** Tháng đã chốt chưa (để khoá chấm công trên giao diện). */
-export async function isMonthClosed(ym) {
-  const sb = await db();
-  const { count, error } = await sb.from('payroll').select('id', { count: 'exact', head: true }).eq('month', `${ym}-01`);
-  if (error) throwFriendly(error, 'Không kiểm tra được trạng thái chốt lương');
-  return count > 0;
+export async function listSalaryHistory(page=0) {
+  const sb=await db();
+  const {data,error,count}=await sb.from('salary_batches').select('id,period_month,period_end,paid_on,created_at,voided_at,void_reason,salary_payouts(employee_id,snapshot,net_pay,paid_amount,carry_out)',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+19);
+  if(error) throwFriendly(error,'Không tải được lịch sử chốt lương');
+  return {rows:data??[],total:count??0};
+}
+export async function voidSalaryBatch(id,reason) {
+  const sb=await db();
+  const {error}=await sb.rpc('void_salary_batch',{p_batch_id:id,p_reason:reason});
+  if(error) throwFriendly(error,'Không hủy được phiếu chốt');
+}
+export async function salaryLocks(from,to) {
+  const sb=await db();
+  const {data,error}=await sb.from('salary_payouts').select('employee_id,period_start,period_end,salary_batches!inner(voided_at)').is('salary_batches.voided_at',null).lte('period_start',to).gte('period_end',from);
+  if(error) throwFriendly(error,'Không kiểm tra được kỳ đã chốt');
+  return data??[];
 }
 
 /** Có nhớ tạm 30 giây (xem lib/cache.js). */

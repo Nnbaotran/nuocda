@@ -6,7 +6,7 @@ import { addDays, formatDateStr, todayVN } from '../../lib/dates.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { errorState, emptyState, loadingState, openModal, showFieldErrors, toast } from '../../lib/ui.js';
 import { parseQuantity } from '../orders/logic.js';
-import { clearAttendance, isMonthClosed, listAttendance, listEmployees, saveAttendance } from './api.js';
+import { clearAttendance, salaryLocks, listAttendance, listEmployees, saveAttendance } from './api.js';
 import { ATT_ORDER, ATT_STATUS, daysInMonth, monthLabel, monthRange, sumUnits } from './logic.js';
 import { currentMonth, mountMonthPicker } from './month-picker.js';
 
@@ -130,17 +130,18 @@ export function renderAttendance(root) {
       }),
     );
     try {
-      const [emps, recs, locked] = await Promise.all([listEmployees(), listAttendance(date, date), isMonthClosed(date.slice(0, 7))]);
+      const [emps, recs, locks] = await Promise.all([listEmployees(), listAttendance(date, date), salaryLocks(date,date)]);
+      const lockedIds = new Set(locks.map(r=>r.employee_id));
       if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
       const active = emps.filter((e) => e.is_active);
       const byEmp = new Map(recs.map((r) => [r.employee_id, r]));
       if (!active.length) return setHtml(body, emptyState('Chưa có nhân viên. Thêm ở mục "Nhân viên".'));
-      const unmarked = active.filter((e) => !byEmp.has(e.id)).length;
+      const unmarked = active.filter((e) => !byEmp.has(e.id) && !lockedIds.has(e.id)).length;
       setHtml(body, html`<div class="space-y-3">
-        ${locked ? lockBanner(state.date.slice(0, 7)) : ''}
+        ${lockedIds.size ? html`<p class="text-xs text-warn">Một số nhân viên đã chốt lương ngày này; các ô tương ứng đã khóa.</p>` : ''}
         <div class="flex items-center justify-between text-sm">
           <span class="text-muted">${weekday(state.date)} ${formatDateStr(state.date)} · đã chấm ${active.length - unmarked}/${active.length}</span>
-          ${!locked && unmarked ? html`<button class="btn-secondary min-h-10" data-all>Chấm ${unmarked} người còn lại: Đi làm</button>` : ''}
+          ${unmarked ? html`<button class="btn-secondary min-h-10" data-all>Chấm ${unmarked} người còn lại: Đi làm</button>` : ''}
         </div>
         <ul class="space-y-2">
           ${active.map((e) => {
@@ -153,7 +154,7 @@ export function renderAttendance(root) {
               </div>
               <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
                 ${ATT_ORDER.map((k) => html`<button class="min-h-11 rounded-xl text-sm font-medium ring-1 transition disabled:opacity-50 ${r?.status === k ? ATT_STATUS[k].cls : 'bg-fg/[0.03] text-muted ring-fg/10 hover:text-fg'}"
-                  data-set="${e.id}" data-status="${k}" aria-pressed="${r?.status === k ? 'true' : 'false'}" ${locked ? 'disabled' : ''}>${ATT_STATUS[k].label}</button>`)}
+                  data-set="${e.id}" data-status="${k}" aria-pressed="${r?.status === k ? 'true' : 'false'}" ${lockedIds.has(e.id) ? 'disabled' : ''}>${ATT_STATUS[k].label}</button>`)}
               </div>
             </li>`;
           })}
@@ -165,6 +166,7 @@ export function renderAttendance(root) {
         if (!b) return;
         try {
           if (b.dataset.set) {
+            if(lockedIds.has(b.dataset.set))return;
             const cur = byEmp.get(b.dataset.set);
             $$(`[data-set="${b.dataset.set}"]`, body).forEach((x) => (x.disabled = true));
             if (cur?.status === b.dataset.status) await clearAttendance(b.dataset.set, date); // bấm lại = bỏ chấm
@@ -172,12 +174,12 @@ export function renderAttendance(root) {
             renderDay();
           } else if (b.matches('[data-all]')) {
             b.disabled = true;
-            await saveAttendance(active.filter((e) => !byEmp.has(e.id)).map((e) => ({ employee_id: e.id, work_date: date, status: 'present', units: 1 })));
+            await saveAttendance(active.filter((e) => !byEmp.has(e.id)&&!lockedIds.has(e.id)).map((e) => ({ employee_id: e.id, work_date: date, status: 'present', units: 1 })));
             toast('Đã chấm Đi làm cho những người còn lại');
             renderDay();
           } else if (b.dataset.detail) {
             const emp = active.find((e) => e.id === b.dataset.detail);
-            openCellEditor({ employee: emp, date, record: byEmp.get(emp.id), locked, onDone: renderDay });
+            openCellEditor({ employee: emp, date, record: byEmp.get(emp.id), locked:lockedIds.has(emp.id), onDone: renderDay });
           }
         } catch (err) {
           toast(err.message, 'error');
@@ -207,7 +209,8 @@ export function renderAttendance(root) {
     const ym = state.ym;
     const { from, to } = monthRange(ym);
     try {
-      const [emps, recs, locked] = await Promise.all([listEmployees(), listAttendance(from, to), isMonthClosed(ym)]);
+      const [emps, recs, locks] = await Promise.all([listEmployees(), listAttendance(from, to), salaryLocks(from,to)]);
+      const isLocked=(id,date)=>locks.some(r=>r.employee_id===id&&date>=r.period_start&&date<=r.period_end);
       if (id !== monthRequest || state.mode !== 'month' || !body.isConnected) return;
       const hasRec = new Set(recs.map((r) => r.employee_id));
       const list = emps.filter((e) => e.is_active || hasRec.has(e.id));
@@ -217,7 +220,7 @@ export function renderAttendance(root) {
       const today = todayVN();
       const days = Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`);
       setHtml(body, html`<div class="space-y-3">
-        ${locked ? lockBanner(ym) : ''}
+        ${locks.length ? html`<p class="text-xs text-warn">Các ngày thuộc kỳ đã chốt chỉ được xem.</p>` : ''}
         <div class="flex flex-wrap gap-2 text-xs text-muted">
           ${ATT_ORDER.map((k) => html`<span class="inline-flex items-center gap-1"><span class="grid size-5 place-items-center rounded ring-1 ${ATT_STATUS[k].cls}">${ATT_STATUS[k].short}</span>${ATT_STATUS[k].label}</span>`)}
         </div>
@@ -258,7 +261,7 @@ export function renderAttendance(root) {
         const b = ev.target.closest('[data-cell]');
         if (!b) return;
         const [empId, date] = b.dataset.cell.split('|');
-        openCellEditor({ employee: list.find((x) => x.id === empId), date, record: map.get(b.dataset.cell), locked, onDone: loadMonth });
+        openCellEditor({ employee: list.find((x) => x.id === empId), date, record: map.get(b.dataset.cell), locked:isLocked(empId,date), onDone: loadMonth });
       };
     } catch (err) {
       if (id === monthRequest && state.mode === 'month' && body.isConnected) setHtml(body, errorState(err.message, loadMonth));
