@@ -2,7 +2,7 @@
 import { $, html, setHtml } from '../../lib/dom.js';
 import { confirmDialog, errorState, icon, loadingState, toast } from '../../lib/ui.js';
 import { listProducts } from '../products/api.js';
-import { deleteCustomer, getCustomer, getCustomerPrices, saveCustomerPrices, updateCustomer } from './api.js';
+import { deleteCustomer, getCustomer, getCustomerPrices, saveCustomerPrices, setProductVisibility, updateCustomer } from './api.js';
 import { openEditCustomer } from './forms.js';
 import { buildPriceRows, diffPrices } from './logic.js';
 import { renderDebtTab } from './debt-tab.js';
@@ -68,7 +68,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
   function tabPanel() {
     if (state.tab === 'gia-ban') {
       return html`<div class="space-y-2">
-        <div data-prices>${priceTable(state.rows, { editable: true })}</div>
+        <div data-prices>${priceTable(state.rows, { editable: true, visibility: true })}</div>
         <div class="sticky bottom-20 z-10 hidden md:bottom-4" data-savebar>
           <div class="flex items-center gap-3 rounded-2xl border border-accent/30 bg-field/95 p-3 shadow-xl shadow-black/40 backdrop-blur">
             <p class="flex-1 text-sm text-accent-ink" data-dirty-text></p>
@@ -137,7 +137,14 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
     const b = e.target.closest('button');
     if (!b || !state.customer) return;
     const c = state.customer;
-    if (b.dataset.tab && b.dataset.tab !== state.tab) {
+    if (b.dataset.visibility) {
+      const row=state.rows.find(r=>r.product_id===b.dataset.visibility);
+      if(!row || b.disabled) return;
+      const visible=row.visible_in_pos===false;
+      b.disabled=true;
+      try { await setProductVisibility(id,row.product_id,visible); row.visible_in_pos=visible; b.setAttribute('aria-pressed',String(visible)); b.textContent=visible?'Hiện':'Ẩn'; }
+      catch(err){toast(err.message,'error');} finally {b.disabled=false;}
+    } else if (b.dataset.tab && b.dataset.tab !== state.tab) {
       if (!(await leaveDirtyOk()) || signal?.aborted || !root.isConnected) return;
       state.tab = b.dataset.tab;
       state.dirty = 0;

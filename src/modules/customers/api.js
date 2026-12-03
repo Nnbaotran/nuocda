@@ -75,7 +75,7 @@ export async function deleteCustomer(id) {
 
 export async function getCustomerPrices(customerId) {
   const sb = await db();
-  const { data, error } = await sb.from('customer_prices').select('product_id, price').eq('customer_id', customerId);
+  const { data, error } = await sb.from('customer_prices').select('product_id, price, visible_in_pos').eq('customer_id', customerId);
   if (error) throwFriendly(error, 'Không tải được bảng giá của khách');
   return data;
 }
@@ -91,4 +91,10 @@ export async function saveCustomerPrices(customerId, changes) {
 /** Có nhớ tạm 30 giây (xem lib/cache.js). */
 export function listCustomers() {
   return cached('customers', LIST_TTL, fetchListCustomersFresh);
+}
+
+export async function setProductVisibility(customerId, productId, visible) {
+  const sb = await db();
+  const {error} = await sb.rpc('set_customer_product_visibility', {p_customer_id:customerId,p_product_id:productId,p_visible:visible});
+  if(error) throwFriendly(error,'Không lưu được trạng thái mặt hàng');
 }

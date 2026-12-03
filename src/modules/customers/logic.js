@@ -31,7 +31,7 @@ export function validateCustomer(input) {
  * Sắp xếp: đang bán trước, rồi theo tên.
  */
 export function buildPriceRows(products, customerPrices = []) {
-  const own = new Map(customerPrices.map((p) => [p.product_id, Number(p.price)]));
+  const own = new Map(customerPrices.map(p => [p.product_id,p]));
   return products
     .map((p) => ({
       product_id: p.id,
@@ -40,7 +40,8 @@ export function buildPriceRows(products, customerPrices = []) {
       unit: p.unit,
       is_active: p.is_active,
       default_price: Number(p.price),
-      price: own.has(p.id) ? own.get(p.id) : Number(p.price),
+      price: own.has(p.id) ? Number(own.get(p.id).price) : Number(p.price),
+      visible_in_pos: own.get(p.id)?.visible_in_pos !== false,
       saved: own.has(p.id),
     }))
     .sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.name.localeCompare(b.name, 'vi'));

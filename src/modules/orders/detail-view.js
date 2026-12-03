@@ -122,7 +122,7 @@ export function renderOrderDetail(root, { params, signal }) {
       const [products, prices] = await Promise.all([listProducts(), getCustomerPrices(order.customer_id)]);
       const inOrder = new Set(order.items.map((i) => i.product_id));
       rows = buildPriceRows(products, prices)
-        .filter((r) => r.is_active || inOrder.has(r.product_id))
+        .filter((r) => (r.is_active && r.visible_in_pos !== false) || inOrder.has(r.product_id))
         .map((r) => ({ product_id: r.product_id, name: r.name, unit: r.unit, is_active: r.is_active, price: r.price }));
     } catch (err) {
       return toast(err.message, 'error');

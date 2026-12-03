@@ -65,7 +65,7 @@ export async function loadPosData(customerId) {
     listProducts(),
     getCustomerPrices(customerId),
   ]);
-  const rows = buildPriceRows(products, prices).map((r) => ({ product_id: r.product_id, name: r.name, unit: r.unit, is_active: r.is_active, price: r.price }));
+  const rows = buildPriceRows(products, prices).filter(r => r.visible_in_pos !== false).map((r) => ({ product_id: r.product_id, name: r.name, unit: r.unit, is_active: r.is_active, price: r.price }));
   return { customer, rows };
 }
 

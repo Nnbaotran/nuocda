@@ -3,7 +3,7 @@ import { $$, html } from '../../lib/dom.js';
 import { formatVND, groupThousands, parseMoney } from '../../lib/format.js';
 import { bindMoneyInputs } from '../../lib/ui.js';
 
-export function priceTable(rows, { editable }) {
+export function priceTable(rows, { editable, visibility = false }) {
   if (!rows.length) {
     return html`<p class="rounded-xl border border-fg/10 bg-fg/[0.03] p-4 text-sm text-muted">Chưa có sản phẩm nào trong kho. Hãy thêm sản phẩm trước.</p>`;
   }
@@ -27,6 +27,7 @@ export function priceTable(rows, { editable }) {
                 data-price-for="${r.product_id}" data-original="${r.price}" data-default="${r.default_price}" value="${groupThousands(r.price)}" />
             </div>`
           : html`<p class="shrink-0 text-right font-semibold text-accent-ink tabular-nums">${formatVND(r.price)}</p>`}
+        ${visibility ? html`<button type="button" class="btn-secondary shrink-0 px-2 text-xs" data-visibility="${r.product_id}" aria-pressed="${r.visible_in_pos !== false}">${r.visible_in_pos !== false ? 'Hiện' : 'Ẩn'}</button>` : ''}
       </li>`,
     )}
   </ul>`;
