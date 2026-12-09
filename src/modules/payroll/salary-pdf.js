@@ -42,7 +42,7 @@ export async function downloadSalaryPDF(batch){
    text(r.employee_name,86,y+39,31,true,'#18334c',650);
    text('Thực lĩnh: '+formatVND(corrected.net),715,y+39,27,true,'#20669a',435);
    text('Kỳ '+formatDateStr(r.period_start)+' – '+formatDateStr(r.period_end)+' · '+formatQty(corrected.units)+' công'+(p.salary_corrections?.length?' (gốc '+formatQty(r.work_units)+')':''),86,y+77,24,false,'#405e74',1060);
-   text('Mức lương '+formatVND(r.salary_amount)+' / '+(r.salary_type==='monthly'?'tháng':'ngày')+' · Theo công '+formatVND(r.base_pay),86,y+112,24,false,'#18334c',1060);
+   text('Mức lương '+formatVND(r.salary_amount)+' / '+(r.salary_type==='monthly'?(r.payroll_formula==='fixed30_v1'?'tháng (30 công)':'tháng'):'ngày')+' · Theo công '+formatVND(r.base_pay),86,y+112,24,false,'#18334c',1060);
    text('Thưởng '+formatVND(r.bonus)+' · Phạt '+formatVND(r.penalty)+' · Ứng '+formatVND(r.advance_amount)+' · Dư trước '+formatVND(r.carry_in),86,y+147,23,false,'#18334c',1060);
    text('Đã trả '+formatVND(p.paid_amount)+' · Chuyển kỳ '+formatVND(p.carry_out)+(p.salary_corrections?.length?' · Điều chỉnh '+formatVND(corrected.delta):''),86,y+182,25,true,'#20669a',1060);
    y+=220;
