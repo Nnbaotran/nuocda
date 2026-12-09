@@ -1,4 +1,6 @@
--- Fixed 30-day salary divisor; preserve historical payout formula and immutable cash ledger.
+-- Fixed 30-day divisor and nearest-1000 cash settlement; preserve old payouts.
+alter table public.salary_corrections add column exact_delta_amount bigint;
+
 create or replace function public.payroll_period_preview(p_month date)
 returns table(employee_id uuid,employee_name text,"position" text,salary_type text,salary_amount bigint,
  days_in_month integer,work_units numeric,base_pay bigint,bonus bigint,penalty bigint,
@@ -58,11 +60,11 @@ begin
  if n<1 or n>1000 then raise exception 'Chọn nhân viên';end if;
  select jsonb_agg(t.value order by t.value->>'employee_id') into expected from jsonb_array_elements(p_rows) t;
  if exists(select 1 from public.salary_batches where id=p_request_id) then
-   select jsonb_agg(p.snapshot-'payroll_formula' order by p.employee_id::text) into actual from public.salary_payouts p where p.batch_id=p_request_id;
+   select jsonb_agg(p.snapshot-'payroll_formula'-'payout_rounding' order by p.employee_id::text) into actual from public.salary_payouts p where p.batch_id=p_request_id;
    if actual=expected and exists(select 1 from public.salary_batches b where b.id=p_request_id and b.voided_at is null and b.period_month=m0) then return p_request_id;end if;
    raise exception 'Mã giao dịch đã được sử dụng';
  end if;
- select jsonb_agg(to_jsonb(v) order by v.employee_id::text),max(v.period_end)
+ select jsonb_agg(to_jsonb(v)||jsonb_build_object('payable_net',(round(v.net_pay::numeric/1000)*1000)::bigint) order by v.employee_id::text),max(v.period_end)
  into actual,cutoff from public.payroll_period_preview(p_month) v
  where v.can_close and v.employee_id in(select (j.value->>'employee_id')::uuid from jsonb_array_elements(p_rows) j);
  if actual is distinct from expected or jsonb_array_length(actual) is distinct from n then raise exception 'Bảng lương đã thay đổi. Tải lại và kiểm tra trước khi chốt.';end if;
@@ -70,7 +72,7 @@ begin
  values(p_request_id,m0,cutoff,(now() at time zone 'Asia/Ho_Chi_Minh')::date,auth.uid());
  insert into public.salary_payouts(batch_id,employee_id,period_start,period_end,net_pay,paid_amount,carry_out,snapshot)
  select p_request_id,(j->>'employee_id')::uuid,(j->>'period_start')::date,(j->>'period_end')::date,
- (j->>'net_pay')::bigint,greatest((j->>'net_pay')::bigint,0),least((j->>'net_pay')::bigint,0),j||jsonb_build_object('payroll_formula','fixed30_v1')
+ (j->>'payable_net')::bigint,greatest((j->>'payable_net')::bigint,0),least((j->>'payable_net')::bigint,0),j||jsonb_build_object('payroll_formula','fixed30_v1','payout_rounding','nearest1000_v1')
  from jsonb_array_elements(actual) j;
  insert into public.audit_logs(entity,entity_id,action,changes) values('salary_batch',p_request_id,'close',jsonb_build_object('rows',actual));
  return p_request_id;
@@ -81,7 +83,7 @@ returns uuid language plpgsql security definer set search_path='' as $$
 declare n integer; item record; grp record; p record; rate bigint; denom integer;
  d date:=(now() at time zone 'Asia/Ho_Chi_Minh')::date; latest_end date;
  current_units numeric; old_total numeric; new_total numeric; original_total numeric; original_base numeric;
- difference bigint; correction_id uuid; canonical jsonb; fixed_formula boolean;
+ difference bigint; exact_difference bigint; exact_before bigint; correction_id uuid; canonical jsonb; fixed_formula boolean;
 begin
  perform public._require_owner();perform pg_advisory_xact_lock(78421931);
  if p_request_id is null or p_batch_id is null or jsonb_typeof(p_changes) is distinct from 'array' then raise exception 'Yêu cầu không hợp lệ';end if;
@@ -134,10 +136,16 @@ begin
   else
    difference:=(round(rate::numeric*new_total/denom)-round(rate::numeric*old_total/denom))::bigint;
   end if;
+  exact_difference:=difference;
+  if coalesce(p.snapshot->>'payout_rounding'='nearest1000_v1',false) then
+   select (p.snapshot->>'net_pay')::bigint+coalesce(sum(coalesce(c.exact_delta_amount,c.delta_amount)),0)::bigint into exact_before
+   from public.salary_corrections c where c.batch_id=p_batch_id and c.employee_id=p.employee_id;
+   difference:=((round((exact_before+exact_difference)::numeric/1000)-round(exact_before::numeric/1000))*1000)::bigint;
+  end if;
   select max(s.period_end) into latest_end from public.salary_payouts s join public.salary_batches b on b.id=s.batch_id where s.employee_id=p.employee_id and b.voided_at is null;
   correction_id:=gen_random_uuid();
-  insert into public.salary_corrections(id,batch_id,employee_id,month_start,old_units,new_units,delta_amount,effective_date,created_by)
-  values(correction_id,p_batch_id,p.employee_id,grp.month_start,old_total,new_total,difference,greatest(d,latest_end+1),auth.uid());
+  insert into public.salary_corrections(id,batch_id,employee_id,month_start,old_units,new_units,delta_amount,exact_delta_amount,effective_date,created_by)
+  values(correction_id,p_batch_id,p.employee_id,grp.month_start,old_total,new_total,difference,exact_difference,greatest(d,latest_end+1),auth.uid());
   insert into public.salary_correction_days(correction_id,work_date,old_units,new_units)
   select correction_id,x.work_date,x.old_units,x.new_units from jsonb_to_recordset(canonical) x(employee_id uuid,work_date date,old_units numeric,new_units numeric)
   where x.employee_id=p.employee_id and date_trunc('month',x.work_date)::date=grp.month_start;
