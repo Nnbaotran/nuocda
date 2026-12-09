@@ -1,5 +1,6 @@
 import { cached, invalidate, LIST_TTL } from '../../lib/cache.js';
 import { db, throwFriendly } from '../../lib/supabase.js';
+import { roundedPayrollNet } from './logic.js';
 
 
 // ---- Nhân viên ----
@@ -89,7 +90,7 @@ export async function payrollPreview(ym) {
 }
 export async function settlePayroll(ym,rows,requestId) {
   const sb=await db();
-  const {data,error}=await sb.rpc('settle_salary_period',{p_month:ym+'-01',p_rows:rows,p_request_id:requestId});
+  const {data,error}=await sb.rpc('settle_salary_period',{p_month:ym+'-01',p_rows:rows.map(r=>({...r,payable_net:roundedPayrollNet(r.net_pay)})),p_request_id:requestId});
   if(error) throwFriendly(error,'Không chốt được lương');
   return data;
 }
@@ -107,7 +108,7 @@ export async function listAdvances(from,to) {
 }
 export async function listSalaryHistory(page=0) {
   const sb=await db();
-  const {data,error,count}=await sb.from('salary_batches').select('id,period_month,period_end,paid_on,created_at,voided_at,void_reason,salary_payouts(employee_id,snapshot,net_pay,paid_amount,carry_out,salary_corrections(month_start,old_units,new_units,delta_amount,effective_date))',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+19);
+  const {data,error,count}=await sb.from('salary_batches').select('id,period_month,period_end,paid_on,created_at,voided_at,void_reason,salary_payouts(employee_id,snapshot,net_pay,paid_amount,carry_out,salary_corrections(month_start,old_units,new_units,delta_amount,exact_delta_amount,effective_date))',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+19);
   if(error) throwFriendly(error,'Không tải được lịch sử chốt lương');
   return {rows:data??[],total:count??0};
 }
