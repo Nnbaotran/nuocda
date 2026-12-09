@@ -31,6 +31,8 @@ export function renderPayroll(root,{signal}={}) {
  const check=r=>html`<input type="checkbox" class="size-5 shrink-0 accent-accent" data-select="${r.employee_id}" aria-label="Chọn ${r.employee_name}" ${state.selected.has(r.employee_id)?'checked':''} ${r.can_close?'':'disabled'}/>`;
  const period=r=>!r.period_start?'Chưa phát sinh kỳ lương':r.can_close?`${formatDateStr(r.period_start)} – ${formatDateStr(r.period_end)}`:Number(r.carry_in)<0?'Đã chốt · Dư âm chuyển kỳ':'Đã chốt đến kỳ này';
  const money=(n)=>html`<span class="whitespace-nowrap tabular-nums ${Number(n)<0?'text-bad':'text-accent-ink'}">${formatVND(n)}</span>`;
+ // Only the prominent display is rounded; exact net_pay remains the settlement authority.
+ const netMoney=n=>html`<span class="inline-flex flex-col items-end whitespace-nowrap leading-tight"><span class="text-xl font-bold tabular-nums">${money(Math.sign(Number(n))*Math.round(Math.abs(Number(n))/1000)*1000)}</span><span class="text-good text-[10px] font-normal">Thực tế : ${formatVND(n)}</span></span>`;
  function draw(){
    if(!active()||!state.ready)return;
    const rows=state.rows;
@@ -47,14 +49,14 @@ export function renderPayroll(root,{signal}={}) {
     <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-accent" data-all-select/> Chọn tất cả nhân viên chưa chốt</label>
     ${!rows.length?emptyState('Chưa có nhân viên trong kỳ này'):!desktop.matches?html`<ul class="space-y-2">
       ${rows.map(r=>html`<li class="card p-3">
-       <div class="flex items-center gap-2">${check(r)}<span class="min-w-0 flex-1 font-bold">${r.employee_name}</span><strong>${money(r.net_pay)}</strong></div>
+       <div class="flex items-center gap-2">${check(r)}<span class="min-w-0 flex-1 font-bold">${r.employee_name}</span>${netMoney(r.net_pay)}</div>
        <p class="mt-1 text-xs text-muted">${period(r)} · ${formatQty(r.work_units)} công</p>
-       <p class="text-xs text-muted">${SALARY_TYPES[r.salary_type].label} ${formatVND(r.salary_amount)}</p>
+       <p class="text-xs text-muted">${SALARY_TYPES[r.salary_type].label} ${formatVND(r.salary_amount)}${r.salary_type==='monthly'?' · chia 30 công':''}</p>
        <div class="mt-2 grid grid-cols-3 gap-1 text-xs">
         <div><p class="text-muted">Theo công</p>${money(r.base_pay)}</div><div><p class="text-muted">Thưởng / phạt</p>${money(Number(r.bonus)-Number(r.penalty))}</div><div><p class="text-muted">Ứng / nợ cũ</p>${money(-Number(r.advance_amount)+Number(r.carry_in))}</div>
        </div></li>`)}
     </ul>`:html`<div class="table-wrap"><table class="table"><thead><tr><th>Chọn</th><th>Nhân viên / kỳ</th><th>Công</th><th class="text-right">Theo công</th><th class="text-right">Thưởng</th><th class="text-right">Phạt</th><th class="text-right">Ứng lương</th><th class="text-right">Số dư trước</th><th class="text-right">Thực lĩnh</th></tr></thead><tbody>
-     ${rows.map(r=>html`<tr><td>${check(r)}</td><td class="font-medium">${r.employee_name}<span class="block text-xs text-muted">${period(r)}</span></td><td>${formatQty(r.work_units)}</td><td class="text-right">${money(r.base_pay)}</td><td class="text-right">${money(r.bonus)}</td><td class="text-right">${money(r.penalty)}</td><td class="text-right">${money(r.advance_amount)}</td><td class="text-right">${money(r.carry_in)}</td><td class="text-right font-bold">${money(r.net_pay)}</td></tr>`)}
+     ${rows.map(r=>html`<tr><td>${check(r)}</td><td class="font-medium">${r.employee_name}<span class="block text-xs text-muted">${period(r)}</span></td><td>${formatQty(r.work_units)}</td><td class="text-right">${money(r.base_pay)}</td><td class="text-right">${money(r.bonus)}</td><td class="text-right">${money(r.penalty)}</td><td class="text-right">${money(r.advance_amount)}</td><td class="text-right">${money(r.carry_in)}</td><td class="text-right font-bold">${netMoney(r.net_pay)}</td></tr>`)}
     </tbody></table></div>`}
     <div class="card p-3 space-y-2"><p class="text-xs text-muted">Tháng xem thưởng/phạt và ứng lương (không giới hạn kỳ chốt lương)</p><div data-picker></div></div>
     <div class="space-y-2"><div class="flex items-center justify-between"><h3 class="font-semibold">Thưởng / phạt trong tháng</h3><button class="btn-secondary" data-add-adj>${icon('plus','size-4')} Thêm</button></div>
