@@ -61,6 +61,11 @@ export function computePay({ salary_type, salary_amount, units, days, bonus = 0,
   return { base, net: base + Number(bonus) - Number(penalty) };
 }
 
+/** Tổng tiền thực chi: không lấy nợ người này bù vào lương người khác. */
+export function payrollCashTotal(rows) {
+  return rows.reduce((sum, row) => sum + Math.max(0, Number(row.net_pay ?? 0)), 0);
+}
+
 /** Chuỗi CSV (có BOM để Excel đọc đúng tiếng Việt). columns: [{ key, label }] */
 export function toCSV(rows, columns) {
   const esc = (v) => {

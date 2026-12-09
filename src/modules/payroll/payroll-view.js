@@ -5,38 +5,38 @@ import {downloadText} from '../../lib/download.js';
 import {formatQty,formatVND} from '../../lib/format.js';
 import {bindMoneyInputs,confirmDialog,emptyState,errorState,icon,loadingState,moneyValue,openModal,promptReason,showFieldErrors,toast} from '../../lib/ui.js';
 import {settlePayroll,recordAdvance,listAdvances,listSalaryHistory,voidSalaryBatch,createAdjustment,deleteAdjustment,listAdjustments,listEmployees,payrollPreview,salaryLocks} from './api.js';
-import {monthLabel,monthRange,SALARY_TYPES,toCSV} from './logic.js';
+import {monthLabel,monthRange,payrollCashTotal,SALARY_TYPES,toCSV} from './logic.js';
 import {currentMonth,mountMonthPicker} from './month-picker.js';
 
 export function renderPayroll(root,{signal}={}) {
  const desktop=window.matchMedia('(min-width:768px)');
- const state={ym:currentMonth(),rows:[],adjustments:[],advances:[],locks:[],selected:new Set(),busy:false,ready:false};
+ const state={ym:currentMonth(),payrollMonth:currentMonth(),rows:[],adjustments:[],advances:[],locks:[],selected:new Set(),busy:false,ready:false};
  const active=()=>!signal?.aborted&&root.isConnected;
- setHtml(root,html`<section class="space-y-3"><div data-picker></div><div data-body>${loadingState(3)}</div></section>`);
+ setHtml(root,html`<section class="space-y-3"><div data-body>${loadingState(3)}</div></section>`);
  const section=$('section',root),body=$('[data-body]',section);
  let loadId=0;
  async function load(){
    if(!active())return;
-   const id=++loadId,ym=state.ym,{from,to}=monthRange(ym);
+   const id=++loadId,ym=state.ym,payrollMonth=currentMonth(),{from,to}=monthRange(ym);
    state.ready=false;state.selected.clear();setHtml(body,loadingState(3));
    try{
-     const [rows,adjustments,advances,locks]=await Promise.all([payrollPreview(ym),listAdjustments(from,to),listAdvances(from,to),salaryLocks(from,to)]);
+     const [rows,adjustments,advances,locks]=await Promise.all([payrollPreview(payrollMonth),listAdjustments(from,to),listAdvances(from,to),salaryLocks(from,to)]);
      if(!active()||id!==loadId)return;
-     Object.assign(state,{rows,adjustments,advances,locks,ready:true});draw();
+     Object.assign(state,{rows,adjustments,advances,locks,payrollMonth,ready:true});draw();
    }catch(err){if(active()&&id===loadId)setHtml(body,errorState(err.message,load));}
  }
  const chosen=()=>state.rows.filter(r=>r.can_close&&state.selected.has(r.employee_id));
- const locked=(id,date)=>state.locks.some(x=>x.employee_id===id&&date>=x.period_start&&date<=x.period_end);
+ const locked=(id,date)=>state.locks.some(x=>x.employee_id===id&&date<=x.period_end);
  const sum=(rows,key)=>rows.reduce((a,r)=>a+Number(r[key]??0),0);
  const check=r=>html`<input type="checkbox" class="size-5 shrink-0 accent-accent" data-select="${r.employee_id}" aria-label="Chọn ${r.employee_name}" ${state.selected.has(r.employee_id)?'checked':''} ${r.can_close?'':'disabled'}/>`;
- const period=r=>r.can_close?`${formatDateStr(r.period_start)} – ${formatDateStr(r.period_end)}`:Number(r.carry_in)<0?'Đã chốt · Dư âm chuyển kỳ':'Đã chốt đến kỳ này';
+ const period=r=>!r.period_start?'Chưa phát sinh kỳ lương':r.can_close?`${formatDateStr(r.period_start)} – ${formatDateStr(r.period_end)}`:Number(r.carry_in)<0?'Đã chốt · Dư âm chuyển kỳ':'Đã chốt đến kỳ này';
  const money=(n)=>html`<span class="whitespace-nowrap tabular-nums ${Number(n)<0?'text-bad':'text-accent-ink'}">${formatVND(n)}</span>`;
  function draw(){
    if(!active()||!state.ready)return;
    const rows=state.rows;
    setHtml(body,html`<div class="space-y-3">
     <div class="card payroll-summary p-3">
-     <div class="min-w-0"><p class="text-xs text-muted">Tổng thực lĩnh chưa trả · đến ${formatDateStr(rows[0]?.period_end??todayVN())}</p><p class="text-2xl font-bold tabular-nums">${money(sum(rows,'net_pay'))}</p><p class="text-xs text-muted" data-selected-total></p></div>
+     <div class="min-w-0"><p class="text-xs text-muted">Tổng tiền chi trả lương cho nhân viên · đến ${formatDateStr(rows[0]?.period_end??todayVN())}</p><p class="text-2xl font-bold tabular-nums">${money(payrollCashTotal(rows.filter(r=>r.can_close)))}</p><p class="text-xs text-muted" data-selected-total></p></div>
      <div class="payroll-actions">
       <button class="btn-secondary" data-advance>Ứng lương</button>
       <button class="btn-secondary" data-history>Xem lại</button>
@@ -56,11 +56,13 @@ export function renderPayroll(root,{signal}={}) {
     </ul>`:html`<div class="table-wrap"><table class="table"><thead><tr><th>Chọn</th><th>Nhân viên / kỳ</th><th>Công</th><th class="text-right">Theo công</th><th class="text-right">Thưởng</th><th class="text-right">Phạt</th><th class="text-right">Ứng lương</th><th class="text-right">Số dư trước</th><th class="text-right">Thực lĩnh</th></tr></thead><tbody>
      ${rows.map(r=>html`<tr><td>${check(r)}</td><td class="font-medium">${r.employee_name}<span class="block text-xs text-muted">${period(r)}</span></td><td>${formatQty(r.work_units)}</td><td class="text-right">${money(r.base_pay)}</td><td class="text-right">${money(r.bonus)}</td><td class="text-right">${money(r.penalty)}</td><td class="text-right">${money(r.advance_amount)}</td><td class="text-right">${money(r.carry_in)}</td><td class="text-right font-bold">${money(r.net_pay)}</td></tr>`)}
     </tbody></table></div>`}
+    <div class="card p-3 space-y-2"><p class="text-xs text-muted">Tháng xem thưởng/phạt và ứng lương (không giới hạn kỳ chốt lương)</p><div data-picker></div></div>
     <div class="space-y-2"><div class="flex items-center justify-between"><h3 class="font-semibold">Thưởng / phạt trong tháng</h3><button class="btn-secondary" data-add-adj>${icon('plus','size-4')} Thêm</button></div>
      ${!state.adjustments.length?html`<p class="text-sm text-muted">Chưa có khoản thưởng/phạt.</p>`:html`<ul class="divide-y divide-fg/5 rounded-2xl bg-surface">${state.adjustments.map(a=>html`<li class="flex items-center gap-2 px-3 py-2"><div class="min-w-0 flex-1"><p class="font-medium">${a.employees?.name??''}</p><p class="text-xs text-muted">${formatDateStr(a.adj_date)} · ${a.reason}</p></div>${money(a.kind==='bonus'?a.amount:-Number(a.amount))}${locked(a.employee_id,a.adj_date)?html`<span class="text-xs text-muted">Đã chốt</span>`:html`<button class="btn-icon" data-del-adj="${a.id}" aria-label="Xóa khoản">${icon('trash')}</button>`}</li>`)}</ul>`}
     </div>
     <div class="space-y-2"><h3 class="font-semibold">Ứng lương trong tháng</h3>${!state.advances.length?html`<p class="text-sm text-muted">Chưa có khoản ứng.</p>`:html`<ul class="divide-y divide-fg/5 rounded-2xl bg-surface">${state.advances.map(a=>html`<li class="flex justify-between gap-2 px-3 py-2"><span>${a.employees?.name??''}<span class="block text-xs text-muted">${formatDateStr(a.paid_on)}${a.effective_date!==a.paid_on?' · trừ từ '+formatDateStr(a.effective_date):''}</span></span><strong>${money(a.amount)}</strong></li>`)}</ul>`}</div>
    </div>`);
+   mountMonthPicker($('[data-picker]',body),{value:state.ym,onChange:ym=>{state.ym=ym;void load();}});
    syncSelection();
  }
  function syncSelection(){
@@ -70,7 +72,7 @@ export function renderPayroll(root,{signal}={}) {
    const btn=$('[data-close]',body);if(btn)btn.disabled=!rows.length||state.busy;
    for(const input of $$('[data-select]',body)){input.checked=state.selected.has(input.dataset.select);input.disabled=state.busy||!eligible.has(input.dataset.select);}
    const total=$('[data-selected-total]',body);
-   if(total)total.textContent=`Đã chọn ${rows.length} người · Chi ${formatVND(rows.reduce((s,r)=>s+Math.max(0,Number(r.net_pay)),0))} · Nợ chuyển kỳ ${formatVND(rows.reduce((s,r)=>s+Math.min(0,Number(r.net_pay)),0))}`;
+   if(total)total.textContent=`Đã chọn ${rows.length} người · Chi ${formatVND(payrollCashTotal(rows))} · Nợ chuyển kỳ ${formatVND(rows.reduce((s,r)=>s+Math.min(0,Number(r.net_pay)),0))}`;
  }
  body.addEventListener('change',e=>{
    if(state.busy){syncSelection();return;}
@@ -80,14 +82,15 @@ export function renderPayroll(root,{signal}={}) {
  });
  async function closeSelected(){
    if(state.busy)return;
-   const rows=chosen(),ym=state.ym,id=crypto.randomUUID();
+   const rows=chosen(),ym=state.payrollMonth,id=crypto.randomUUID();
    if(!rows.length)return;
    state.busy=true;syncSelection();
    try{
-     const cash=rows.reduce((s,r)=>s+Math.max(0,Number(r.net_pay)),0);
+     const cash=payrollCashTotal(rows);
      const carry=rows.reduce((s,r)=>s+Math.min(0,Number(r.net_pay)),0);
-     if(!(await confirmDialog({title:'Chốt lương '+monthLabel(ym),message:`Chốt ${rows.length} người đến ${formatDateStr(rows[0].period_end)}. Tiền trả ${formatVND(cash)}, số dư âm chuyển kỳ ${formatVND(carry)}. Kỳ đầu tính từ đầu tháng đang chọn; nếu còn kỳ cũ chưa trả, hãy chốt kỳ cũ trước. Xác nhận đã trả tiền thực tế cho người có lương dương?`,confirmLabel:'Xác nhận đã trả',danger:false})))return;
-     if(!active()||state.ym!==ym)return;
+     if(!(await confirmDialog({title:'Chốt lương',message:`Chốt ${rows.length} người đến ${formatDateStr(rows[0].period_end)}. Tiền trả ${formatVND(cash)}, số dư âm chuyển kỳ ${formatVND(carry)}. Kỳ lương tính riêng từng nhân viên, từ ngày tiếp theo sau lần chốt gần nhất hoặc ngày bắt đầu phát sinh lương đến ngày hôm nay. Xác nhận đã trả tiền thực tế cho người có lương dương?`,confirmLabel:'Xác nhận đã trả',danger:false})))return;
+     if(!active()||!state.ready||state.payrollMonth!==ym)return;
+     if(todayVN()!==rows[0].period_end){toast('Ngày chốt đã thay đổi. Vui lòng kiểm tra lại bảng lương.','error');await load();return;}
      await settlePayroll(ym,rows,id);toast('Đã lưu phiếu chốt lương');await load();
    }catch(err){toast(err.message,'error');await load();}
    finally{state.busy=false;if(active())syncSelection();}
@@ -175,13 +178,12 @@ export function renderPayroll(root,{signal}={}) {
 
  function exportCSV(){
    const rows=chosen().length?chosen():state.rows;
-   downloadText('bang-luong-'+state.ym+'.csv',toCSV(rows,[{key:'employee_name',label:'Nhân viên'},{key:'period_start',label:'Từ ngày'},{key:'period_end',label:'Đến ngày'},{key:'work_units',label:'Công'},{key:'base_pay',label:'Lương theo công'},{key:'bonus',label:'Thưởng'},{key:'penalty',label:'Phạt'},{key:'advance_amount',label:'Ứng'},{key:'carry_in',label:'Số dư trước'},{key:'net_pay',label:'Thực lĩnh'}]));
+   downloadText('bang-luong-'+(rows[0]?.period_end??todayVN())+'.csv',toCSV(rows,[{key:'employee_name',label:'Nhân viên'},{key:'period_start',label:'Từ ngày'},{key:'period_end',label:'Đến ngày'},{key:'work_units',label:'Công'},{key:'base_pay',label:'Lương theo công'},{key:'bonus',label:'Thưởng'},{key:'penalty',label:'Phạt'},{key:'advance_amount',label:'Ứng'},{key:'carry_in',label:'Số dư trước'},{key:'net_pay',label:'Thực lĩnh'}]));
  }
  section.addEventListener('click',async ev=>{
    const b=ev.target.closest('button');if(!b||b.disabled||state.busy)return;
    try{if(b.matches('[data-export]'))exportCSV();else if(b.matches('[data-close]'))await closeSelected();else if(b.matches('[data-advance]'))await openAdvance();else if(b.matches('[data-history]'))await openHistory();else if(b.matches('[data-add-adj]'))await openAdjustment();else if(b.dataset.delAdj){if(await confirmDialog({title:'Xóa thưởng/phạt',message:'Xóa khoản này?',confirmLabel:'Xóa'})){await deleteAdjustment(b.dataset.delAdj);void load();}}}catch(err){toast(err.message,'error');}
  });
  const onResize=()=>draw();desktop.addEventListener('change',onResize);signal?.addEventListener('abort',()=>desktop.removeEventListener('change',onResize),{once:true});
- mountMonthPicker($('[data-picker]',section),{value:state.ym,onChange:ym=>{state.ym=ym;void load();}});
  void load();
 }

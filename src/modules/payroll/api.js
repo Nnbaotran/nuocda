@@ -122,7 +122,7 @@ export async function voidSalaryBatch(id,reason) {
 }
 export async function salaryLocks(from,to) {
   const sb=await db();
-  const {data,error}=await sb.from('salary_payouts').select('employee_id,period_start,period_end,salary_batches!inner(voided_at)').is('salary_batches.voided_at',null).lte('period_start',to).gte('period_end',from);
+  const {data,error}=await sb.from('salary_payouts').select('employee_id,period_start,period_end,salary_batches!inner(voided_at)').is('salary_batches.voided_at',null).gte('period_end',from);
   if(error) throwFriendly(error,'Không kiểm tra được kỳ đã chốt');
   return data??[];
 }

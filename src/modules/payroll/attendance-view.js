@@ -15,7 +15,7 @@ const weekday = (d) => WEEKDAY[new Date(`${d}T00:00:00Z`).getUTCDay()];
 
 function lockBanner(ym) {
   return html`<p class="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-sm text-warn">
-    ${monthLabel(ym)} đã chốt lương nên không sửa chấm công được. Muốn sửa: vào "Bảng lương" › Mở chốt.</p>`;
+    ${monthLabel(ym)} đã chốt lương nên không sửa chấm công được. Muốn điều chỉnh số công: vào "Bảng lương" › Xem lại.</p>`;
 }
 
 /** Hộp thoại sửa 1 ô chấm công. onDone() được gọi sau khi lưu/xoá. */
@@ -150,7 +150,7 @@ export function renderAttendance(root) {
             return html`<li class="card p-3">
               <div class="mb-2 flex items-center justify-between gap-2">
                 <p class="truncate font-medium text-fg">${e.name}</p>
-                <button class="text-xs text-accent-ink hover:underline" data-detail="${e.id}">
+                <button class="text-xs text-accent-ink hover:underline" data-detail="${e.id}" ${lockedIds.has(e.id) ? 'disabled' : ''}>
                   ${r ? `${formatQty(r.units)} công${r.check_in ? ` · ${r.check_in.slice(0, 5)}–${r.check_out?.slice(0, 5) ?? ''}` : ''} ›` : 'Chi tiết ›'}</button>
               </div>
               <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
@@ -211,7 +211,7 @@ export function renderAttendance(root) {
     const { from, to } = monthRange(ym);
     try {
       const [emps, recs, locks] = await Promise.all([listEmployees(), listAttendance(from, to), salaryLocks(from,to)]);
-      const isLocked=(id,date)=>locks.some(r=>r.employee_id===id&&date>=r.period_start&&date<=r.period_end);
+      const isLocked=(id,date)=>locks.some(r=>r.employee_id===id&&date<=r.period_end);
       if (id !== monthRequest || state.mode !== 'month' || !body.isConnected) return;
       const hasRec = new Set(recs.map((r) => r.employee_id));
       const list = emps.filter((e) => e.is_active || hasRec.has(e.id));
@@ -245,7 +245,7 @@ export function renderAttendance(root) {
                     const future = d > today;
                     return html`<td class="border-t border-fg/5 p-0.5 text-center">
                       <button class="grid size-8 place-items-center rounded-lg ring-1 ${r ? ATT_STATUS[r.status].cls : 'text-faint ring-fg/5 hover:ring-accent/40'} disabled:opacity-30"
-                        data-cell="${e.id}|${d}" ${future ? 'disabled' : ''} aria-label="${e.name} ngày ${formatDateStr(d)}: ${r ? ATT_STATUS[r.status].label : 'chưa chấm'}"
+                        data-cell="${e.id}|${d}" ${future || isLocked(e.id,d) ? 'disabled' : ''} aria-label="${e.name} ngày ${formatDateStr(d)}: ${r ? ATT_STATUS[r.status].label : 'chưa chấm'}"
                         title="${r ? `${ATT_STATUS[r.status].label} – ${formatQty(r.units)} công` : ''}">${r ? (Number(r.units) !== ATT_STATUS[r.status].units ? formatQty(r.units) : ATT_STATUS[r.status].short) : '·'}</button>
                     </td>`;
                   })}
@@ -260,8 +260,9 @@ export function renderAttendance(root) {
       // Gán onclick (thay vì addEventListener) để đổi tháng nhiều lần không bị gắn trùng.
       body.onclick = (ev) => {
         const b = ev.target.closest('[data-cell]');
-        if (!b) return;
+        if (!b || b.disabled) return;
         const [empId, date] = b.dataset.cell.split('|');
+        if(isLocked(empId,date))return;
         openCellEditor({ employee: list.find((x) => x.id === empId), date, record: map.get(b.dataset.cell), locked:isLocked(empId,date), onDone: loadMonth });
       };
     } catch (err) {

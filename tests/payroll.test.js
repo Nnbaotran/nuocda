@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, toCSV } from '../src/modules/payroll/logic.js';
+import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, payrollCashTotal, toCSV } from '../src/modules/payroll/logic.js';
 
 test('daysInMonth: số ngày thực tế, kể cả năm nhuận', () => {
   assert.equal(daysInMonth('2026-02'), 28);
@@ -58,4 +58,11 @@ test('nghỉ phép có lương = 1 công, không lương = 0 công', () => {
   assert.equal(ATT_STATUS.leave_paid.units, 1);
   assert.equal(ATT_STATUS.leave.units, 0);
   assert.ok(ATT_ORDER.includes('leave_paid') && ATT_ORDER.includes('leave'));
+});
+
+
+test('Tổng tiền chi trả không trừ nợ của nhân viên khác', () => {
+  assert.equal(payrollCashTotal([{net_pay:3483871},{net_pay:'2903226'},{net_pay:-5645161},{net_pay:0}]),6387097);
+  assert.equal(payrollCashTotal([]),0);
+  assert.equal(payrollCashTotal([{net_pay:-100000}]),0);
 });
