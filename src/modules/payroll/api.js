@@ -41,13 +41,9 @@ export async function deleteEmployee(id) {
 // ---- Chấm công ----
 export async function listAttendance(from, to) {
   const sb = await db();
-  const { data, error } = await sb
-    .from('attendance')
-    .select('employee_id, work_date, status, units, check_in, check_out, note')
-    .gte('work_date', from)
-    .lte('work_date', to);
-  if (error) throwFriendly(error, 'Không tải được bảng chấm công');
-  return data;
+  const {data,error}=await sb.rpc('salary_attendance_effective',{p_from:from,p_to:to});
+  if(error) throwFriendly(error,'Không tải được bảng chấm công');
+  return data??[];
 }
 /** Ghi (thêm hoặc sửa) nhiều ô chấm công cùng lúc. */
 export async function saveAttendance(rows) {
@@ -115,16 +111,16 @@ export async function listSalaryHistory(page=0) {
   if(error) throwFriendly(error,'Không tải được lịch sử chốt lương');
   return {rows:data??[],total:count??0};
 }
-export async function salaryCorrectionMonths(batchId,employeeId) {
+export async function salaryCorrectionCells(batchId) {
   const sb=await db();
-  const {data,error}=await sb.rpc('salary_correction_months',{p_batch_id:batchId,p_employee_id:employeeId});
-  if(error) throwFriendly(error,'Không tải được số công của phiếu');
+  const {data,error}=await sb.rpc('salary_correction_cells',{p_batch_id:batchId});
+  if(error) throwFriendly(error,'Không tải được bảng công của phiếu');
   return data??[];
 }
-export async function correctSalaryUnits(batchId,employeeId,month,expected,units,requestId) {
+export async function correctSalaryDays(batchId,changes,requestId) {
   const sb=await db();
-  const {error}=await sb.rpc('correct_salary_units',{p_batch_id:batchId,p_employee_id:employeeId,p_month:month,p_expected:expected,p_units:units,p_request_id:requestId});
-  if(error) throwFriendly(error,'Không sửa được số công');
+  const {error}=await sb.rpc('correct_salary_days',{p_batch_id:batchId,p_changes:changes,p_request_id:requestId});
+  if(error) throwFriendly(error,'Không sửa được ngày công');
 }
 export async function voidSalaryBatch(id,reason) {
   const sb=await db();

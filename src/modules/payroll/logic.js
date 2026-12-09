@@ -74,6 +74,30 @@ export function correctedSalary(payout) {
   return {units:unitsH/100,delta,net:Number(payout.net_pay)+delta};
 }
 
+/** Compute the exact monthly rounding difference for checkbox edits across employees. */
+export function correctionGridTotals(payouts,cells,changes) {
+  const byEmployee=Object.fromEntries(payouts.map(p=>[p.employee_id,{months:{},delta:0}]));
+  const rates=new Map(payouts.map(p=>[p.employee_id,p.snapshot]));
+  const map=new Map(changes.map(c=>[c.employee_id+'|'+c.work_date,c.new_units]));
+  for(const c of cells){
+    const person=byEmployee[c.employee_id];if(!person)continue;
+    const ym=c.work_date.slice(0,7),m=person.months[ym]??={oldH:0,newH:0};
+    m.oldH+=Math.round(Number(c.units)*100);
+    m.newH+=Math.round(Number(map.get(c.employee_id+'|'+c.work_date)??c.units)*100);
+  }
+  let delta=0;
+  for(const [id,person] of Object.entries(byEmployee)){
+    const r=rates.get(id);
+    for(const [ym,m] of Object.entries(person.months)){
+      m.units=m.newH/100;
+      m.delta=basePay(r.salary_type,r.salary_amount,m.units,daysInMonth(ym))-basePay(r.salary_type,r.salary_amount,m.oldH/100,daysInMonth(ym));
+      person.delta+=m.delta;
+    }
+    delta+=person.delta;
+  }
+  return {byEmployee,delta};
+}
+
 /** Chuỗi CSV (có BOM để Excel đọc đúng tiếng Việt). columns: [{ key, label }] */
 export function toCSV(rows, columns) {
   const esc = (v) => {

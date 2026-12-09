@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, payrollCashTotal, correctedSalary, toCSV } from '../src/modules/payroll/logic.js';
+import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, payrollCashTotal, correctedSalary, correctionGridTotals, toCSV } from '../src/modules/payroll/logic.js';
 
 test('daysInMonth: số ngày thực tế, kể cả năm nhuận', () => {
   assert.equal(daysInMonth('2026-02'), 28);
@@ -74,4 +74,16 @@ test('Sửa 10 thành 11 công, chỉ cộng chênh lệch, giữ nguyên số t
  assert.equal(p.paid_amount,2000000);
  p.salary_corrections.push({old_units:11,new_units:10.5,delta_amount:-100000});
  assert.deepEqual(correctedSalary(p),{units:10.5,delta:100000,net:2100000});
+});
+
+
+test('checkbox corrections preserve half days and calculate each month separately',()=>{
+ const ps=[{employee_id:'a',snapshot:{salary_type:'monthly',salary_amount:3100000}},{employee_id:'b',snapshot:{salary_type:'daily',salary_amount:200000}}];
+ const cells=[{employee_id:'a',work_date:'2026-11-20',units:0},{employee_id:'a',work_date:'2026-12-01',units:0.5},{employee_id:'a',work_date:'2026-12-02',units:0},{employee_id:'b',work_date:'2026-12-02',units:1}];
+ const changes=[{employee_id:'a',work_date:'2026-11-20',new_units:1},{employee_id:'a',work_date:'2026-12-02',new_units:1},{employee_id:'b',work_date:'2026-12-02',new_units:0}];
+ const r=correctionGridTotals(ps,cells,changes);
+ assert.equal(r.byEmployee.a.months['2026-12'].units,1.5);
+ assert.equal(r.byEmployee.a.delta,203333);
+ assert.equal(r.byEmployee.b.delta,-200000);
+ assert.equal(r.delta,3333);
 });
