@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, payrollCashTotal, correctedSalary, correctionGridTotals, toCSV } from '../src/modules/payroll/logic.js';
+import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, payrollCashTotal, roundedPayrollNet, correctedSalary, correctionGridTotals, toCSV } from '../src/modules/payroll/logic.js';
 
 test('daysInMonth: số ngày thực tế, kể cả năm nhuận', () => {
   assert.equal(daysInMonth('2026-02'), 28);
@@ -62,7 +62,7 @@ test('nghỉ phép có lương = 1 công, không lương = 0 công', () => {
 
 
 test('Tổng tiền chi trả không trừ nợ của nhân viên khác', () => {
-  assert.equal(payrollCashTotal([{net_pay:3483871},{net_pay:'2903226'},{net_pay:-5645161},{net_pay:0}]),6387097);
+  assert.equal(payrollCashTotal([{net_pay:3483871},{net_pay:'2903226'},{net_pay:-5645161},{net_pay:0}]),6387000);
   assert.equal(payrollCashTotal([]),0);
   assert.equal(payrollCashTotal([{net_pay:-100000}]),0);
 });
@@ -70,10 +70,10 @@ test('Tổng tiền chi trả không trừ nợ của nhân viên khác', () => 
 
 test('Sửa 10 thành 11 công, chỉ cộng chênh lệch, giữ nguyên số tiền đã trả',()=>{
  const p={snapshot:{work_units:10},net_pay:2000000,paid_amount:2000000,salary_corrections:[{old_units:10,new_units:11,delta_amount:200000}]};
- assert.deepEqual(correctedSalary(p),{units:11,delta:200000,net:2200000});
+ assert.deepEqual(correctedSalary(p),{units:11,delta:200000,net:2200000,exactNet:2200000});
  assert.equal(p.paid_amount,2000000);
  p.salary_corrections.push({old_units:11,new_units:10.5,delta_amount:-100000});
- assert.deepEqual(correctedSalary(p),{units:10.5,delta:100000,net:2100000});
+ assert.deepEqual(correctedSalary(p),{units:10.5,delta:100000,net:2100000,exactNet:2100000});
 });
 
 
@@ -95,4 +95,18 @@ test('fixed30 corrections round the entire period, legacy corrections still use 
  const changes=[{employee_id:'a',work_date:'2026-12-02',new_units:1}];
  assert.equal(correctionGridTotals([p],cells,changes).delta,233333);
  assert.equal(correctionGridTotals([{...p,snapshot:{...p.snapshot,payroll_formula:undefined}}],cells,changes).delta,225807);
+});
+
+
+test('làm tròn nghìn từng người, kể cả số âm và đúng nửa nghìn',()=>{
+ assert.deepEqual([3499999,233333,233500,-233500,-499,0].map(roundedPayrollNet),[3500000,233000,234000,-234000,0,0]);
+ assert.equal(payrollCashTotal([{net_pay:233333},{net_pay:233333},{net_pay:-500000}]),466000);
+});
+
+test('phiếu làm tròn: correction chỉ ghi chênh tiền phải trả, tiền gốc tham khảo',()=>{
+ const p={employee_id:'a',snapshot:{salary_type:'monthly',salary_amount:7000000,work_units:2,net_pay:466667,payroll_formula:'fixed30_v1',payout_rounding:'nearest1000_v1'},net_pay:467000};
+ const cells=[{employee_id:'a',work_date:'2026-11-30',units:1},{employee_id:'a',work_date:'2026-12-01',units:1},{employee_id:'a',work_date:'2026-12-02',units:0}];
+ assert.equal(correctionGridTotals([p],cells,[{employee_id:'a',work_date:'2026-12-02',new_units:1}]).delta,233000);
+ p.salary_corrections=[{old_units:1,new_units:2,delta_amount:233000,exact_delta_amount:233333}];
+ assert.deepEqual(correctedSalary(p),{units:3,delta:233000,net:700000,exactNet:700000});
 });
