@@ -46,10 +46,17 @@ export function sumUnits(records) {
 
 /**
  * Lương theo công, làm tròn ĐẾN ĐỒNG Ở BƯỚC CUỐI (giống database, làm tròn .5 lên).
- *   tháng: lương × công ÷ số ngày của tháng
+ *   tháng: lương × công ÷ 30 (không phụ thuộc tháng)
  *   ngày : lương × công
  */
-export function basePay(salaryType, salaryAmount, units, days) {
+export const MONTHLY_SALARY_DIVISOR = 30;
+
+export function basePay(salaryType, salaryAmount, units) {
+  return payWithDivisor(salaryType, salaryAmount, units, MONTHLY_SALARY_DIVISOR);
+}
+
+// Historic closed periods retain their original calendar-month calculation.
+function payWithDivisor(salaryType, salaryAmount, units, days) {
   const unitsH = BigInt(Math.round(Number(units) * 100)); // công × 100
   const num = BigInt(salaryAmount) * unitsH;
   const den = salaryType === 'monthly' ? 100n * BigInt(days) : 100n;
@@ -57,7 +64,7 @@ export function basePay(salaryType, salaryAmount, units, days) {
 }
 
 export function computePay({ salary_type, salary_amount, units, days, bonus = 0, penalty = 0 }) {
-  const base = basePay(salary_type, salary_amount, units, days);
+  const base = basePay(salary_type, salary_amount, units);
   return { base, net: base + Number(bonus) - Number(penalty) };
 }
 
@@ -74,7 +81,7 @@ export function correctedSalary(payout) {
   return {units:unitsH/100,delta,net:Number(payout.net_pay)+delta};
 }
 
-/** Compute the exact monthly rounding difference for checkbox edits across employees. */
+/** Exact difference using the formula frozen in each original payout. */
 export function correctionGridTotals(payouts,cells,changes) {
   const byEmployee=Object.fromEntries(payouts.map(p=>[p.employee_id,{months:{},delta:0}]));
   const rates=new Map(payouts.map(p=>[p.employee_id,p.snapshot]));
@@ -88,9 +95,17 @@ export function correctionGridTotals(payouts,cells,changes) {
   let delta=0;
   for(const [id,person] of Object.entries(byEmployee)){
     const r=rates.get(id);
-    for(const [ym,m] of Object.entries(person.months)){
+    const fixed=r.payroll_formula==='fixed30_v1';
+    let oldH=Object.values(person.months).reduce((sum,m)=>sum+m.oldH,0);
+    for(const [ym,m] of Object.entries(person.months).sort(([a],[b])=>a.localeCompare(b))){
       m.units=m.newH/100;
-      m.delta=basePay(r.salary_type,r.salary_amount,m.units,daysInMonth(ym))-basePay(r.salary_type,r.salary_amount,m.oldH/100,daysInMonth(ym));
+      if(fixed){
+        const nextH=oldH+m.newH-m.oldH;
+        m.delta=basePay(r.salary_type,r.salary_amount,nextH/100)-basePay(r.salary_type,r.salary_amount,oldH/100);
+        oldH=nextH;
+      }else{
+        m.delta=payWithDivisor(r.salary_type,r.salary_amount,m.units,daysInMonth(ym))-payWithDivisor(r.salary_type,r.salary_amount,m.oldH/100,daysInMonth(ym));
+      }
       person.delta+=m.delta;
     }
     delta+=person.delta;
