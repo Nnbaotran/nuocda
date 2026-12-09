@@ -12,14 +12,14 @@ test('daysInMonth: số ngày thực tế, kể cả năm nhuận', () => {
   assert.equal(shiftMonth('2026-12', 1), '2027-01');
 });
 
-// Các số dưới đây KHỚP kết quả chạy trên database ngày 25/11/2026
-test('lương tháng = lương ÷ số ngày của tháng × công', () => {
-  assert.equal(basePay('monthly', 6000000, 21, 28), 4500000);
-  assert.equal(basePay('monthly', 7000000, 1, 31), 225806); // 225.806,45
-  assert.equal(basePay('monthly', 7000000, 1, 30), 233333); // 233.333,33
-  assert.equal(basePay('monthly', 5000000, 1, 28), 178571); // 178.571,43
-  assert.equal(basePay('monthly', 9000000, 22, 28), 7071429); // 7.071.428,57 -> làm tròn lên
-  assert.equal(basePay('monthly', 6000000, 0, 30), 0);
+test('lương tháng luôn chia 30 kể cả tháng 28, 29 hoặc 31 ngày', () => {
+  for(const days of [28,29,30,31]) assert.equal(basePay('monthly',6000000,1,days),200000);
+  assert.equal(basePay('monthly',6000000,21,28),4200000);
+  assert.equal(basePay('monthly',6000000,31,31),6200000);
+  assert.equal(basePay('monthly',7000000,1,31),233333);
+  assert.equal(basePay('monthly',5000000,1,28),166667);
+  assert.equal(basePay('monthly',9000000,22,28),6600000);
+  assert.equal(basePay('monthly',6000000,0,30),0);
 });
 
 test('lương ngày = lương ngày × công (nửa ngày = 0,5)', () => {
@@ -28,7 +28,7 @@ test('lương ngày = lương ngày × công (nửa ngày = 0,5)', () => {
 });
 
 test('thực lĩnh = lương theo công + thưởng − phạt', () => {
-  assert.deepEqual(computePay({ salary_type: 'monthly', salary_amount: 6000000, units: 21, days: 28, bonus: 200000, penalty: 50000 }), { base: 4500000, net: 4650000 });
+  assert.deepEqual(computePay({ salary_type: 'monthly', salary_amount: 6000000, units: 21, days: 28, bonus: 200000, penalty: 50000 }), { base: 4200000, net: 4350000 });
   assert.deepEqual(computePay({ salary_type: 'daily', salary_amount: 200000, units: 1, days: 30, penalty: 500000 }), { base: 200000, net: -300000 });
 });
 
@@ -86,4 +86,13 @@ test('checkbox corrections preserve half days and calculate each month separatel
  assert.equal(r.byEmployee.a.delta,203333);
  assert.equal(r.byEmployee.b.delta,-200000);
  assert.equal(r.delta,3333);
+});
+
+
+test('fixed30 corrections round the entire period, legacy corrections still use actual calendar days',()=>{
+ const p={employee_id:'a',snapshot:{salary_type:'monthly',salary_amount:7000000,payroll_formula:'fixed30_v1'}};
+ const cells=[{employee_id:'a',work_date:'2026-11-30',units:1},{employee_id:'a',work_date:'2026-12-01',units:1},{employee_id:'a',work_date:'2026-12-02',units:0}];
+ const changes=[{employee_id:'a',work_date:'2026-12-02',new_units:1}];
+ assert.equal(correctionGridTotals([p],cells,changes).delta,233333);
+ assert.equal(correctionGridTotals([{...p,snapshot:{...p.snapshot,payroll_formula:undefined}}],cells,changes).delta,225807);
 });
