@@ -68,9 +68,15 @@ export function computePay({ salary_type, salary_amount, units, days, bonus = 0,
   return { base, net: base + Number(bonus) - Number(penalty) };
 }
 
-/** Tổng tiền thực chi: không lấy nợ người này bù vào lương người khác. */
+/** Làm tròn đến nghìn gần nhất, dấu âm đối xứng với PostgreSQL round(numeric). */
+export function roundedPayrollNet(value) {
+  const n=Number(value??0);
+  return Math.sign(n)*Math.round(Math.abs(n)/1000)*1000 || 0;
+}
+
+/** Tổng tiền thực chi: làm tròn từng nhân viên rồi cộng, không bù nợ giữa người với người. */
 export function payrollCashTotal(rows) {
-  return rows.reduce((sum, row) => sum + Math.max(0, Number(row.net_pay ?? 0)), 0);
+  return rows.reduce((sum, row) => sum + Math.max(0, roundedPayrollNet(row.net_pay)), 0);
 }
 
 /** Hiển thị số công sau điều chỉnh, giữ riêng tiền đã trả trên phiếu gốc. */
@@ -78,7 +84,8 @@ export function correctedSalary(payout) {
   const changes=payout.salary_corrections??[];
   const unitsH=changes.reduce((s,c)=>s+Math.round(Number(c.new_units)*100)-Math.round(Number(c.old_units)*100),Math.round(Number(payout.snapshot.work_units)*100));
   const delta=changes.reduce((s,c)=>s+Number(c.delta_amount),0);
-  return {units:unitsH/100,delta,net:Number(payout.net_pay)+delta};
+  const exactNet=Number(payout.snapshot.net_pay??payout.net_pay)+changes.reduce((s,c)=>s+Number(c.exact_delta_amount??c.delta_amount),0);
+  return {units:unitsH/100,delta,net:Number(payout.net_pay)+delta,exactNet};
 }
 
 /** Exact difference using the formula frozen in each original payout. */
@@ -96,6 +103,8 @@ export function correctionGridTotals(payouts,cells,changes) {
   for(const [id,person] of Object.entries(byEmployee)){
     const r=rates.get(id);
     const fixed=r.payroll_formula==='fixed30_v1';
+    const rounded=r.payout_rounding==='nearest1000_v1';
+    let exactNet=rounded?correctedSalary(payouts.find(p=>p.employee_id===id)).exactNet:0;
     let oldH=Object.values(person.months).reduce((sum,m)=>sum+m.oldH,0);
     for(const [ym,m] of Object.entries(person.months).sort(([a],[b])=>a.localeCompare(b))){
       m.units=m.newH/100;
@@ -105,6 +114,11 @@ export function correctionGridTotals(payouts,cells,changes) {
         oldH=nextH;
       }else{
         m.delta=payWithDivisor(r.salary_type,r.salary_amount,m.units,daysInMonth(ym))-payWithDivisor(r.salary_type,r.salary_amount,m.oldH/100,daysInMonth(ym));
+      }
+      if(rounded){
+        const exactDelta=m.delta;
+        m.delta=roundedPayrollNet(exactNet+exactDelta)-roundedPayrollNet(exactNet);
+        exactNet+=exactDelta;
       }
       person.delta+=m.delta;
     }
