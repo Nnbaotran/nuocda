@@ -111,9 +111,20 @@ export async function listAdvances(from,to) {
 }
 export async function listSalaryHistory(page=0) {
   const sb=await db();
-  const {data,error,count}=await sb.from('salary_batches').select('id,period_month,period_end,paid_on,created_at,voided_at,void_reason,salary_payouts(employee_id,snapshot,net_pay,paid_amount,carry_out)',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+19);
+  const {data,error,count}=await sb.from('salary_batches').select('id,period_month,period_end,paid_on,created_at,voided_at,void_reason,salary_payouts(employee_id,snapshot,net_pay,paid_amount,carry_out,salary_corrections(month_start,old_units,new_units,delta_amount,effective_date))',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+19);
   if(error) throwFriendly(error,'Không tải được lịch sử chốt lương');
   return {rows:data??[],total:count??0};
+}
+export async function salaryCorrectionMonths(batchId,employeeId) {
+  const sb=await db();
+  const {data,error}=await sb.rpc('salary_correction_months',{p_batch_id:batchId,p_employee_id:employeeId});
+  if(error) throwFriendly(error,'Không tải được số công của phiếu');
+  return data??[];
+}
+export async function correctSalaryUnits(batchId,employeeId,month,expected,units,requestId) {
+  const sb=await db();
+  const {error}=await sb.rpc('correct_salary_units',{p_batch_id:batchId,p_employee_id:employeeId,p_month:month,p_expected:expected,p_units:units,p_request_id:requestId});
+  if(error) throwFriendly(error,'Không sửa được số công');
 }
 export async function voidSalaryBatch(id,reason) {
   const sb=await db();

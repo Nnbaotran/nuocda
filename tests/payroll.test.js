@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, payrollCashTotal, toCSV } from '../src/modules/payroll/logic.js';
+import { ATT_ORDER, ATT_STATUS, basePay, computePay, daysInMonth, monthRange, shiftMonth, sumUnits, payrollCashTotal, correctedSalary, toCSV } from '../src/modules/payroll/logic.js';
 
 test('daysInMonth: số ngày thực tế, kể cả năm nhuận', () => {
   assert.equal(daysInMonth('2026-02'), 28);
@@ -65,4 +65,13 @@ test('Tổng tiền chi trả không trừ nợ của nhân viên khác', () => 
   assert.equal(payrollCashTotal([{net_pay:3483871},{net_pay:'2903226'},{net_pay:-5645161},{net_pay:0}]),6387097);
   assert.equal(payrollCashTotal([]),0);
   assert.equal(payrollCashTotal([{net_pay:-100000}]),0);
+});
+
+
+test('Sửa 10 thành 11 công, chỉ cộng chênh lệch, giữ nguyên số tiền đã trả',()=>{
+ const p={snapshot:{work_units:10},net_pay:2000000,paid_amount:2000000,salary_corrections:[{old_units:10,new_units:11,delta_amount:200000}]};
+ assert.deepEqual(correctedSalary(p),{units:11,delta:200000,net:2200000});
+ assert.equal(p.paid_amount,2000000);
+ p.salary_corrections.push({old_units:11,new_units:10.5,delta_amount:-100000});
+ assert.deepEqual(correctedSalary(p),{units:10.5,delta:100000,net:2100000});
 });

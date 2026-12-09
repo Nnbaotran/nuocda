@@ -66,6 +66,14 @@ export function payrollCashTotal(rows) {
   return rows.reduce((sum, row) => sum + Math.max(0, Number(row.net_pay ?? 0)), 0);
 }
 
+/** Hiển thị số công sau điều chỉnh, giữ riêng tiền đã trả trên phiếu gốc. */
+export function correctedSalary(payout) {
+  const changes=payout.salary_corrections??[];
+  const unitsH=changes.reduce((s,c)=>s+Math.round(Number(c.new_units)*100)-Math.round(Number(c.old_units)*100),Math.round(Number(payout.snapshot.work_units)*100));
+  const delta=changes.reduce((s,c)=>s+Number(c.delta_amount),0);
+  return {units:unitsH/100,delta,net:Number(payout.net_pay)+delta};
+}
+
 /** Chuỗi CSV (có BOM để Excel đọc đúng tiếng Việt). columns: [{ key, label }] */
 export function toCSV(rows, columns) {
   const esc = (v) => {
