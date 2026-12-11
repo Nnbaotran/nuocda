@@ -225,18 +225,16 @@
   /* Fill available height without locking scroll on short displays or zoomed text. */
   .home-dashboard {
     display: grid;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto;
+    align-content: start;
     gap: .625rem;
     min-height: max(0px, calc(100dvh - var(--app-page-top) - var(--app-page-bottom)));
   }
   .home-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(3.5rem, 1fr); gap: .5rem; }
-  .home-dashboard .home-sale { min-height: 3.5rem; font-size: 1.125rem; }
-  .home-sale-icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
   .home-dashboard .home-reminder, .home-dashboard .home-shortcut { display: flex; align-items: center; gap: .625rem; padding: .5rem .75rem; min-height: 3.5rem; border-radius: 1rem; font-size: .875rem; }
   @media (min-width: 768px) {
     .home-dashboard { gap: .875rem; }
     .home-shortcuts { gap: .75rem; }
-    .home-dashboard .home-sale { min-height: clamp(3.75rem, 10dvh, 5.5rem); font-size: 1.5rem; }
     .home-dashboard .home-shortcut { min-height: 4.25rem; font-size: 1rem; }
   }
   @media (min-width: 1024px) {
