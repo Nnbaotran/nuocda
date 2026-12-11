@@ -5,14 +5,12 @@ import { mountReminderSummary } from '../customers/reminder-view.js';
 import { icon } from '../../lib/ui.js';
 import { dashboardStats, dashboardWeek, dashboardAttendance, dashboardPayroll } from './logic.js';
 
-export function renderHome(root, { routes, signal }={}) {
-  const shortcuts = routes.filter((r) => r.path !== '/' && r.path !== '/thong-bao');
+export function renderHome(root, { signal }={}) {
   setHtml(root,html`<section class="home-dashboard">
     <div class="flex items-center justify-between gap-2"><div><h2 class="font-semibold text-fg">Tổng quan hôm nay</h2><p class="text-xs text-muted" data-home-date></p></div><button class="btn-icon" type="button" data-home-refresh aria-label="Làm mới tổng quan">${icon('refresh')}</button></div>
     <div data-home-stats aria-live="polite"></div>
     <div class="card p-3 space-y-2"><div class="flex items-center justify-between gap-2"><h2 class="font-semibold text-fg">Doanh thu 7 ngày</h2><a class="text-sm text-accent-ink" href="#/bao-cao">Báo cáo ›</a></div><div data-home-week></div></div>
     <div class="space-y-2"><h2 class="font-semibold text-fg">Việc cần xử lý</h2><div data-reminders></div><div data-home-tasks class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div></div>
-    <div class="home-shortcuts">${shortcuts.map(r=>html`<a href="#${r.path}" class="card card-hover home-shortcut"><span class="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/8 text-accent-ink">${icon(r.icon)}</span><span class="min-w-0 font-semibold leading-tight text-fg">${r.label}</span></a>`)}</div>
   </section>`);
   const section=$('section',root),stats=$('[data-home-stats]',section),week=$('[data-home-week]',section),tasks=$('[data-home-tasks]',section),refresh=$('[data-home-refresh]',section),dateLabel=$('[data-home-date]',section);
   const reminder=$('[data-reminders]',section);
