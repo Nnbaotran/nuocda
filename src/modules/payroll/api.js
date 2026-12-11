@@ -82,15 +82,15 @@ export async function deleteAdjustment(id) {
 }
 
 // ---- Bảng lương ----
-export async function payrollPreview(ym) {
+export async function payrollPreview(closeDate) {
   const sb=await db();
-  const {data,error}=await sb.rpc('payroll_period_preview',{p_month:ym+'-01'});
+  const {data,error}=await sb.rpc('payroll_period_preview_on',{p_cutoff:closeDate});
   if(error) throwFriendly(error,'Không tính được bảng lương');
   return data??[];
 }
-export async function settlePayroll(ym,rows,requestId) {
+export async function settlePayroll(closeDate,rows,requestId) {
   const sb=await db();
-  const {data,error}=await sb.rpc('settle_salary_period',{p_month:ym+'-01',p_rows:rows.map(r=>({...r,payable_net:roundedPayrollNet(r.net_pay)})),p_request_id:requestId});
+  const {data,error}=await sb.rpc('settle_salary_period_on',{p_cutoff:closeDate,p_rows:rows.map(r=>({...r,payable_net:roundedPayrollNet(r.net_pay)})),p_request_id:requestId});
   if(error) throwFriendly(error,'Không chốt được lương');
   return data;
 }

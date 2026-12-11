@@ -1,5 +1,6 @@
 // Per-person payroll; server snapshots and atomic write authority.
-import {formatDateStr,todayVN} from '../../lib/dates.js';
+import {formatDateStr,isDateStr,todayVN} from '../../lib/dates.js';
+import {setDateValue,validateDateFields} from '../../lib/date-input.js';
 import {$,$$,html,setHtml} from '../../lib/dom.js';
 import {downloadText} from '../../lib/download.js';
 import {formatQty,formatVND} from '../../lib/format.js';
@@ -10,26 +11,26 @@ import {currentMonth,mountMonthPicker} from './month-picker.js';
 
 export function renderPayroll(root,{signal}={}) {
  const desktop=window.matchMedia('(min-width:768px)');
- const state={ym:currentMonth(),payrollMonth:currentMonth(),rows:[],adjustments:[],advances:[],locks:[],selected:new Set(),busy:false,ready:false};
+ const state={ym:currentMonth(),closeDate:todayVN(),rows:[],adjustments:[],advances:[],locks:[],selected:new Set(),busy:false,ready:false};
  const active=()=>!signal?.aborted&&root.isConnected;
- setHtml(root,html`<section class="space-y-3"><div data-body>${loadingState(3)}</div></section>`);
- const section=$('section',root),body=$('[data-body]',section);
+ setHtml(root,html`<section class="space-y-3"><div class="card p-3 space-y-1" data-cutoff-panel><label class="field-label" for="payroll-close-date">Ngày chốt lương</label><input class="input" id="payroll-close-date" data-close-date type="date" value="${state.closeDate}" max="${todayVN()}" required/><p class="text-xs text-muted">Chọn ngày hôm nay hoặc ngày trước đó. Chấm công của người được chốt chỉ khóa đến ngày đã chọn.</p></div><div data-body>${loadingState(3)}</div></section>`);
+ const section=$('section',root),body=$('[data-body]',section),cutoffPanel=$('[data-cutoff-panel]',section),dateInput=$('[data-close-date]',section),dateDisplay=$('#payroll-close-date-display',section);
  let loadId=0;
  async function load(){
    if(!active())return;
-   const id=++loadId,ym=state.ym,payrollMonth=currentMonth(),{from,to}=monthRange(ym);
+   const id=++loadId,ym=state.ym,closeDate=state.closeDate,{from,to}=monthRange(ym);
    state.ready=false;state.selected.clear();setHtml(body,loadingState(3));
    try{
-     const [rows,adjustments,advances,locks]=await Promise.all([payrollPreview(payrollMonth),listAdjustments(from,to),listAdvances(from,to),salaryLocks(from,to)]);
+     const [rows,adjustments,advances,locks]=await Promise.all([payrollPreview(closeDate),listAdjustments(from,to),listAdvances(from,to),salaryLocks(from,to)]);
      if(!active()||id!==loadId)return;
-     Object.assign(state,{rows,adjustments,advances,locks,payrollMonth,ready:true});draw();
+     Object.assign(state,{rows,adjustments,advances,locks,ready:true});draw();
    }catch(err){if(active()&&id===loadId)setHtml(body,errorState(err.message,load));}
  }
  const chosen=()=>state.rows.filter(r=>r.can_close&&state.selected.has(r.employee_id));
  const locked=(id,date)=>state.locks.some(x=>x.employee_id===id&&date<=x.period_end);
  const sum=(rows,key)=>rows.reduce((a,r)=>a+Number(r[key]??0),0);
  const check=r=>html`<input type="checkbox" class="size-5 shrink-0 accent-accent" data-select="${r.employee_id}" aria-label="Chọn ${r.employee_name}" ${state.selected.has(r.employee_id)?'checked':''} ${r.can_close?'':'disabled'}/>`;
- const period=r=>!r.period_start?'Chưa phát sinh kỳ lương':r.can_close?`${formatDateStr(r.period_start)} – ${formatDateStr(r.period_end)}`:Number(r.carry_in)<0?'Đã chốt · Dư âm chuyển kỳ':'Đã chốt đến kỳ này';
+ const period=r=>!r.period_start?'Chưa phát sinh kỳ lương':r.can_close?`${formatDateStr(r.period_start)} – ${formatDateStr(r.period_end)}`:Number(r.carry_in)<0?'Đã chốt · Dư âm chuyển kỳ':'Không có kỳ chưa chốt đến ngày này';
  const money=(n)=>html`<span class="whitespace-nowrap tabular-nums ${Number(n)<0?'text-bad':'text-accent-ink'}">${formatVND(n)}</span>`;
  // The rounded amount is the settlement authority; exact amount is reference only.
  const netMoney=(n,exact=n,rounded=roundedPayrollNet(n))=>html`<span class="inline-flex flex-col items-end whitespace-nowrap leading-tight"><span class="text-xl font-bold tabular-nums">${money(rounded)}</span><span class="text-good text-[10px] font-normal">Thực tế : ${formatVND(exact)}</span></span>`;
@@ -38,7 +39,7 @@ export function renderPayroll(root,{signal}={}) {
    const rows=state.rows;
    setHtml(body,html`<div class="space-y-3">
     <div class="card payroll-summary p-3">
-     <div class="min-w-0"><p class="text-xs text-muted">Tổng tiền chi trả lương cho nhân viên · đến ${formatDateStr(rows[0]?.period_end??todayVN())}</p><p class="text-2xl font-bold tabular-nums">${money(payrollCashTotal(rows.filter(r=>r.can_close)))}</p><p class="text-xs text-muted" data-selected-total></p></div>
+     <div class="min-w-0"><p class="text-xs text-muted">Tổng tiền chi trả lương cho nhân viên · đến ${formatDateStr(state.closeDate)}</p><p class="text-2xl font-bold tabular-nums">${money(payrollCashTotal(rows.filter(r=>r.can_close)))}</p><p class="text-xs text-muted" data-selected-total></p></div>
      <div class="payroll-actions">
       <button class="btn-secondary" data-advance>Ứng lương</button>
       <button class="btn-secondary" data-history>Xem lại</button>
@@ -68,6 +69,9 @@ export function renderPayroll(root,{signal}={}) {
    syncSelection();
  }
  function syncSelection(){
+   dateInput.disabled=state.busy;
+   if(dateDisplay)dateDisplay.disabled=state.busy;
+   dateInput.max=todayVN();
    const rows=chosen(),eligible=new Set(state.rows.filter(r=>r.can_close).map(r=>r.employee_id));
    const all=$('[data-all-select]',body);
    if(all){all.checked=eligible.size>0&&rows.length===eligible.size;all.indeterminate=rows.length>0&&!all.checked;all.disabled=!eligible.size||state.busy;}
@@ -76,6 +80,20 @@ export function renderPayroll(root,{signal}={}) {
    const total=$('[data-selected-total]',body);
    if(total)total.textContent=`Đã chọn ${rows.length} người · Chi ${formatVND(payrollCashTotal(rows))} · Nợ chuyển kỳ ${formatVND(rows.reduce((s,r)=>s+Math.min(0,roundedPayrollNet(r.net_pay)),0))}`;
  }
+ const refreshDateLimit=()=>{dateInput.max=todayVN();};
+ dateInput.addEventListener('focus',refreshDateLimit);
+ dateDisplay?.addEventListener('focus',refreshDateLimit);
+ dateInput.addEventListener('change',()=>{
+   const next=dateInput.value;
+   if(state.busy||!isDateStr(next)||next>todayVN()){
+     setDateValue(dateInput,state.closeDate);
+     if(!state.busy)toast('Chọn ngày chốt hợp lệ, không sau hôm nay.','error');
+     return;
+   }
+   if(next===state.closeDate)return;
+   state.closeDate=next;
+   void load();
+ });
  body.addEventListener('change',e=>{
    if(state.busy){syncSelection();return;}
    if(e.target.matches('[data-all-select]')){state.selected=new Set(e.target.checked?state.rows.filter(r=>r.can_close).map(r=>r.employee_id):[]);}
@@ -84,16 +102,17 @@ export function renderPayroll(root,{signal}={}) {
  });
  async function closeSelected(){
    if(state.busy)return;
-   const rows=chosen(),ym=state.payrollMonth,id=crypto.randomUUID();
+   if(!validateDateFields(cutoffPanel)||dateInput.value!==state.closeDate)return toast('Chọn và kiểm tra lại ngày chốt lương.','error');
+   const rows=chosen(),date=state.closeDate,id=crypto.randomUUID();
    if(!rows.length)return;
    state.busy=true;syncSelection();
    try{
      const cash=payrollCashTotal(rows);
      const carry=rows.reduce((s,r)=>s+Math.min(0,roundedPayrollNet(r.net_pay)),0);
-     if(!(await confirmDialog({title:'Chốt lương',message:`Chốt ${rows.length} người đến ${formatDateStr(rows[0].period_end)}. Tiền trả ${formatVND(cash)}, số dư âm chuyển kỳ ${formatVND(carry)}. Kỳ lương tính riêng từng nhân viên, từ ngày tiếp theo sau lần chốt gần nhất hoặc ngày bắt đầu phát sinh lương đến ngày hôm nay. Xác nhận đã trả tiền thực tế cho người có lương dương?`,confirmLabel:'Xác nhận đã trả',danger:false})))return;
-     if(!active()||!state.ready||state.payrollMonth!==ym)return;
-     if(todayVN()!==rows[0].period_end){toast('Ngày chốt đã thay đổi. Vui lòng kiểm tra lại bảng lương.','error');await load();return;}
-     await settlePayroll(ym,rows,id);toast('Đã lưu phiếu chốt lương');await load();
+     if(!(await confirmDialog({title:'Chốt lương',message:`Chốt ${rows.length} người đến ${formatDateStr(rows[0].period_end)}. Tiền trả ${formatVND(cash)}, số dư âm chuyển kỳ ${formatVND(carry)}. Kỳ lương tính riêng từng nhân viên, từ ngày tiếp theo sau lần chốt gần nhất hoặc ngày bắt đầu phát sinh lương đến ngày chốt đã chọn. Ngày chi tiền vẫn ghi nhận theo ngày thực tế thao tác. Xác nhận đã trả tiền thực tế cho người có lương dương?`,confirmLabel:'Xác nhận đã trả',danger:false})))return;
+     if(!active()||!state.ready||state.closeDate!==date)return;
+     if(date>todayVN()||rows.some(r=>r.period_end!==date)){toast('Ngày chốt đã thay đổi. Vui lòng kiểm tra lại bảng lương.','error');await load();return;}
+     await settlePayroll(date,rows,id);toast('Đã lưu phiếu chốt lương');await load();
    }catch(err){toast(err.message,'error');await load();}
    finally{state.busy=false;if(active())syncSelection();}
  }
@@ -205,7 +224,7 @@ export function renderPayroll(root,{signal}={}) {
 
  function exportCSV(){
    const rows=chosen().length?chosen():state.rows;
-   downloadText('bang-luong-'+(rows[0]?.period_end??todayVN())+'.csv',toCSV(rows,[{key:'employee_name',label:'Nhân viên'},{key:'period_start',label:'Từ ngày'},{key:'period_end',label:'Đến ngày'},{key:'work_units',label:'Công'},{key:'base_pay',label:'Lương theo công'},{key:'bonus',label:'Thưởng'},{key:'penalty',label:'Phạt'},{key:'advance_amount',label:'Ứng'},{key:'carry_in',label:'Số dư trước'},{value:r=>roundedPayrollNet(r.net_pay),label:'Thực lĩnh'},{key:'net_pay',label:'Thực tế (tham khảo)'}]));
+   downloadText('bang-luong-'+state.closeDate+'.csv',toCSV(rows,[{key:'employee_name',label:'Nhân viên'},{key:'period_start',label:'Từ ngày'},{key:'period_end',label:'Đến ngày'},{key:'work_units',label:'Công'},{key:'base_pay',label:'Lương theo công'},{key:'bonus',label:'Thưởng'},{key:'penalty',label:'Phạt'},{key:'advance_amount',label:'Ứng'},{key:'carry_in',label:'Số dư trước'},{value:r=>roundedPayrollNet(r.net_pay),label:'Thực lĩnh'},{key:'net_pay',label:'Thực tế (tham khảo)'}]));
  }
  section.addEventListener('click',async ev=>{
    const b=ev.target.closest('button');if(!b||b.disabled||state.busy)return;
