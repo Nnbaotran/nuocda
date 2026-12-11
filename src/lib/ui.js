@@ -59,6 +59,18 @@ export function toast(message, type = 'success') {
  * Trả về { el, close }.
  */
 const modalStack = [];
+function lockModalScroll() {
+  const root = document.documentElement;
+  if (root.classList.contains('modal-scroll-locked')) return;
+  // Preserve an existing desktop scrollbar gutter, without adding one on short pages.
+  root.classList.toggle('modal-scroll-gutter', window.innerWidth > root.clientWidth);
+  root.classList.add('modal-scroll-locked');
+}
+function releaseModalScroll() {
+  // Closing animations and nested dialogs keep the page locked until all are removed.
+  if (document.querySelector('.modal-backdrop')) return;
+  document.documentElement.classList.remove('modal-scroll-locked', 'modal-scroll-gutter');
+}
 function onModalKey(event) {
   if (event.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1]();
 }
@@ -66,7 +78,7 @@ function onModalKey(event) {
 export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose, danger = false, wide = false, compact = false }) {
   const el = toNode(html`
     <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${title}">
-      ${raw(onSubmit ? '<form' : '<div')} class="modal-panel ${wide ? 'md:max-w-2xl' : ''} ${compact ? 'modal-compact' : ''}" novalidate>
+      ${raw(onSubmit ? '<form' : '<div')} class="modal-panel ${wide ? 'md:max-w-2xl' : ''} ${compact ? 'modal-compact' : ''}" tabindex="-1" novalidate>
         <header class="flex items-center justify-between gap-3 border-b border-fg/10 px-5 py-4">
           <h2 class="text-lg font-semibold text-fg">${title}</h2>
           <button type="button" class="btn-icon" data-close aria-label="Đóng">${icon('x')}</button>
@@ -96,8 +108,8 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose
     if (index >= 0) modalStack.splice(index, 1);
     if (!modalStack.length) document.removeEventListener('keydown', onModalKey);
     el.classList.add('opacity-0', 'pointer-events-none');
-    setTimeout(() => { el.remove(); onClose?.(); }, 150);
-    if (wasTop && prevFocus?.isConnected) prevFocus.focus?.();
+    setTimeout(() => { el.remove(); releaseModalScroll(); onClose?.(); }, 150);
+    if (wasTop && prevFocus?.isConnected) prevFocus.focus?.({preventScroll:true});
   };
   const requestClose = () => { if (!submitting) close(); };
   if (!modalStack.length) document.addEventListener('keydown', onModalKey);
@@ -126,8 +138,12 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose
     }
   });
 
+  lockModalScroll();
   document.body.append(el);
-  focusFrame = requestAnimationFrame(() => { focusFrame = 0; if (!closing && el.isConnected) $('input,select,textarea', el)?.focus({preventScroll:true}); });
+  focusFrame = requestAnimationFrame(() => {
+    focusFrame = 0;
+    if (!closing && el.isConnected) ($('input,select,textarea', el) ?? form).focus({preventScroll:true});
+  });
   return { el, close };
 }
 

@@ -80,6 +80,12 @@
       radial-gradient(46rem 34rem at -10% 105%, var(--c-glow-2), transparent 62%);
     background-attachment: scroll;
   }
+  /* Lock only the page while a dialog is mounted; dialog content remains scrollable. */
+  html.modal-scroll-locked, html.modal-scroll-locked body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.modal-scroll-locked.modal-scroll-gutter { scrollbar-gutter: stable; }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
@@ -326,6 +332,7 @@
 
   .modal-backdrop {
     @apply fixed inset-0 z-50 flex items-end justify-center bg-slate-900/35 transition-opacity duration-150 md:items-center md:p-4;
+    overscroll-behavior: none;
   }
   .modal-panel {
     @apply flex w-full flex-col rounded-t-3xl border border-white/90 bg-surface shadow-2xl shadow-sky-900/15 md:max-w-lg md:rounded-3xl;
@@ -334,7 +341,7 @@
     animation: rise 0.2s ease-out;
   }
 
-  .modal-panel > .overflow-y-auto { min-height: 0; }
+  .modal-panel > .overflow-y-auto { min-height: 0; overscroll-behavior-y: contain; }
   .modal-panel > header, .modal-panel > footer { flex-shrink: 0; }
 
   /* Glass is limited to navigation: no per-card blur or continuous animation. */
