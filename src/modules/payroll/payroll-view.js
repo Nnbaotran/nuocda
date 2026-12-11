@@ -5,7 +5,7 @@ import {$,$$,html,setHtml} from '../../lib/dom.js';
 import {downloadText} from '../../lib/download.js';
 import {formatQty,formatVND} from '../../lib/format.js';
 import {bindMoneyInputs,confirmDialog,emptyState,errorState,icon,loadingState,moneyValue,openModal,promptReason,showFieldErrors,toast} from '../../lib/ui.js';
-import {settlePayroll,recordAdvance,listAdvances,listSalaryHistory,salaryCorrectionCells,correctSalaryDays,voidSalaryBatch,createAdjustment,deleteAdjustment,listAdjustments,listEmployees,payrollPreview,salaryLocks} from './api.js';
+import {settlePayroll,recordAdvance,listAdvances,listSalaryHistory,salaryCorrectionCells,correctSalaryDays,voidSalaryBatch,deleteVoidedSalaryBatch,createAdjustment,deleteAdjustment,listAdjustments,listEmployees,payrollPreview,salaryLocks} from './api.js';
 import {correctedSalary,correctionGridTotals,daysInMonth,monthLabel,monthRange,payrollCashTotal,roundedPayrollNet,SALARY_TYPES,toCSV} from './logic.js';
 import {currentMonth,mountMonthPicker} from './month-picker.js';
 
@@ -128,9 +128,36 @@ export function renderPayroll(root,{signal}={}) {
  async function openHistory(){
    const {el}=openModal({title:'Lịch sử chốt lương',wide:true,body:html`<div data-history-body>${loadingState(2)}</div>`});
    const panel=$('[data-history-body]',el);let page=0,rows=[],total=0,seq=0,busy=false;
-   async function refresh(){const id=++seq;setHtml(panel,loadingState(2));try{const data=await listSalaryHistory(page);if(!panel.isConnected||id!==seq)return;rows=data.rows;total=data.total;setHtml(panel,html`<div class="space-y-2">${!rows.length?emptyState('Chưa có phiếu chốt lương'):rows.map(b=>html`<div class="card p-3"><p class="font-semibold">${formatDateStr(b.paid_on)} · ${b.salary_payouts.length} người ${b.voided_at?'· Đã hủy':''}</p><p class="text-xs text-muted">Đến ${formatDateStr(b.period_end)} · Chi ${formatVND(sum(b.salary_payouts,'paid_amount'))}</p><div class="mt-2 space-y-1">${b.salary_payouts.map(p=>{const c=correctedSalary(p);return html`<div class="flex items-center justify-between gap-2 text-sm"><div class="min-w-0 flex-1"><p>${p.snapshot.employee_name}</p><p class="text-xs text-muted">Công: ${formatQty(c.units)}${p.salary_corrections?.length?' (gốc '+formatQty(p.snapshot.work_units)+') · Điều chỉnh '+formatVND(c.delta):''}</p></div><span>${p.snapshot.payout_rounding==='nearest1000_v1'?netMoney(c.net,c.exactNet,c.net):money(c.net)}<span class="block text-xs text-muted">Đã trả ${formatVND(p.paid_amount)}</span></span></div>`;})}</div>${b.voided_at?html`<p class="text-xs text-bad">Lý do: ${b.void_reason}</p>`:''}<div class="mt-2 flex gap-2"><button class="btn-secondary flex-1" data-pdf="${b.id}">Tải PDF</button>${!b.voided_at?html`<button class="btn-secondary flex-1" data-correct="${b.id}">Sửa</button>`:''}${!b.voided_at&&!b.salary_payouts.some(p=>p.salary_corrections?.length)?html`<button class="btn-secondary text-bad" data-void="${b.id}">Xóa / hủy</button>`:''}</div></div>`)}<div class="flex items-center justify-center gap-2"><button class="btn-secondary" data-history-page="-1" ${!page?'disabled':''}>Trước</button><span>${page+1}/${Math.max(1,Math.ceil(total/20))}</span><button class="btn-secondary" data-history-page="1" ${(page+1)*20>=total?'disabled':''}>Sau</button></div></div>`);}catch(err){if(panel.isConnected)setHtml(panel,errorState(err.message,refresh));}}
-   panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;try{
+   const periodTitle=b=>{
+     const starts=b.salary_payouts.map(p=>p.period_start??p.snapshot?.period_start).filter(Boolean).sort();
+     return 'Kỳ lương '+formatDateStr(starts[0]??b.period_end)+' - '+formatDateStr(b.period_end);
+   };
+   function openDetails(batch){
+     const {el:detail}=openModal({title:periodTitle(batch),wide:true,body:html`<div class="space-y-3">
+       <p class="text-sm text-muted">Ngày chi: ${formatDateStr(batch.paid_on)} · ${batch.salary_payouts.length} người · Chi ${formatVND(sum(batch.salary_payouts,'paid_amount'))}</p>
+       ${batch.voided_at?html`<p class="text-sm text-bad">Đã hủy · ${batch.void_reason}</p>`:''}
+       <div class="space-y-2">${batch.salary_payouts.map(p=>{const c=correctedSalary(p);return html`<div class="flex items-center justify-between gap-2 border-b border-fg/10 pb-2 text-sm"><div class="min-w-0 flex-1"><p>${p.snapshot.employee_name}</p><p class="text-xs text-muted">${formatDateStr(p.period_start??p.snapshot.period_start)} – ${formatDateStr(p.period_end??p.snapshot.period_end)}</p><p class="text-xs text-muted">Công: ${formatQty(c.units)}${p.salary_corrections?.length?' (gốc '+formatQty(p.snapshot.work_units)+') · Điều chỉnh '+formatVND(c.delta):''}</p></div><span>${p.snapshot.payout_rounding==='nearest1000_v1'?netMoney(c.net,c.exactNet,c.net):money(c.net)}<span class="block text-xs text-muted">Đã trả ${formatVND(p.paid_amount)}</span></span></div>`;})}</div>
+       <button class="btn-secondary w-full" data-detail-pdf>Tải PDF</button>
+     </div>`});
+     const pdf=$('[data-detail-pdf]',detail);
+     pdf.addEventListener('click',async()=>{if(pdf.disabled)return;pdf.disabled=true;try{const {downloadSalaryPDF}=await import('./salary-pdf.js');await downloadSalaryPDF(batch);}catch(err){toast(err.message,'error');}finally{pdf.disabled=false;}});
+   }
+   async function refresh(){
+     const id=++seq;setHtml(panel,loadingState(2));
+     try{
+       const data=await listSalaryHistory(page);
+       if(!panel.isConnected||id!==seq)return;
+       rows=data.rows;total=data.total;
+       if(page>0&&page*20>=total){page=Math.max(0,Math.ceil(total/20)-1);await refresh();return;}
+       setHtml(panel,html`<div class="space-y-2">${!rows.length?emptyState('Chưa có phiếu chốt lương'):rows.map(b=>html`<div class="card p-3 flex flex-wrap items-center justify-between gap-2">
+         <div class="min-w-0 flex-1"><p class="font-semibold text-sm">${periodTitle(b)}</p><p class="text-xs text-muted">${b.salary_payouts.length} người · Chi ${formatVND(sum(b.salary_payouts,'paid_amount'))} ${b.voided_at?html`<span class="text-bad">· Đã hủy</span>`:''}</p></div>
+         <div class="flex shrink-0 gap-1"><button class="btn-secondary px-3" data-view="${b.id}">Xem</button><button class="btn-secondary px-3" data-correct="${b.id}" ${b.voided_at?'disabled':''}>Sửa</button><button class="btn-secondary text-bad px-3" data-delete="${b.id}" ${!b.voided_at&&b.salary_payouts.some(p=>p.salary_corrections?.length)?'disabled':''}>Xóa</button></div>
+       </div>`)}<div class="flex items-center justify-center gap-2"><button class="btn-secondary" data-history-page="-1" ${!page?'disabled':''}>Trước</button><span>${page+1}/${Math.max(1,Math.ceil(total/20))}</span><button class="btn-secondary" data-history-page="1" ${(page+1)*20>=total?'disabled':''}>Sau</button></div></div>`);
+     }catch(err){if(panel.isConnected&&id===seq)setHtml(panel,errorState(err.message,refresh));}
+   }
+   panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled||busy)return;try{
      if(b.dataset.historyPage){page+=Number(b.dataset.historyPage);await refresh();}
+     else if(b.dataset.view){const batch=rows.find(x=>x.id===b.dataset.view);if(batch)openDetails(batch);}
      else if(b.dataset.correct){
        busy=true;b.disabled=true;
        const batch=rows.find(x=>x.id===b.dataset.correct);
@@ -156,8 +183,20 @@ export function renderPayroll(root,{signal}={}) {
        grid.addEventListener('change',e=>{const key=e.target.dataset.dayKey,c=byKey.get(key);if(!c||submitted)return;const next=e.target.checked?1:0;if(next===Number(c.units))pending.delete(key);else pending.set(key,{employee_id:c.employee_id,work_date:c.work_date,old_units:Number(c.units),new_units:next});drawGrid();});
        drawGrid();
      }
-     else if(b.dataset.pdf){busy=true;b.disabled=true;const batch=rows.find(x=>x.id===b.dataset.pdf);const {downloadSalaryPDF}=await import('./salary-pdf.js');await downloadSalaryPDF(batch);}
-     else if(b.dataset.void){busy=true;const reason=await promptReason({title:'Hủy phiếu chốt lương',message:'Chỉ hủy khi phiếu ghi sai hoặc tiền đã được hoàn trả. Hủy sẽ mở lại kỳ và tính lại số dư; phiếu vẫn được giữ trong lịch sử kiểm toán.',confirmLabel:'Hủy phiếu',placeholder:'Lý do bắt buộc'});if(reason===null)return;if(!reason)throw new Error('Cần nhập lý do hủy');await voidSalaryBatch(b.dataset.void,reason);toast('Đã hủy phiếu');await refresh();void load();}
+     else if(b.dataset.delete){
+       busy=true;b.disabled=true;
+       const batch=rows.find(x=>x.id===b.dataset.delete);
+       if(!batch)return;
+       if(batch.voided_at){
+         if(!await confirmDialog({title:'Xóa phiếu đã hủy',message:'Xóa phiếu này khỏi lịch sử chốt lương? Dấu vết kiểm toán vẫn được giữ; không thay đổi bảng công hoặc số tiền đã chốt hợp lệ.',confirmLabel:'Xóa'}))return;
+         await deleteVoidedSalaryBatch(batch.id);toast('Đã xóa phiếu khỏi lịch sử');
+       }else{
+         const reason=await promptReason({title:'Hủy phiếu chốt lương',message:'Phiếu còn hiệu lực. Chỉ hủy khi phiếu ghi sai hoặc tiền đã được hoàn trả. Hủy sẽ mở lại kỳ và tính lại số dư; sau đó có thể xóa phiếu khỏi lịch sử.',confirmLabel:'Hủy phiếu',placeholder:'Lý do bắt buộc'});
+         if(reason===null)return;if(!reason)throw new Error('Cần nhập lý do hủy');
+         await voidSalaryBatch(batch.id,reason);toast('Đã hủy phiếu. Có thể xóa khỏi lịch sử.');void load();
+       }
+       await refresh();
+     }
    }catch(err){toast(err.message,'error');}finally{busy=false;b.disabled=false;}});
    await refresh();
  }

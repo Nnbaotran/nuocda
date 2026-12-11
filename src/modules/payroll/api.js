@@ -108,7 +108,7 @@ export async function listAdvances(from,to) {
 }
 export async function listSalaryHistory(page=0) {
   const sb=await db();
-  const {data,error,count}=await sb.from('salary_batches').select('id,period_month,period_end,paid_on,created_at,voided_at,void_reason,salary_payouts(employee_id,snapshot,net_pay,paid_amount,carry_out,salary_corrections(month_start,old_units,new_units,delta_amount,exact_delta_amount,effective_date))',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+19);
+  const {data,error,count}=await sb.from('salary_batches').select('id,period_month,period_end,paid_on,created_at,voided_at,void_reason,salary_payouts(employee_id,period_start,period_end,snapshot,net_pay,paid_amount,carry_out,salary_corrections(month_start,old_units,new_units,delta_amount,exact_delta_amount,effective_date))',{count:'exact'}).is('history_deleted_at',null).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+19);
   if(error) throwFriendly(error,'Không tải được lịch sử chốt lương');
   return {rows:data??[],total:count??0};
 }
@@ -127,6 +127,11 @@ export async function voidSalaryBatch(id,reason) {
   const sb=await db();
   const {error}=await sb.rpc('void_salary_batch',{p_batch_id:id,p_reason:reason});
   if(error) throwFriendly(error,'Không hủy được phiếu chốt');
+}
+export async function deleteVoidedSalaryBatch(id) {
+  const sb=await db();
+  const {error}=await sb.rpc('delete_voided_salary_batch',{p_batch_id:id});
+  if(error) throwFriendly(error,'Không xóa được phiếu đã hủy');
 }
 export async function salaryLocks(from,to) {
   const sb=await db();
