@@ -14,7 +14,7 @@ function debtTag(b) {
 }
 
 export function renderCustomers(root, { signal } = {}) {
-  const state = { items: [], balances: new Map(), query: '', status: 'active' };
+  const state = { items: [], balances: null, balanceFailed: false, query: '', status: 'active' };
   setHtml(
     root,
     html`<section class="space-y-4">
@@ -45,11 +45,14 @@ export function renderCustomers(root, { signal } = {}) {
     scheduleDraw.cancel();
     setHtml(listEl, loadingState());
     try {
-      const [items, balances] = await Promise.all([listCustomers(), customerBalances()]);
+      const debtRequest=customerBalances().then(value=>({value}),error=>({error}));
+      const items = await listCustomers();
       if (!active() || id !== requestId) return;
       state.items = items;
-      state.balances = balances;
+      state.balances = null;state.balanceFailed=false;
       draw();
+      const result=await debtRequest;if(!active()||id!==requestId)return;
+      state.balances=result.value??null;state.balanceFailed=Boolean(result.error);draw();
     } catch (err) {
       if (active() && id === requestId) setHtml(listEl, errorState(err.message, load));
     }
@@ -78,7 +81,7 @@ export function renderCustomers(root, { signal } = {}) {
                 <span class="block truncate font-semibold text-fg">${c.name}</span>
                 <span class="block truncate text-xs text-subtle">${[c.phone, c.address].filter(Boolean).join(' · ') || 'Chưa có SĐT, địa chỉ'}</span>
               </span>
-              ${debtTag(state.balances.get(c.id) ?? 0)}
+              ${state.balances?debtTag(state.balances.get(c.id)??0):html`<span class="text-xs text-muted">${state.balanceFailed?'Chưa tải nợ':'Đang tải nợ…'}</span>`}
               ${c.is_active ? '' : html`<span class="badge-gray">Ngừng</span>`}
               <span class="text-faint" aria-hidden="true">›</span>
             </a>

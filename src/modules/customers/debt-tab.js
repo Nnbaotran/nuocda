@@ -64,12 +64,14 @@ export function renderDebtTab(panel, { customer }) {
     const id = ++requestId;
     snapshot=null;setHtml($('[data-age]',panel),loadingState(1));
     setHtml(ledgerEl, loadingState(3));
+    const asOf=range.to??todayVN();
+    const selected=customerLedger(customer.id,range.from,range.to);
+    const fullRequest=(range.from===null&&range.to===asOf?selected:customerLedger(customer.id,null,asOf)).then(value=>({value}),error=>({error}));
     try {
-      const data = await customerLedger(customer.id, range.from, range.to);
+      const data = await selected;
       if (id !== requestId || !ledgerEl.isConnected) return;
       const l=buildLedger(data.opening,data.entries);snapshot={ledger:l,range:{...range}};drawLedger(l);
-      const asOf=range.to??todayVN();
-      try{const full=await customerLedger(customer.id,null,asOf);if(id!==requestId||!ledgerEl.isConnected)return;const a=ageDebt(full.entries,asOf);if(a.total!==Math.max(l.closing,0)||a.credit!==Math.max(-l.closing,0))throw Error('Số liệu đã thay đổi, tải lại để đối chiếu');
+      try{const result=await fullRequest;if(result.error)throw result.error;const full=result.value;if(id!==requestId||!ledgerEl.isConnected)return;const a=ageDebt(full.entries,asOf);if(a.total!==Math.max(l.closing,0)||a.credit!==Math.max(-l.closing,0))throw Error('Số liệu đã thay đổi, tải lại để đối chiếu');
       setHtml($('[data-age]',panel),html`<div class="card space-y-2"><h3 class="font-semibold">Tuổi nợ đến ${formatDateStr(asOf)}</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${['0–7 ngày','8–15 ngày','16–30 ngày','31–60 ngày','Trên 60 ngày'].map((label,i)=>statCard(label,formatVND(a.buckets[i])))}</div><p class="text-xs text-muted">Ước tính theo quy ước trả nợ cũ trước (FIFO), không phải hạn thanh toán.</p></div>`);}catch(e){if(id===requestId&&ledgerEl.isConnected)setHtml($('[data-age]',panel),errorState(e.message,loadLedger));}
     } catch (err) {
       if (id === requestId && ledgerEl.isConnected) {setHtml(ledgerEl, errorState(err.message, loadLedger));setHtml($('[data-age]',panel),'');}

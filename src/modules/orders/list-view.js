@@ -15,7 +15,6 @@ export function renderOrders(root, { signal } = {}) {
   setHtml(
     root,
     html`<section class="space-y-4">
-      <a class="btn-secondary" href="#/don-nhap">Đơn nháp</a>
       <div data-range></div>
       <div class="grid grid-cols-2 gap-2">
         <select class="input" data-customer aria-label="Lọc theo khách"><option value="">Tất cả khách</option></select>

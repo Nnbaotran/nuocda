@@ -21,8 +21,3 @@ export function copyOrderItems(items,rows){
  const map=new Map(rows.filter(r=>r.is_active).map(r=>[r.product_id,r]));
  return items.map(i=>{const r=map.get(i.product_id);if(!r)throw Error('Có sản phẩm đã ẩn hoặc ngừng bán. Không thể nhân bản toàn bộ đơn.');return {product_id:i.product_id,quantity:Number(i.quantity),unit_price:Number(r.price)};});
 }
-export function validateDraftItems(items,rows){
- const map=new Map(rows.filter(r=>r.is_active).map(r=>[r.product_id,r]));
- if(items.some(i=>!map.has(i.product_id)))throw Error('Đơn nháp có sản phẩm đã ẩn hoặc ngừng bán. Hãy bỏ nháp hoặc bật lại sản phẩm.');
- return items;
-}

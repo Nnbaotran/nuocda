@@ -12,7 +12,6 @@ const lazy = (load, name) => async (root, context) => {
 
 const customersList = lazy(() => import('./modules/customers/list-view.js'), 'renderCustomers');
 const customerDetail = lazy(() => import('./modules/customers/detail-view.js'), 'renderCustomerDetail');
-const drafts = lazy(() => import('./modules/orders/draft-view.js'), 'renderDrafts');
 const ordersList = lazy(() => import('./modules/orders/list-view.js'), 'renderOrders');
 const orderDetail = lazy(() => import('./modules/orders/detail-view.js'), 'renderOrderDetail');
 const products = lazy(() => import('./modules/products/view.js'), 'renderProducts');
@@ -39,7 +38,6 @@ const ROUTES = [
   { path: '/khach-hang/:id', label: 'Hồ sơ khách', icon: 'users', roles: OWNER, render: customerDetail, hidden: true, nav: '/khach-hang' },
   { path: '/khach-hang/:id/:tab', label: 'Hồ sơ khách', icon: 'users', roles: OWNER, render: customerDetail, hidden: true, nav: '/khach-hang' },
   { path: '/don-hang', label: 'Đơn hàng', icon: 'receipt', roles: OWNER, render: ordersList, bottom: true },
-  { path: '/don-nhap', label: 'Đơn nháp', icon: 'receipt', roles: OWNER, render: drafts, hidden: true, nav: '/don-hang' },
   { path: '/don-hang/:id', label: 'Chi tiết đơn', icon: 'receipt', roles: OWNER, render: orderDetail, hidden: true, nav: '/don-hang' },
   { path: '/thong-bao', label: 'Thông báo công nợ', icon: 'bell', roles: OWNER, render: reminders, hidden: true },
   { path: '/san-pham', label: 'Sản phẩm', icon: 'box', roles: OWNER, render: products },

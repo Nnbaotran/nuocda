@@ -10,7 +10,7 @@ import { validateDateFields } from '../../lib/date-input.js';
 import { fromLocalInputVN, toLocalInputVN } from '../../lib/dates.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { formatQty, formatVND } from '../../lib/format.js';
-import { confirmDialog, icon, openModal, toast } from '../../lib/ui.js';
+import { confirmDialog, icon, openModal } from '../../lib/ui.js';
 import { lineTotal } from './logic.js';
 import {
   addOne, cartCount, cartItems, cartLines, cartTotal, createCart,
@@ -67,7 +67,7 @@ export function openKeypad({ title, sub = '', mode = 'money', value = '' }) {
  *  fixedBar: thanh tổng tiền dính đáy màn hình (trang) hay dính đáy khung (hộp thoại)
  */
 export function mountPos(container, opts) {
-  const { customer, rows, mode = 'create', initial = {}, onSave, onDone, onViewOrder, onChangeCustomer, fixedBar = true, onDraftSave, onDraftDiscard } = opts;
+  const { customer, rows, mode = 'create', initial = {}, onSave, onDone, onViewOrder, onChangeCustomer, fixedBar = true } = opts;
   const st = {
     step: 'pick',
     cart: createCart(initial.items ?? []),
@@ -80,7 +80,6 @@ export function mountPos(container, opts) {
     saving: false,
     error: '',
     request: null,
-    hasDraft: Boolean(initial.hasDraft),
   };
   if (mode === 'edit' && initial.items) {
     const t = cartTotal(st.cart);
@@ -123,7 +122,6 @@ export function mountPos(container, opts) {
             <h2 class="text-lg font-bold text-fg">Chọn hàng</h2>
             <button type="button" class="hidden min-h-11 shrink-0 rounded-xl px-3 text-base font-semibold text-bad hover:bg-rose-500/10" data-act="clear" data-clear>${icon('trash', 'size-5 inline')} Xoá hết</button>
           </div>
-          ${onDraftSave?html`<div class="flex flex-wrap gap-2"><button type="button" class="btn-secondary" data-act="draft" data-draft-save>Lưu nháp</button>${st.hasDraft?html`<button type="button" class="btn-secondary" data-act="discard-draft">Bỏ nháp</button>`:''}</div>${st.hasDraft?html`<p class="text-xs text-muted">Đang có đơn nháp. Bấm Lưu nháp để cập nhật hoặc chọn thanh toán để ghi đơn.</p>`:''}`:''}
           <p class="text-xs text-muted">Chạm để thêm 1 · Số tròn: số lượng · Bút: giá bán</p>
           ${active.length
             ? html`<div class="pos-product-grid">
@@ -181,7 +179,6 @@ export function mountPos(container, opts) {
     }
     const t = total(), count = cartCount(st.cart);
     pickBar.clear?.classList.toggle('hidden', !count);
-    const draftButton=$('[data-draft-save]',container);if(draftButton)draftButton.disabled=!count||Boolean(st.request);
     pickBar.count.textContent = count ? `Tổng tiền (${count} loại hàng)` : 'Tổng tiền';
     pickBar.total.textContent = formatVND(t);
     for (const button of pickBar.buttons) button.disabled = !count || (button.dataset.pay === 'partial' && t <= 0);
@@ -254,7 +251,6 @@ export function mountPos(container, opts) {
               <input class="input mt-1 text-lg" type="datetime-local" data-date value="${toLocalInputVN(st.orderDate ?? new Date())}" max="${toLocalInputVN(new Date())}" /></label>
           </div>
         </details>
-        ${onDraftSave?html`<button type="button" class="btn-secondary w-full" data-act="draft" ${st.saving||st.request?'disabled':''}>Lưu nháp (chưa ghi nhận tiền)</button>`:''}
         <p class="form-error text-lg ${st.error ? '' : 'hidden'}" data-error>${st.error}</p>
         ${actionBar(html`<button type="button" class="pos-btn w-auto px-4" data-act="back-pay" aria-label="Quay lại" ${st.saving ? 'disabled' : ''}>${icon('back', 'size-6')}</button>
           <button type="button" class="btn-success flex-1 text-2xl" data-act="save" ${st.saving ? 'disabled' : ''}>
@@ -299,7 +295,6 @@ export function mountPos(container, opts) {
       st.saving = false;
       if (mode === 'edit') return onDone?.(result);
       st.result = result;
-      st.hasDraft=false;
       st.step = 'done';
       render();
       window.scrollTo({ top: 0 });
@@ -375,24 +370,6 @@ export function mountPos(container, opts) {
       case 'partial-ok':
         st.paid = keypadValue(st.paidText);
         return go('confirm');
-      case 'draft':
-        if(!onDraftSave||!cartCount(st.cart)||st.request)return toast('Chưa có hàng hoặc yêu cầu lưu đơn chưa rõ kết quả.','error');
-        if(st.step==='confirm'&&!validateDateFields(container))return;
-        st.note=$('[data-note]',container)?.value.trim()??st.note;
-        const draftDate=$('[data-date]',container)?.value;
-        if(draftDate)st.orderDate=fromLocalInputVN(draftDate)??st.orderDate;
-        st.saving=true;
-        try{await onDraftSave(cartItems(st.cart),st.note);st.hasDraft=true;toast('Đã lưu nháp, chưa ghi nhận tiền');}
-        catch(err){toast(err.message,'error');}finally{st.saving=false;if(container.isConnected)render();}
-        return;
-      case 'discard-draft':
-        if(!onDraftDiscard||st.request||!st.hasDraft)return;
-        st.saving=true;
-        try{
-          if(!await confirmDialog({title:'Bỏ đơn nháp?',message:'Xóa đơn nháp và giỏ hàng đang chọn. Không ảnh hưởng công nợ.',confirmLabel:'Bỏ nháp'}))return;
-          await onDraftDiscard();st.hasDraft=false;st.cart.clear();st.note='';st.orderDate=null;st.pay=null;st.paid=0;st.paidText='';if(container.isConnected)go('pick');
-        }catch(err){toast(err.message,'error');}finally{st.saving=false;}
-        return;
       case 'save': return save();
       case 'new':
         st.cart.clear(); st.pay = null; st.paid = 0; st.paidText = ''; st.note = ''; st.orderDate = null; st.result = null; st.request = null;
