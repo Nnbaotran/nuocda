@@ -3,7 +3,7 @@ import {formatDateStr} from '../../lib/dates.js';
 import {formatVND,formatQty} from '../../lib/format.js';
 import {correctedSalary} from './logic.js';
 const encoder=new TextEncoder();
-export function jpegPagesToPDF(pages,width,height){
+export function jpegPagesToPDF(pages,width,height,{pageWidth=595.28,pageHeight=841.89}={}){
  const parts=[],offsets=[0];let length=0;
  const push=x=>{const bytes=typeof x==='string'?encoder.encode(x):x;parts.push(bytes);length+=bytes.length;};
  const obj=(id,head,bytes)=>{offsets[id]=length;push(id+' 0 obj\n'+head);if(bytes){push('\nstream\n');push(bytes);push('\nendstream');}push('\nendobj\n');};
@@ -12,9 +12,9 @@ export function jpegPagesToPDF(pages,width,height){
  obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
  for(let i=0;i<pages.length;i++){
   const n=3+i*3,img=n+1,content=n+2;
-  obj(n,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+img+' 0 R >> >> /Contents '+content+' 0 R >>');
+  obj(n,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pageWidth+' '+pageHeight+'] /Resources << /XObject << /Im0 '+img+' 0 R >> >> /Contents '+content+' 0 R >>');
   obj(img,'<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+pages[i].length+' >>',pages[i]);
-  const stream=encoder.encode('q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n');
+  const stream=encoder.encode('q\n'+pageWidth+' 0 0 '+pageHeight+' 0 0 cm\n/Im0 Do\nQ\n');
   obj(content,'<< /Length '+stream.length+' >>',stream);
  }
  const start=length;push('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
@@ -24,6 +24,7 @@ export function jpegPagesToPDF(pages,width,height){
 }
 export async function downloadSalaryPDF(batch,{person=false}={}){
  if(!batch?.salary_payouts?.length)throw new Error('Phiếu không có dữ liệu');
+ if(person){if(batch.salary_payouts.length!==1)throw Error('Phiếu cá nhân chỉ có một nhân viên');return downloadReceipt80(batch,batch.salary_payouts[0]);}
  const width=1240,height=1754,perPage=6,pages=[];
  const rows=[...batch.salary_payouts].sort((a,b)=>String(a.snapshot.employee_name).localeCompare(b.snapshot.employee_name,'vi'));
  const count=Math.ceil(rows.length/perPage);
@@ -61,4 +62,49 @@ export async function downloadSalaryPDF(batch,{person=false}={}){
 export async function downloadPersonSalaryPDF(batch,employeeId){
  const p=batch?.salary_payouts?.find(r=>r.employee_id===employeeId);if(!p)throw Error('Không tìm thấy phiếu lương nhân viên');
  return downloadSalaryPDF({...batch,salary_payouts:[p]},{person:true});
+}
+
+async function downloadReceipt80(batch,p){
+ const r=p.snapshot,corr=correctedSalary(p),width=640,margin=36,right=604,body=568;
+ const rows=[['Mức lương',formatVND(r.salary_amount)+(r.salary_type==='monthly'?' / tháng':' / ngày')],['Số công gốc',formatQty(r.work_units)],['Lương theo công',formatVND(r.base_pay)],['Thưởng',formatVND(r.bonus)],['Phạt',formatVND(-Number(r.penalty))],['Tạm ứng',formatVND(-Number(r.advance_amount))],['Số dư trước',formatVND(r.carry_in)]];
+ if(p.salary_corrections?.length)rows.push(['Số công sau sửa',formatQty(corr.units)],['Chênh lệch kỳ sau',formatVND(corr.delta)]);
+ const height=950+rows.length*45+(p.salary_corrections?.length?36:0)+(r.payout_rounding==='nearest1000_v1'?44:0)+(batch.voided_at?55:0);
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const c=canvas.getContext('2d');if(!c)throw Error('Thiết bị không hỗ trợ tạo PDF');
+ const text=(value,x,y,size=25,bold=false,align='left',max=body)=>{c.fillStyle='#111';c.font=(bold?'bold ':'')+size+'px Arial, sans-serif';c.textAlign=align;c.fillText(String(value),x,y,max);};
+ const line=(y)=>{c.fillStyle='#333';c.fillRect(margin,y,body,2);};
+ let y=54;
+ try{
+ c.fillStyle='#fff';c.fillRect(0,0,width,height);
+ text('HÃNG ĐÁ LỆ XUÂN',width/2,y,32,true,'center');y+=48;
+ text('PHIẾU LƯƠNG NHÂN VIÊN',width/2,y,30,true,'center');y+=38;
+ if(batch.voided_at){text('ĐÃ HỦY · KHÔNG CÒN HIỆU LỰC',width/2,y,24,true,'center');y+=55;}
+ line(y);y+=42;
+ text(r.employee_name,width/2,y,36,true,'center');y+=44;
+ text('Kỳ: '+formatDateStr(p.period_start??r.period_start)+' – '+formatDateStr(p.period_end??r.period_end),width/2,y,24,false,'center');y+=35;
+ text('Ngày chi: '+formatDateStr(batch.paid_on),width/2,y,24,false,'center');y+=31;
+ text('Mã phiếu: '+batch.id.slice(0,12),width/2,y,21,false,'center');y+=30;line(y);y+=42;
+ text('CHI TIẾT LƯƠNG',margin,y,26,true);y+=46;
+ for(const [label,value] of rows){text(label,margin,y,24,false,'left',260);text(value,right,y,24,true,'right',298);y+=45;}
+ line(y);y+=45;
+ text('THỰC LĨNH',width/2,y,27,true,'center');y+=48;
+ text(formatVND(corr.net),width/2,y,46,true,'center');y+=35;
+ if(r.payout_rounding==='nearest1000_v1'){text('Thực tế: '+formatVND(corr.exactNet),width/2,y,23,false,'center');y+=44;}
+ line(y);y+=42;
+ text('Đã trả',margin,y,25,true,'left',230);text(formatVND(p.paid_amount),right,y,28,true,'right',330);y+=43;
+ text('Chuyển kỳ gốc',margin,y,24,false,'left',250);text(formatVND(p.carry_out),right,y,25,true,'right',310);y+=40;
+ if(p.salary_corrections?.length){text('Điều chỉnh được chuyển sang kỳ tiếp theo.',width/2,y,21,false,'center');y+=36;}
+ line(y);y+=44;
+ text('Nhân viên',174,y,24,true,'center',260);text('Chủ cơ sở',466,y,24,true,'center',260);y+=32;
+ text('(Ký, ghi rõ họ tên)',174,y,19,false,'center',260);text('(Ký, ghi rõ họ tên)',466,y,19,false,'center',260);y+=100;
+ text('........................',174,y,23,false,'center',260);text('........................',466,y,23,false,'center',260);y+=48;
+ text('Phiếu cá nhân · Lưu để đối chiếu',width/2,y,20,false,'center');
+ if(y+20>height)throw Error('Bố cục phiếu vượt khổ');
+ const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));if(!jpeg)throw Error('Không tạo được PDF');
+ const pageWidth=80*72/25.4,pageHeight=pageWidth*height/width;
+ const blob=jpegPagesToPDF([new Uint8Array(await jpeg.arrayBuffer())],width,height,{pageWidth,pageHeight});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='phieu-luong-80mm-'+String(r.employee_name).replace(/[^\p{L}\p{N}_-]+/gu,'_')+'-'+String(p.employee_id).slice(0,8)+'-'+batch.paid_on+'.pdf';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }finally{canvas.width=canvas.height=0;}
 }
