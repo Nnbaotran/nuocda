@@ -99,6 +99,7 @@
     @apply bg-gradient-to-r from-accent to-accent-2 bg-clip-text text-transparent;
   }
   .card {
+    min-width: 0;
     @apply rounded-3xl border border-white/90 bg-surface/85 p-4;
     box-shadow: inset 0 1px 0 #fff, 0 7px 24px -12px var(--c-shadow), 0 0 0 1px #bcd8ed70;
   }
@@ -201,7 +202,8 @@
   }
 
   .table-wrap {
-    @apply overflow-hidden rounded-2xl border border-fg/10 bg-surface/85;
+    @apply overflow-x-auto rounded-2xl border border-fg/10 bg-surface/85;
+    max-width: 100%;
   }
   .table {
     @apply w-full text-left text-sm;
@@ -326,12 +328,13 @@
   }
   .modal-panel {
     @apply flex w-full flex-col rounded-t-3xl border border-white/90 bg-surface shadow-2xl shadow-sky-900/15 md:max-w-lg md:rounded-3xl;
+    min-width: 0;
     max-height: calc(100dvh - var(--app-safe-top));
     padding-bottom: var(--app-safe-bottom);
     animation: rise 0.2s ease-out;
   }
 
-  .modal-panel > .overflow-y-auto { min-height: 0; overscroll-behavior-y: contain; }
+  .modal-panel > .overflow-y-auto { min-height: 0; min-width: 0; overflow-wrap: anywhere; overscroll-behavior-y: contain; }
   .modal-panel > header, .modal-panel > footer { flex-shrink: 0; }
 
   /* Glass is limited to navigation: no per-card blur or continuous animation. */
@@ -384,4 +387,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .fade-in, .modal-panel { animation: none; }
+  .card-hover, .modal-backdrop { transition: none; }
 }

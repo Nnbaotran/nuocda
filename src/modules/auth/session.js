@@ -35,7 +35,9 @@ function readCache() {
     const raw = localStorage.getItem(PROFILE_KEY);
     const p = raw ? JSON.parse(raw) : null;
     // Chỉ dùng hồ sơ nhớ khi máy vẫn còn phiên đăng nhập của supabase-js
-    return p && localStorage.getItem(sessionStorageKey()) ? p : null;
+    const rawSession=localStorage.getItem(sessionStorageKey());
+    const saved=rawSession?JSON.parse(rawSession):null;
+    return p?.id && p.role==='OWNER' && p.is_active===true && saved?.user?.id===p.id && typeof saved.access_token==='string' ? p : null;
   } catch {
     return null;
   }

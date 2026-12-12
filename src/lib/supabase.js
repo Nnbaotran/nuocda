@@ -10,7 +10,10 @@ export function db() {
     createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: true, autoRefreshToken: true },
     }),
-  );
+  ).catch(error => {
+    clientPromise = null;
+    throw error;
+  });
   return clientPromise;
 }
 

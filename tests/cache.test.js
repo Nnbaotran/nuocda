@@ -17,3 +17,9 @@ test('old rejection cannot erase newer entry after invalidation', async () => {
 test('session clear drops cached list', async () => {
   clearCache(); await cached('a',30000,()=>1); clearCache(); assert.equal(await cached('a',30000,()=>2),2);
 });
+test('settled cache bounded to 32 keys without dropping pending reads', async()=>{
+ clearCache();let release;const pending=cached('pending',30000,()=>new Promise(r=>release=r));await Promise.resolve();
+ for(let i=0;i<40;i++)await cached('key-'+i,30000,()=>i);
+ assert.equal(cached('pending',30000,()=>-1),pending);release(99);assert.equal(await pending,99);
+ assert.equal(await cached('key-39',30000,()=>-1),39);assert.equal(await cached('key-0',30000,()=>100),100);
+});

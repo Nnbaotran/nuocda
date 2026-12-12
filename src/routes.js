@@ -23,6 +23,7 @@ const recurring = lazy(() => import('./modules/v4/recurring-view.js'), 'renderRe
 const expenses = lazy(() => import('./modules/expenses/view.js'), 'renderExpenses');
 const cashbook = lazy(() => import('./modules/cashbook/view.js'), 'renderCashbook');
 const operations = lazy(() => import('./modules/operations/view.js'), 'renderOperations');
+const backup = lazy(() => import('./modules/backup/view.js'), 'renderBackup');
 const reports = lazy(() => import('./modules/reports/view.js'), 'renderReports');
 const posPick = lazy(() => import('./modules/orders/pos-view.js'), 'renderPosPickCustomer');
 const posPage = lazy(() => import('./modules/orders/pos-view.js'), 'renderPosPage');
@@ -49,6 +50,7 @@ const ROUTES = [
   { path: '/chi-phi', label: 'Chi phí', icon: 'wallet', roles: OWNER, render: expenses },
   { path: '/so-quy', label: 'Sổ quỹ', icon: 'wallet', roles: OWNER, render: cashbook },
   { path: '/san-xuat', label: 'Sản xuất & giao hàng', icon: 'box', roles: OWNER, render: operations },
+  { path: '/sao-luu', label: 'Sao lưu dữ liệu', icon: 'box', roles: OWNER, render: backup },
   { path: '/bao-cao', label: 'Báo cáo', icon: 'chart', roles: OWNER, render: reports },
 ];
 

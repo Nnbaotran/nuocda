@@ -2,12 +2,18 @@
 const store = new Map();
 export const LIST_TTL = 30_000;
 export function cached(key, ttlMs, load) {
+  const now = Date.now();
+  for (const [k, e] of store) if (!e.pending && now - e.at >= e.ttl) store.delete(k);
   const hit = store.get(key);
   if (hit && (hit.pending || Date.now() - hit.at < ttlMs)) return hit.promise;
-  const entry = { pending: true, at: 0, promise: null };
+  const entry = { pending: true, at: 0, ttl: ttlMs, promise: null };
   entry.promise = Promise.resolve().then(load).then(value => {
     entry.pending = false;
     entry.at = Date.now();
+    if (store.get(key) === entry) {
+      const settled = [...store].filter(([, e]) => !e.pending);
+      for (const [k] of settled.slice(0, Math.max(0, settled.length - 32))) store.delete(k);
+    }
     return value;
   }, err => {
     if (store.get(key) === entry) store.delete(key);
