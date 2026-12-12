@@ -19,11 +19,14 @@ export function dashboardWeek(report,today) {
   const max=Math.max(1,...rows.map(r=>r.revenue));
   return rows.map(r=>({...r,height:Math.max(0,r.revenue)/max*100}));
 }
-export function dashboardAttendance(employees,attendance,locks,today) {
+export function missingAttendanceEmployees(employees,attendance,locks,today) {
   const recorded=new Set(attendance.filter(a=>a.work_date===today).map(a=>a.employee_id));
   const locked=new Set(locks.filter(p=>p.period_end>=today).map(p=>p.employee_id));
   const active=employees.filter(e=>e.is_active);
-  return {active:active.length,missing:active.filter(e=>!recorded.has(e.id)&&!locked.has(e.id)).length};
+  return active.filter(e=>!recorded.has(e.id)&&!locked.has(e.id));
+}
+export function dashboardAttendance(employees,attendance,locks,today) {
+  return {active:employees.filter(e=>e.is_active).length,missing:missingAttendanceEmployees(employees,attendance,locks,today).length};
 }
 export function dashboardPayroll(rows) {
   // Open periods, not an assertion that salary is overdue.

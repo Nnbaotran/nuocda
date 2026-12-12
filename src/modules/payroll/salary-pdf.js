@@ -22,7 +22,7 @@ export function jpegPagesToPDF(pages,width,height){
  push('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
  return new Blob(parts,{type:'application/pdf'});
 }
-export async function downloadSalaryPDF(batch){
+export async function downloadSalaryPDF(batch,{person=false}={}){
  if(!batch?.salary_payouts?.length)throw new Error('Phiếu không có dữ liệu');
  const width=1240,height=1754,perPage=6,pages=[];
  const rows=[...batch.salary_payouts].sort((a,b)=>String(a.snapshot.employee_name).localeCompare(b.snapshot.employee_name,'vi'));
@@ -33,7 +33,7 @@ export async function downloadSalaryPDF(batch){
  for(let page=0;page<count;page++){
   c.fillStyle='white';c.fillRect(0,0,width,height);
   text('HÃNG ĐÁ LỆ XUÂN',66,76,30,true,'#20669a');
-  text('PHIẾU CHỐT LƯƠNG'+(batch.voided_at?' – ĐÃ HỦY':''),66,130,40,true);
+  text((person?'PHIẾU LƯƠNG CÁ NHÂN':'PHIẾU CHỐT LƯƠNG')+(batch.voided_at?' – ĐÃ HỦY':''),66,130,40,true);
   text('Ngày chi: '+formatDateStr(batch.paid_on)+' · Kỳ đến '+formatDateStr(batch.period_end),66,180);
   text('Mã phiếu: '+batch.id,66,219,22);
   let y=264;
@@ -55,5 +55,10 @@ export async function downloadSalaryPDF(batch){
  }
  canvas.width=canvas.height=0;
  const blob=jpegPagesToPDF(pages,width,height),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download='phieu-luong-'+batch.paid_on+'-'+batch.id.slice(0,8)+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ a.href=url;a.download='phieu-luong-'+(person?String(rows[0].snapshot.employee_name).replace(/[^\p{L}\p{N}_-]+/gu,'_')+'-'+String(rows[0].employee_id).slice(0,8)+'-':'')+batch.paid_on+'-'+batch.id.slice(0,8)+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+export async function downloadPersonSalaryPDF(batch,employeeId){
+ const p=batch?.salary_payouts?.find(r=>r.employee_id===employeeId);if(!p)throw Error('Không tìm thấy phiếu lương nhân viên');
+ return downloadSalaryPDF({...batch,salary_payouts:[p]},{person:true});
 }

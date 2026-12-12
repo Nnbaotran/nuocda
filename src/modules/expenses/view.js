@@ -19,6 +19,7 @@ export function renderExpenses(root) {
         </select>
         <button class="btn-primary" data-add>${icon('plus', 'size-4')} Thêm chi phí</button>
       </div>
+      <a class="btn-secondary w-full" href="#/chi-phi/dinh-ky">Chi phí định kỳ</a>
       <div data-range></div>
       <div data-list>${loadingState()}</div>
     </section>`,
