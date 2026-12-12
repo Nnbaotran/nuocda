@@ -1,17 +1,19 @@
 // Trang Bán hàng: (1) chọn khách bằng danh sách chữ to  ->  (2) màn hình POS của khách đó.
 import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { formatVND } from '../../lib/format.js';
-import { emptyState, errorState, icon, loadingState } from '../../lib/ui.js';
+import { confirmDialog,emptyState, errorState, icon, loadingState,toast } from '../../lib/ui.js';
 import { getCustomer, getCustomerPrices, listCustomers } from '../customers/api.js';
 import { buildPriceRows, matchCustomer } from '../customers/logic.js';
 import { listProducts } from '../products/api.js';
-import { createOrder, customerBalances } from './api.js';
+import { getOrder, customerBalances } from './api.js';
+import { getDraft,saveDraft,discardDraft,createOnce } from './draft-api.js';
+import { copyOrderItems,validateDraftItems } from './v3-logic.js';
 import { mountPos } from './pos.js';
 
 /** #/ban-hang — chọn khách */
 export async function renderPosPickCustomer(root, { signal } = {}) {
   setHtml(root, html`<section class="mx-auto max-w-2xl space-y-4">
-    <h2 class="text-2xl font-bold text-fg">Bán cho khách nào?</h2>
+    <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-2xl font-bold text-fg">Bán cho khách nào?</h2><a class="btn-secondary" href="#/don-nhap">Đơn nháp</a></div>
     <label class="relative block">
       <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-subtle">${icon('search', 'size-6')}</span>
       <input class="input min-h-14 pl-12 text-xl" type="search" data-q placeholder="Gõ tên hoặc số điện thoại…" aria-label="Tìm khách" />
@@ -74,7 +76,7 @@ export async function loadPosData(customerId) {
 }
 
 /** Vẽ POS lên đơn mới (dùng ở trang Bán hàng và thẻ Bán hàng trong hồ sơ khách). */
-export async function mountCreatePos(container, customerId, { allowChangeCustomer = true, setHeader, signal, initialData } = {}) {
+export async function mountCreatePos(container, customerId, { allowChangeCustomer = true, setHeader, signal, initialData, copyId } = {}) {
   setHtml(container, loadingState(4));
   try {
     const { customer, rows } = initialData?.customer.id === customerId
@@ -85,21 +87,52 @@ export async function mountCreatePos(container, customerId, { allowChangeCustome
       return setHtml(container, html`<div class="card py-10 text-center text-xl text-muted">Khách <strong class="text-fg">${customer.name}</strong> đang ngừng giao dịch.<br />
         <a class="mt-4 inline-block text-accent-ink underline" href="#/khach-hang/${customer.id}">Mở hồ sơ để cho giao dịch lại</a></div>`);
     }
+    let draft=await getDraft(customerId);
+    if(signal?.aborted||!container.isConnected)return;
+    if(copyId&&draft){
+      setHtml(container,html`<div class="card space-y-3"><p>Khách đang có đơn nháp. Mở hoặc bỏ nháp trước khi nhân bản để không ghi đè.</p><a class="btn-primary" href="#/ban-hang/${customerId}">Mở đơn nháp</a></div>`);return;
+    }
+    let initial={};
+    if(copyId){
+      const source=await getOrder(copyId);
+      if(source.customer_id!==customerId||source.status!=='active')throw Error('Đơn không thuộc khách này hoặc đã hủy');
+      initial={items:copyOrderItems(source.items,rows)};
+      if(!signal?.aborted&&container.isConnected)toast('Đã sao chép số lượng, dùng giá hiện tại. Chọn lại thanh toán.');
+    }else if(draft){
+      try{initial={items:validateDraftItems(draft.items,rows),note:draft.note,hasDraft:true};}
+      catch(err){
+        setHtml(container,html`<div class="card space-y-3"><p>${err.message}</p><button class="btn-secondary" data-discard-invalid>Bỏ đơn nháp</button></div>`);
+        $('[data-discard-invalid]',container).onclick=async e=>{
+          const b=e.currentTarget;if(b.disabled)return;b.disabled=true;
+          try{if(!await confirmDialog({title:'Bỏ đơn nháp?',message:'Đơn nháp sẽ bị xóa.',confirmLabel:'Bỏ nháp'}))return;await discardDraft(customerId,draft.revision);if(container.isConnected&&!signal?.aborted)await mountCreatePos(container,customerId,{allowChangeCustomer,setHeader,signal});}catch(e){toast(e.message,'error');}finally{b.disabled=false;}
+        };return;
+      }
+    }
+    if(signal?.aborted||!container.isConnected)return;
+    let pendingDraft=null;
     const pos = mountPos(container, {
       customer,
       rows,
       mode: 'create',
-      onSave: async ({ items, paid, note, orderDate }) => createOrder({ customerId: customer.id, items, paid, note, orderDate }),
+      initial,
+      onDraftSave:async(items,note)=>{
+        const fingerprint=JSON.stringify([items,note]);
+        if(pendingDraft&&pendingDraft.fingerprint!==fingerprint)throw Error('Lần lưu nháp trước chưa rõ kết quả. Tải lại trước khi sửa.');
+        pendingDraft??={fingerprint,revision:crypto.randomUUID()};
+        draft=await saveDraft(customerId,draft?.revision??null,pendingDraft.revision,items,note);pendingDraft=null;
+      },
+      onDraftDiscard:async()=>{if(pendingDraft)throw Error('Tải lại để kiểm tra lần lưu nháp trước');if(draft)await discardDraft(customerId,draft.revision);draft=null;},
+      onSave: async (payload) => {if(pendingDraft)throw Error('Lưu lại nháp hoặc tải lại trước khi ghi đơn');const result=await createOnce(customerId,draft?.revision??null,payload.request,payload);draft=null;return result;},
       onViewOrder: (id) => (location.hash = `#/don-hang/${id}`),
       onChangeCustomer: allowChangeCustomer ? () => (location.hash = '#/ban-hang') : null,
     });
     setHeader?.(`Lên đơn cho ${customer.name}`, allowChangeCustomer ? pos.changeCustomer : null);
   } catch (err) {
-    if (!signal?.aborted && container.isConnected) setHtml(container, errorState(err.message, () => mountCreatePos(container, customerId, { allowChangeCustomer, setHeader, signal })));
+    if (!signal?.aborted && container.isConnected) setHtml(container, errorState(err.message, () => mountCreatePos(container, customerId, { allowChangeCustomer, setHeader, signal, copyId })));
   }
 }
 
 /** #/ban-hang/:id */
 export function renderPosPage(root, { params, setHeader, signal }) {
-  return mountCreatePos(root, params.id, { setHeader, signal });
+  return mountCreatePos(root, params.id, { setHeader, signal,copyId:params.copyId });
 }

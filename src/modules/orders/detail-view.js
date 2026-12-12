@@ -70,6 +70,7 @@ export function renderOrderDetail(root, { params, signal }) {
           </div>
           ${!active ? html`<p class="mt-3 rounded-xl bg-fg/5 px-3 py-2 text-sm text-fg-2">Đã huỷ lúc ${formatDateTime(o.cancelled_at)}${o.cancel_reason ? ` – ${o.cancel_reason}` : ''}. Đơn không còn tính vào doanh thu và công nợ.</p>` : ''}
           ${o.note ? html`<p class="mt-3 text-sm text-muted italic">${o.note}</p>` : ''}
+          ${active?html`<a class="btn-secondary w-full mt-3" href="#/ban-hang/${o.customer_id}/sao-chep/${o.id}">Nhân bản đơn</a>`:''}
           ${active
             ? html`<div class="mt-4 flex gap-2">
                 <button class="btn-secondary flex-1" data-edit>${icon('edit', 'size-4')} Sửa đơn</button>

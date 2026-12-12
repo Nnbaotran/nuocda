@@ -6,6 +6,7 @@ import { formatSignedVND, formatVND, groupThousands } from '../../lib/format.js'
 import { mountRangeFilter } from '../../lib/range-filter.js';
 import { bindMoneyInputs, emptyState, statCard, errorState, icon, loadingState, moneyValue, openModal, promptReason, showFieldErrors, toast } from '../../lib/ui.js';
 import { cancelPayment, customerBalances, customerLedger, recordPayment } from '../orders/api.js';
+import { ageDebt } from '../orders/v3-logic.js';
 import { balanceLabel, buildLedger } from '../orders/logic.js';
 import { setOpeningDebt } from './api.js';
 import { openingDebtFields, readOpeningDebt } from './forms.js';
@@ -15,6 +16,7 @@ const TONE = { debt: 'text-warn', credit: 'text-good', clear: 'text-good' };
 export function renderDebtTab(panel, { customer }) {
   let range = null;
   let balance = 0;
+  let snapshot=null;
 
   setHtml(
     panel,
@@ -31,6 +33,7 @@ export function renderDebtTab(panel, { customer }) {
         </div>
       </div>
       <div data-range></div>
+      <div data-age></div>
       <div data-ledger>${loadingState(3)}</div>
     </div>`,
   );
@@ -59,13 +62,17 @@ export function renderDebtTab(panel, { customer }) {
   let requestId = 0;
   async function loadLedger() {
     const id = ++requestId;
+    snapshot=null;setHtml($('[data-age]',panel),loadingState(1));
     setHtml(ledgerEl, loadingState(3));
     try {
       const data = await customerLedger(customer.id, range.from, range.to);
       if (id !== requestId || !ledgerEl.isConnected) return;
-      drawLedger(buildLedger(data.opening, data.entries));
+      const l=buildLedger(data.opening,data.entries);snapshot={ledger:l,range:{...range}};drawLedger(l);
+      const asOf=range.to??todayVN();
+      try{const full=await customerLedger(customer.id,null,asOf);if(id!==requestId||!ledgerEl.isConnected)return;const a=ageDebt(full.entries,asOf);if(a.total!==Math.max(l.closing,0)||a.credit!==Math.max(-l.closing,0))throw Error('Số liệu đã thay đổi, tải lại để đối chiếu');
+      setHtml($('[data-age]',panel),html`<div class="card space-y-2"><h3 class="font-semibold">Tuổi nợ đến ${formatDateStr(asOf)}</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${['0–7 ngày','8–15 ngày','16–30 ngày','31–60 ngày','Trên 60 ngày'].map((label,i)=>statCard(label,formatVND(a.buckets[i])))}</div><p class="text-xs text-muted">Ước tính theo quy ước trả nợ cũ trước (FIFO), không phải hạn thanh toán.</p></div>`);}catch(e){if(id===requestId&&ledgerEl.isConnected)setHtml($('[data-age]',panel),errorState(e.message,loadLedger));}
     } catch (err) {
-      if (id === requestId && ledgerEl.isConnected) setHtml(ledgerEl, errorState(err.message, loadLedger));
+      if (id === requestId && ledgerEl.isConnected) {setHtml(ledgerEl, errorState(err.message, loadLedger));setHtml($('[data-age]',panel),'');}
     }
   }
 
@@ -73,6 +80,7 @@ export function renderDebtTab(panel, { customer }) {
     setHtml(
       ledgerEl,
       html`<div class="space-y-4">
+        <button class="btn-secondary w-full" data-debt-pdf>Tải PDF đối chiếu công nợ</button>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
           ${statCard('Nợ đầu kỳ', formatSignedVND(l.opening))}
           ${statCard('Phát sinh tăng', `+${formatVND(l.increase)}`, { cls: 'text-warn' })}
@@ -197,7 +205,8 @@ export function renderDebtTab(panel, { customer }) {
     loadLedger();
   }
 
-  panel.addEventListener('click', (e) => {
+  panel.addEventListener('click', async (e) => {
+    const pdf=e.target.closest('[data-debt-pdf]');if(pdf){if(!snapshot||pdf.disabled)return;const s=snapshot;pdf.disabled=true;try{const {downloadDebtPDF}=await import('./debt-pdf.js');await downloadDebtPDF(customer,s.range,s.ledger);}catch(err){toast(err.message,'error');}finally{pdf.disabled=false;}return;}
     if (e.target.closest('[data-pay]')) openPayment();
     if (e.target.closest('[data-edit-opening]')) openEditOpening();
     const c = e.target.closest('[data-cancel-pay]');
