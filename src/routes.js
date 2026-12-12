@@ -19,6 +19,7 @@ const attendance = lazy(() => import('./modules/payroll/attendance-view.js'), 'r
 const payroll = lazy(() => import('./modules/payroll/payroll-view.js'), 'renderPayroll');
 const employees = lazy(() => import('./modules/payroll/employees-view.js'), 'renderEmployees');
 const expenses = lazy(() => import('./modules/expenses/view.js'), 'renderExpenses');
+const cashbook = lazy(() => import('./modules/cashbook/view.js'), 'renderCashbook');
 const reports = lazy(() => import('./modules/reports/view.js'), 'renderReports');
 const posPick = lazy(() => import('./modules/orders/pos-view.js'), 'renderPosPickCustomer');
 const posPage = lazy(() => import('./modules/orders/pos-view.js'), 'renderPosPage');
@@ -40,6 +41,7 @@ const ROUTES = [
   { path: '/luong', label: 'Bảng lương', icon: 'cash', roles: OWNER, render: payroll },
   { path: '/nhan-vien', label: 'Nhân viên', icon: 'id', roles: OWNER, render: employees },
   { path: '/chi-phi', label: 'Chi phí', icon: 'wallet', roles: OWNER, render: expenses },
+  { path: '/so-quy', label: 'Sổ quỹ', icon: 'wallet', roles: OWNER, render: cashbook },
   { path: '/bao-cao', label: 'Báo cáo', icon: 'chart', roles: OWNER, render: reports },
 ];
 
