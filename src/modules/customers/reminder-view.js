@@ -17,7 +17,7 @@ function compactSummary(rows, failed = false) {
 }
 
 const versions = new WeakMap();
-async function mount(root, summary, force = !summary) {
+async function mount(root, summary, force = false) {
   const version = (versions.get(root) ?? 0) + 1;
   versions.set(root, version);
   if (summary && !root.firstElementChild) setHtml(root, compactSummary(null));
@@ -35,7 +35,7 @@ async function mount(root, summary, force = !summary) {
       </div>
       ${rows.length ? html`<ul class="divide-y divide-fg/10">${visible.map(row => html`<li><a class="flex min-h-14 items-center gap-3 py-3" href="#/khach-hang/${row.customer_id}/cong-no"><span class="min-w-0 flex-1"><strong class="block text-fg">${row.name}</strong><span class="text-xs text-muted">Đến lịch nhắc · Xem công nợ</span></span><strong class="shrink-0 text-warn tabular-nums">${formatVND(row.balance)}</strong></a></li>`)}</ul>` : html`<p class="rounded-2xl bg-good/5 p-3 text-sm text-good">Không có khách còn nợ đến lịch nhắc hôm nay.</p>`}
     </section>`);
-    root.querySelector('[data-refresh]')?.addEventListener('click', () => mount(root, summary));
+    root.querySelector('[data-refresh]')?.addEventListener('click', () => mount(root, summary, true));
   } catch (err) {
     if (root.isConnected && versions.get(root) === version) {
       if (summary) setHtml(root, compactSummary(null, true));
@@ -46,6 +46,7 @@ async function mount(root, summary, force = !summary) {
 function bind(root, summary) {
   root.dataset.reminderRefresh = '';
   root.addEventListener('reminder-refresh', () => mount(root, summary, true));
+  root.addEventListener('reminder-check', () => mount(root, summary));
   return mount(root, summary);
 }
 export function mountReminderSummary(root) { return bind(root, true); }

@@ -1,6 +1,7 @@
 import { cached, invalidate, LIST_TTL } from '../../lib/cache.js';
 import { db, throwFriendly } from '../../lib/supabase.js';
 import { roundedPayrollNet } from './logic.js';
+import {invalidateHomeTasks} from '../../lib/home-task-cache.js';
 
 
 // ---- Nhân viên ----
@@ -17,7 +18,7 @@ export async function createEmployee(v) {
   const sb = await db();
   const { error } = await sb.from('employees').insert(v);
   if (error) throwFriendly(error, 'Không thêm được nhân viên');
-  invalidate('employees');
+  invalidate('employees');invalidateHomeTasks('attendance','payroll');
 }
 export async function updateEmployee(id, v) {
   invalidate('employees');
@@ -25,7 +26,7 @@ export async function updateEmployee(id, v) {
   const { data, error } = await sb.from('employees').update(v).eq('id', id).select('id').maybeSingle();
   if (error) throwFriendly(error, 'Không lưu được nhân viên');
   if (!data) throw new Error('Bạn không có quyền sửa nhân viên này');
-  invalidate('employees');
+  invalidate('employees');invalidateHomeTasks('attendance','payroll');
 }
 export async function deleteEmployee(id) {
   invalidate('employees');
@@ -36,7 +37,7 @@ export async function deleteEmployee(id) {
     throwFriendly(error, 'Không xoá được nhân viên');
   }
   if (count === 0) throw new Error('Bạn không có quyền xoá nhân viên này');
-  invalidate('employees');
+  invalidate('employees');invalidateHomeTasks('attendance','payroll');
 }
 
 // ---- Chấm công ----
@@ -51,11 +52,13 @@ export async function saveAttendance(rows) {
   const sb = await db();
   const { error } = await sb.from('attendance').upsert(rows, { onConflict: 'employee_id,work_date' });
   if (error) throwFriendly(error, 'Không lưu được chấm công');
+  invalidateHomeTasks('attendance');
 }
 export async function clearAttendance(employeeId, workDate) {
   const sb = await db();
   const { error } = await sb.from('attendance').delete().eq('employee_id', employeeId).eq('work_date', workDate);
   if (error) throwFriendly(error, 'Không xoá được ô chấm công');
+  invalidateHomeTasks('attendance');
 }
 
 // ---- Thưởng / phạt ----
@@ -92,6 +95,7 @@ export async function settlePayroll(closeDate,rows,requestId) {
   const sb=await db();
   const {data,error}=await sb.rpc('settle_salary_period_on',{p_cutoff:closeDate,p_rows:rows.map(r=>({...r,payable_net:roundedPayrollNet(r.net_pay)})),p_request_id:requestId});
   if(error) throwFriendly(error,'Không chốt được lương');
+  invalidateHomeTasks('attendance','payroll','schedule');
   return data;
 }
 export async function recordAdvance(employeeId,amount,requestId) {
@@ -122,11 +126,13 @@ export async function correctSalaryDays(batchId,changes,requestId) {
   const sb=await db();
   const {error}=await sb.rpc('correct_salary_days',{p_batch_id:batchId,p_changes:changes,p_request_id:requestId});
   if(error) throwFriendly(error,'Không sửa được ngày công');
+  invalidateHomeTasks('attendance','payroll');
 }
 export async function voidSalaryBatch(id,reason) {
   const sb=await db();
   const {error}=await sb.rpc('void_salary_batch',{p_batch_id:id,p_reason:reason});
   if(error) throwFriendly(error,'Không hủy được phiếu chốt');
+  invalidateHomeTasks('attendance','payroll','schedule');
 }
 export async function deleteVoidedSalaryBatch(id) {
   const sb=await db();

@@ -170,7 +170,7 @@ export function renderShell(root, routes) {
     setActive(route) {
       activePath = route.navPath;
       closeMenu();
-      void refreshReminders({ force: route.path === '/thong-bao' });
+      void refreshReminders();
       setHeader(route.label, null);
       markActive(root);
     },

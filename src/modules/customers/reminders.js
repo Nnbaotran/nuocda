@@ -3,7 +3,8 @@ import { currentProfile, verifiedOwnerId } from '../auth/session.js';
 import { invalidatePrefix } from '../../lib/cache.js';
 import {todayVN} from '../../lib/dates.js';
 import {createReminderRead} from '../../lib/reminder-read.js';
-const reader=createReminderRead();
+// Refresh on business events, date/session change, or manual refresh.
+const reader=createReminderRead({ttl:Infinity});
 export function invalidateDebtReminders(){reader.invalidate();invalidatePrefix('balance:');}
 export function notifyDebtChanged(){invalidateDebtReminders();window.dispatchEvent(new Event('debt-reminders-change'));}
 export function listDueReminders({force=false}={}){

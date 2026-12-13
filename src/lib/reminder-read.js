@@ -15,5 +15,6 @@ export function createReminderRead({ttl=15000,now=()=>Date.now()}={}){
   }).finally(()=>{if(pending===request)pending=null;});
   pending=request;return request.promise;
  }
- return {read,invalidate};
+ function remaining(key){const time=now();return settled?.key===key&&time>=settled.at?Math.max(0,ttl-(time-settled.at)):0;}
+ return {read,invalidate,remaining};
 }

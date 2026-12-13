@@ -2,6 +2,7 @@
 import { clearCache } from './lib/cache.js';
 import {routeTiming} from './lib/route-timing.js';
 import {clearDelta} from './lib/delta-list.js';
+import {homeTaskCache} from './lib/home-task-cache.js';
 import { clearCatalogPreview } from './lib/catalog-preview.js';
 import { setupDevice } from './lib/device.js';
 import { setHtml } from './lib/dom.js';
@@ -77,16 +78,16 @@ async function start() {
   };
   app.addEventListener('pointerdown',warm,{passive:true});
   app.addEventListener('focusin',warm);
-  const refresh = () => {
+  const refresh = (force=false) => {
     if (!shell || !currentProfile()) return;
-    void shell.refreshReminders({ force: true });
+    void shell.refreshReminders({ force });
     // Refresh only reminder panels; never replace an active POS/customer form.
-    shell.page.querySelector('[data-reminder-refresh]')?.dispatchEvent(new Event('reminder-refresh'));
+    shell.page.querySelector('[data-reminder-refresh]')?.dispatchEvent(new Event(force?'reminder-refresh':'reminder-check'));
   };
-  window.addEventListener('debt-reminders-change', refresh);
+  window.addEventListener('debt-reminders-change', () => refresh(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   onSessionChange(() => {
-    clearCache();clearDelta();
+    clearCache();clearDelta();homeTaskCache.clear();
     void clearCatalogPreview();
     invalidateDebtReminders();
     shell = null;
