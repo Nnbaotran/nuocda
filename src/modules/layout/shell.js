@@ -155,7 +155,7 @@ export function renderShell(root, routes) {
     const badge = $('[data-reminder-count]', root);
     if (!badge) return;
     try {
-      const rows = await listDueReminders();
+      const rows = await listDueReminders({force});
       if (id !== refreshId || !badge.isConnected) return;
       lastCheck = Date.now();
       lastDay = day;
@@ -170,7 +170,7 @@ export function renderShell(root, routes) {
     setActive(route) {
       activePath = route.navPath;
       closeMenu();
-      void refreshReminders({ force: route.path === '/' || route.path === '/thong-bao' });
+      void refreshReminders({ force: route.path === '/thong-bao' });
       setHeader(route.label, null);
       markActive(root);
     },

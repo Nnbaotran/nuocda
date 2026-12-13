@@ -10,6 +10,7 @@ export function cached(key, ttlMs, load) {
   entry.promise = Promise.resolve().then(load).then(value => {
     entry.pending = false;
     entry.at = Date.now();
+    if (store.get(key) === entry && ttlMs<=0) store.delete(key);
     if (store.get(key) === entry) {
       const settled = [...store].filter(([, e]) => !e.pending);
       for (const [k] of settled.slice(0, Math.max(0, settled.length - 32))) store.delete(k);

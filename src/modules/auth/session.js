@@ -8,6 +8,8 @@ import { db, friendlyError, preloadDb, sessionStorageKey } from '../../lib/supab
 const PROFILE_KEY = 'lexuan-profile';
 const state = { user: null, profile: null, notice: null };
 const listeners = new Set();
+let epoch=0,signingOut=null,watched=null;
+function assertEpoch(value){if(value!==epoch)throw Error('Phiên đăng nhập đã thay đổi');}
 
 export const ROLE_LABELS = { OWNER: 'Chủ' };
 
@@ -60,6 +62,7 @@ async function loadProfile(sb, user) {
 }
 
 async function clearSession(sb) {
+  epoch++;
   state.user = null;
   state.profile = null;
   writeCache(null);
@@ -71,27 +74,33 @@ async function clearSession(sb) {
 }
 
 function watch(sb) {
-  sb.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT' && state.profile) {
+  if(watched===sb)return;
+  watched=sb;
+  sb.auth.onAuthStateChange((event,session) => {
+    const other=event==='SIGNED_IN'&&state.profile&&session?.user?.id!==state.profile.id;
+    if (event === 'SIGNED_OUT' || other) {
+      const hadProfile=Boolean(state.profile);
+      epoch++;
       state.user = null;
       state.profile = null;
       writeCache(null);
-      emit();
+      if(hadProfile)emit();
     }
   });
 }
 
 /** Kiểm tra lại với máy chủ (chạy ở nền khi đã vẽ màn hình từ hồ sơ nhớ). */
-async function verify() {
-  const sb = await db();
+async function verify(expected) {
+  const sb = await db();assertEpoch(expected);watch(sb);
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
   if (!user) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
   const profile = await loadProfile(sb, user);
+  assertEpoch(expected);
+  if(state.profile?.id!==user.id)throw Error('Phiên đăng nhập đã thay đổi');
   state.user = user;
   state.profile = profile;
   writeCache(profile);
-  watch(sb);
 }
 
 /**
@@ -102,12 +111,13 @@ export async function initSession() {
   const cached = readCache();
   if (cached) {
     state.profile = cached;
-    verify().catch(async (err) => {
+    const expected=epoch;
+    verify(expected).catch(async (err) => {
+      if(expected!==epoch)return;
       // Mất mạng: vẫn cho xem tiếp (mọi lần đọc/ghi sẽ tự báo lỗi mạng). Lỗi khác: đăng xuất.
       if (/kết nối mạng/i.test(friendlyError(err, ''))) return;
-      await clearSession();
       state.notice = err.message;
-      emit();
+      await signOut();
     });
     return {};
   }
@@ -119,20 +129,20 @@ export async function initSession() {
   } catch {
     /* không đọc được localStorage: kiểm tra bằng thư viện như bình thường */
   }
+  const expected=epoch;
   try {
-    const sb = await db();
-    const { data } = await sb.auth.getSession();
+    const sb = await db();assertEpoch(expected);watch(sb);
+    const { data } = await sb.auth.getSession();assertEpoch(expected);
     if (data.session?.user) {
       try {
-        state.user = data.session.user;
-        state.profile = await loadProfile(sb, data.session.user);
-        writeCache(state.profile);
+        const profile=await loadProfile(sb,data.session.user);assertEpoch(expected);
+        state.user=data.session.user;state.profile=profile;
+        writeCache(profile);
       } catch (err) {
-        await clearSession(sb);
+        if(expected===epoch)await clearSession(sb);
         return { error: err.message };
       }
     }
-    watch(sb);
   } catch (err) {
     return { error: friendlyError(err, 'Không kết nối được máy chủ') };
   }
@@ -147,21 +157,27 @@ export function takeNotice() {
 }
 
 export async function signIn(email, password) {
-  const sb = await db();
+  if(signingOut)await signingOut;
+  const expected=++epoch;
+  const sb = await db();assertEpoch(expected);watch(sb);
   const { data, error } = await sb.auth.signInWithPassword({ email: String(email).trim().toLowerCase(), password });
   if (error) throw new Error(friendlyError(error, 'Đăng nhập không thành công'));
   try {
-    state.user = data.user;
-    state.profile = await loadProfile(sb, data.user);
+    assertEpoch(expected);
+    const profile=await loadProfile(sb,data.user);
+    assertEpoch(expected);
+    state.user=data.user;state.profile=profile;
     writeCache(state.profile);
   } catch (err) {
-    await clearSession(sb);
+    if(expected===epoch)await clearSession(sb);
     throw err;
   }
   emit();
 }
 
 export async function signOut() {
-  await clearSession();
-  emit();
+  if(signingOut)return signingOut;
+  const pending=clearSession();signingOut=pending;
+  emit(); // Hide data and clear route/cache immediately, even when network is slow.
+  try{await pending;}finally{if(signingOut===pending)signingOut=null;}
 }

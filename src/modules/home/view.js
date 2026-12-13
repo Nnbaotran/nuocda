@@ -1,10 +1,10 @@
 import { $, html, setHtml } from '../../lib/dom.js';
-import { todayVN, addDays, formatDateStr } from '../../lib/dates.js';
+import { todayVN, formatDateStr } from '../../lib/dates.js';
 import { formatVND } from '../../lib/format.js';
 import { mountReminderSummary } from '../customers/reminder-view.js';
 import { icon } from '../../lib/ui.js';
 import {reportOverview} from '../reports/api.js';
-import {homeTasks,homeSchedule} from './api.js';
+import {homeTasks,homeSchedule,homeWeek} from './api.js';
 import { dashboardStats, dashboardWeek, dashboardAttendance, missingAttendanceEmployees } from './logic.js';
 
 export function renderHome(root, { signal }={}) {
@@ -34,7 +34,7 @@ export function renderHome(root, { signal }={}) {
       const jobs=[
         homeSchedule(today).then(({pay,due})=>{if(!current())return;setHtml(v4,html`${task('Lịch chốt lương',!pay.day?'Chưa bật lịch nhắc':pay.count?pay.count+' người chưa chốt đến '+formatDateStr(pay.due):'Không có kỳ đến hạn chưa chốt',!pay.count?'text-muted':'text-warn','#/luong','calendar')}${task('Chi phí định kỳ',due?due+' lịch đến hạn':'Không có lịch đến hạn',due?'text-warn':'text-muted','#/chi-phi/dinh-ky','wallet')}`);}).catch(()=>{if(current())setHtml(v4,failed());}),
         Promise.resolve().then(()=>reportOverview({from:today,to:today,includePayroll:true})).then(dashboardStats).then(s=>{if(current())setHtml(stats,html`<div class="grid grid-cols-2 gap-2 lg:grid-cols-4">${card('Doanh thu',formatVND(s.revenue),s.orderCount+' đơn','text-good','#/bao-cao')}${card('Tiền đã thu',formatVND(s.collected),'Bán hàng + thu nợ','text-accent-ink','#/bao-cao')}${card('Chi phí',formatVND(s.expenses),'Gồm lương đã chi','text-warn','#/bao-cao')}${card('Công nợ phải thu',formatVND(s.receivable),'Tổng số dư nợ dương','text-bad','#/khach-hang')}</div>`);}).catch(()=>{if(current())setHtml(stats,failed());}),
-        Promise.resolve().then(()=>reportOverview({from:addDays(today,-6),to:today,includePayroll:false})).then(r=>dashboardWeek(r,today)).then(rows=>{if(current())setHtml(week,html`<div class="space-y-2" aria-label="Doanh thu 7 ngày">${rows.map(r=>html`<div class="flex items-center gap-2 text-xs"><span class="w-10 shrink-0 text-muted">${r.label}</span><span class="h-3 min-w-0 flex-1 rounded-full bg-fg/5"><span class="block h-full rounded-full bg-accent" style="width:${r.height}%"></span></span><span class="w-28 shrink-0 text-right tabular-nums">${formatVND(r.revenue)}</span></div>`)}</div>`);}).catch(()=>{if(current())setHtml(week,failed());}),
+        homeWeek(today).then(r=>dashboardWeek(r,today)).then(rows=>{if(current())setHtml(week,html`<div class="space-y-2" aria-label="Doanh thu 7 ngày">${rows.map(r=>html`<div class="flex items-center gap-2 text-xs"><span class="w-10 shrink-0 text-muted">${r.label}</span><span class="h-3 min-w-0 flex-1 rounded-full bg-fg/5"><span class="block h-full rounded-full bg-accent" style="width:${r.height}%"></span></span><span class="w-28 shrink-0 text-right tabular-nums">${formatVND(r.revenue)}</span></div>`)}</div>`);}).catch(()=>{if(current())setHtml(week,failed());}),
         homeTasks(today).then(({employees,attendance,locks,payrollCount})=>{if(!current())return;const a=dashboardAttendance(employees,attendance,locks,today),names=missingAttendanceEmployees(employees,attendance,locks,today).map(e=>e.name);setHtml(tasks,html`${task('Chấm công hôm nay',a.missing?a.missing+' / '+a.active+' nhân viên chưa chấm'+(names.length?' · '+names.slice(0,3).join(', ')+(names.length>3?'…':''):''):'Không còn ô cần chấm',a.missing?'text-warn':'text-good','#/cham-cong','calendar')}${task('Bảng lương',payrollCount?payrollCount+' người có kỳ chưa chốt':'Không có kỳ chưa chốt',payrollCount?'text-warn':'text-good','#/luong','cash')}`);}).catch(()=>{if(current())setHtml(tasks,failed());})
       ];
       await Promise.allSettled(jobs);

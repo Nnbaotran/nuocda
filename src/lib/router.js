@@ -7,7 +7,7 @@ export function matchPath(pattern, path) {
   if (a.length !== b.length) return null;
   const params = {};
   for (let i = 0; i < a.length; i += 1) {
-    if (a[i].startsWith(':')) params[a[i].slice(1)] = decodeURIComponent(b[i]);
+    if (a[i].startsWith(':')) {try{params[a[i].slice(1)]=decodeURIComponent(b[i]);}catch{return null;}}
     else if (a[i] !== b[i]) return null;
   }
   return params;

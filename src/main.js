@@ -1,5 +1,6 @@
 // Điểm khởi động app: khôi phục đăng nhập -> vẽ khung -> điều hướng theo địa chỉ (#/...).
 import { clearCache } from './lib/cache.js';
+import {routeTiming} from './lib/route-timing.js';
 import {clearDelta} from './lib/delta-list.js';
 import { clearCatalogPreview } from './lib/catalog-preview.js';
 import { setupDevice } from './lib/device.js';
@@ -41,14 +42,16 @@ async function navigate() {
     route = findRoute('/', profile.role);
     history.replaceState(null, '', '#/');
   }
+  const timing=routeTiming(route.path);
   shell.setActive(route);
   window.scrollTo({ top: 0 });
   // Trang con: chỉ vẽ vào một khung riêng; nếu người dùng đã chuyển trang khác thì bỏ qua
   const page = document.createElement('div');
   setHtml(page, loadingState(3));
-  shell.page.replaceChildren(page);
+  shell.page.replaceChildren(page);timing('shell');
   try {
     await route.render(page, { routes, params: route.params, signal, setHeader: (title, action, meta) => { if (!signal.aborted && id === navId) shell.setHeader(title, action, meta); } });
+    if(id===navId&&!signal.aborted)timing('render');
   } catch (err) {
     if (id === navId) setHtml(page, errorState('Không tải được trang (mất mạng?). Bấm để thử lại.', () => navigate()));
     console.error(err);

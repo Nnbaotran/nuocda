@@ -17,13 +17,13 @@ function compactSummary(rows, failed = false) {
 }
 
 const versions = new WeakMap();
-async function mount(root, summary) {
+async function mount(root, summary, force = !summary) {
   const version = (versions.get(root) ?? 0) + 1;
   versions.set(root, version);
   if (summary && !root.firstElementChild) setHtml(root, compactSummary(null));
   else if (!summary) setHtml(root, loadingState(1));
   try {
-    const rows = await listDueReminders();
+    const rows = await listDueReminders({force});
     if (!root.isConnected || versions.get(root) !== version) return;
     if (summary) return setHtml(root, compactSummary(rows));
     const visible = rows;
@@ -45,7 +45,7 @@ async function mount(root, summary) {
 }
 function bind(root, summary) {
   root.dataset.reminderRefresh = '';
-  root.addEventListener('reminder-refresh', () => mount(root, summary));
+  root.addEventListener('reminder-refresh', () => mount(root, summary, true));
   return mount(root, summary);
 }
 export function mountReminderSummary(root) { return bind(root, true); }
