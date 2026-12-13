@@ -6,7 +6,7 @@ import { addDays, formatDateStr, todayVN } from '../../lib/dates.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { errorState, emptyState, loadingState, openModal, showFieldErrors, toast } from '../../lib/ui.js';
 import { parseQuantity } from '../orders/logic.js';
-import { clearAttendance, salaryLocks, listAttendance, listEmployees, saveAttendance } from './api.js';
+import { clearAttendance, attendanceWorkspace, saveAttendance } from './api.js';
 import { ATT_ORDER, ATT_STATUS, daysInMonth, monthLabel, monthRange, sumUnits } from './logic.js';
 import { currentMonth, mountMonthPicker } from './month-picker.js';
 
@@ -130,7 +130,7 @@ export function renderAttendance(root) {
       }),
     );
     try {
-      const [emps, recs, locks] = await Promise.all([listEmployees(), listAttendance(date, date), salaryLocks(date,date)]);
+      const {emps,recs,locks}=await attendanceWorkspace(date,date);
       const lockedIds = new Set(locks.map(r=>r.employee_id));
       if (id !== dayRequest || state.mode !== 'day' || !body.isConnected) return;
       const active = emps.filter((e) => e.is_active);
@@ -210,7 +210,7 @@ export function renderAttendance(root) {
     const ym = state.ym;
     const { from, to } = monthRange(ym);
     try {
-      const [emps, recs, locks] = await Promise.all([listEmployees(), listAttendance(from, to), salaryLocks(from,to)]);
+      const {emps,recs,locks}=await attendanceWorkspace(from,to);
       const isLocked=(id,date)=>locks.some(r=>r.employee_id===id&&date<=r.period_end);
       if (id !== monthRequest || state.mode !== 'month' || !body.isConnected) return;
       const hasRec = new Set(recs.map((r) => r.employee_id));

@@ -1,5 +1,6 @@
 // Điểm khởi động app: khôi phục đăng nhập -> vẽ khung -> điều hướng theo địa chỉ (#/...).
 import { clearCache } from './lib/cache.js';
+import {clearDelta} from './lib/delta-list.js';
 import { clearCatalogPreview } from './lib/catalog-preview.js';
 import { setupDevice } from './lib/device.js';
 import { setHtml } from './lib/dom.js';
@@ -82,7 +83,7 @@ async function start() {
   window.addEventListener('debt-reminders-change', refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   onSessionChange(() => {
-    clearCache();
+    clearCache();clearDelta();
     void clearCatalogPreview();
     invalidateDebtReminders();
     shell = null;

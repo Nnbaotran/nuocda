@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mergeDelta,syncDelta,deltaPreview,clearDelta,invalidateDelta} from '../src/lib/delta-list.js';
+const version='a'.repeat(64),v2='b'.repeat(64);
+const row=(id,name,v=version)=>({row:{id,name,price:100,note:'private'},version:v});
+test('V8 delta preserves server ordering, updates and deletions',()=>{const a=mergeDelta([],{ids:['1','2'],changed:[row('1','A'),row('2','B')]});const b=mergeDelta(a,{ids:['3','1'],changed:[row('3','C'),row('1','A2',v2)]});assert.deepEqual(b.map(x=>x.name),['C','A2']);});
+test('V8 rejects missing or duplicate rows',()=>{assert.throws(()=>mergeDelta([],{ids:['1'],changed:[]}));assert.throws(()=>mergeDelta([],{ids:['1','1'],changed:[row('1','A')]}));});
+test('V8 revalidates every read and previews labels only',async()=>{clearDelta();const owner=()=> 'o';await syncDelta('products','o',owner,async known=>{assert.deepEqual(known,{});return{ids:['1'],changed:[row('1','A')]};});assert.deepEqual(deltaPreview('products','o'),[{name:'A',unit:undefined}]);const result=await syncDelta('products','o',owner,async known=>{assert.equal(known['1'],version);return{ids:['1'],changed:[]};});assert.equal(result[0].price,100);assert.equal(result[0]._v8,undefined);assert.equal(deltaPreview('products','different'),null);});
+test('V8 late responses cannot repopulate cache after logout or mutation',async()=>{clearDelta();let release;const p=syncDelta('products','o',()=> 'o',()=>new Promise(r=>release=r));clearDelta();release({ids:['1'],changed:[row('1','A')]});await assert.rejects(p);assert.equal(deltaPreview('products','o'),null);let resolve;const q=syncDelta('products','o',()=> 'o',()=>new Promise(r=>resolve=r));invalidateDelta('products');resolve({ids:['1'],changed:[row('1','A')]});await assert.rejects(q);});
+test('V8 limits retained snapshot size',async()=>{clearDelta();const list=Array.from({length:1001},(_,i)=>row(String(i),'A'));const r=await syncDelta('customers','o',()=> 'o',async()=>({ids:list.map(x=>x.row.id),changed:list}));assert.equal(r.length,1001);assert.equal(deltaPreview('customers','o'),null);});

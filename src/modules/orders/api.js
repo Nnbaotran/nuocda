@@ -51,15 +51,9 @@ export async function deleteCancelledOrder(orderId) {
 }
 
 export async function getOrder(id) {
-  const sb = await db();
-  const [o, items, logs] = await Promise.all([
-    sb.from('orders').select(`${ORDER_COLS}, created_at, cancelled_at`).eq('id', id).maybeSingle(),
-    sb.from('order_items').select('product_id, product_name, unit, quantity, unit_price, line_total, position').eq('order_id', id).order('position'),
-    sb.from('audit_logs').select('action, changes, created_at').eq('entity', 'order').eq('entity_id', id).order('created_at', { ascending: false }),
-  ]);
-  for (const r of [o, items, logs]) if (r.error) throwFriendly(r.error, 'Không tải được đơn hàng');
-  if (!o.data) throw new Error('Không tìm thấy đơn hàng');
-  return { ...o.data, items: items.data, logs: logs.data };
+ const sb=await db();const {data,error}=await sb.rpc('v8_order_detail',{p_id:id});
+ if(error)throwFriendly(error,'Không tải được đơn hàng');
+ if(!data)throw Error('Không tìm thấy đơn hàng');return data;
 }
 
 /** Sổ công nợ: { opening, entries } */

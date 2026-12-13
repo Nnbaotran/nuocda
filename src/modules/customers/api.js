@@ -1,14 +1,18 @@
 import { notifyDebtChanged } from './reminders.js';
-import { cached, invalidate, LIST_TTL } from '../../lib/cache.js';
+import { cached, invalidate } from '../../lib/cache.js';
+import {syncDelta,invalidateDelta} from '../../lib/delta-list.js';
+import {verifiedOwnerId} from '../auth/session.js';
 import { db, throwFriendly } from '../../lib/supabase.js';
 
 const COLUMNS = 'id, name, phone, address, note, is_active, created_at, opening_debt, opening_debt_date, reminder_days';
 
 async function fetchListCustomersFresh() {
-  const sb = await db();
-  const { data, error } = await sb.from('customers').select(COLUMNS).order('is_active', { ascending: false }).order('name');
-  if (error) throwFriendly(error, 'Không tải được danh sách khách');
+ const sb=await db(),owner=verifiedOwnerId();
+ return syncDelta('customers',owner,verifiedOwnerId,async known=>{
+  const {data,error}=await sb.rpc('v8_list_delta',{p_kind:'customers',p_known:known});
+  if(error)throwFriendly(error,'Không tải được danh sách');
   return data;
+ });
 }
 
 export async function getCustomer(id) {
@@ -21,7 +25,7 @@ export async function getCustomer(id) {
 
 /** Tạo hồ sơ + giá lần đầu trong MỘT giao dịch ở database. prices: [{product_id, price}] */
 export async function createCustomer(info, prices) {
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   const sb = await db();
   const { data, error } = await sb.rpc('create_customer_with_reminders', {
     p_name: info.name,
@@ -34,34 +38,34 @@ export async function createCustomer(info, prices) {
     p_reminder_days: info.reminder_days ?? [],
   });
   if (error) throwFriendly(error, 'Không tạo được hồ sơ khách');
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   notifyDebtChanged();
   return data; // id khách mới
 }
 
 /** Sửa nợ cũ (nợ trước khi dùng app). Trả về công nợ hiện tại sau khi sửa. */
 export async function setOpeningDebt(id, amount, date) {
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   const sb = await db();
   const { data, error } = await sb.rpc('set_opening_debt', { p_customer_id: id, p_amount: amount, p_date: date || null });
   if (error) throwFriendly(error, 'Không lưu được nợ cũ');
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   notifyDebtChanged();
   return data;
 }
 
 export async function updateCustomer(id, patch) {
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   const sb = await db();
   const { data, error } = await sb.from('customers').update(patch).eq('id', id).select('id').maybeSingle();
   if (error) throwFriendly(error, 'Không lưu được hồ sơ khách');
   if (!data) throw new Error('Bạn không có quyền sửa hồ sơ này');
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   notifyDebtChanged();
 }
 
 export async function deleteCustomer(id) {
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   const sb = await db();
   const { error, count } = await sb.from('customers').delete({ count: 'exact' }).eq('id', id);
   if (error) {
@@ -69,7 +73,7 @@ export async function deleteCustomer(id) {
     throwFriendly(error, 'Không xoá được hồ sơ khách');
   }
   if (count === 0) throw new Error('Bạn không có quyền xoá hồ sơ này');
-  invalidate('customers');
+  invalidate('customers');invalidateDelta('customers');
   notifyDebtChanged();
 }
 
@@ -88,9 +92,9 @@ export async function saveCustomerPrices(customerId, changes) {
   return data;
 }
 
-/** Có nhớ tạm 30 giây (xem lib/cache.js). */
+/** Luôn xác minh server; chỉ nhận dòng thay đổi và dùng chung request đang chạy. */
 export function listCustomers() {
-  return cached('customers', LIST_TTL, fetchListCustomersFresh);
+  return cached('customers', 0, fetchListCustomersFresh);
 }
 
 export async function setProductVisibility(customerId, productId, visible) {

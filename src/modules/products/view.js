@@ -15,6 +15,7 @@ import {
 } from '../../lib/ui.js';
 import { isOwner, verifiedOwnerId } from '../auth/session.js';
 import { readCatalogPreview, writeCatalogPreview } from '../../lib/catalog-preview.js';
+import {deltaPreview} from '../../lib/delta-list.js';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './api.js';
 import { PRODUCT_LIMITS, validateProduct } from './validate.js';
 
@@ -56,8 +57,10 @@ export function renderProducts(root, { signal } = {}) {
     scheduleDraw.cancel();
     confirmed=false;setHtml(listEl, loadingState());
     const ownerId=verifiedOwnerId();let settled=false;
+    const quick=deltaPreview('products',ownerId);
+    if(quick?.length)setHtml(listEl,html`<div class="card space-y-2"><p class="text-xs text-muted">Danh mục đã lưu · Đang xác minh dữ liệu mới</p>${quick.map(p=>html`<p class="text-sm">${p.name} · ${p.unit}</p>`)}</div>`);
     // Preview contains only labels and units; never pass it to edit/checkout.
-    if(ownerId)void readCatalogPreview(ownerId).then(rows=>{
+    if(ownerId&&!quick?.length)void readCatalogPreview(ownerId).then(rows=>{
       if(!settled&&active()&&id===requestId&&verifiedOwnerId()===ownerId&&rows?.length)setHtml(listEl,html`<div class="card space-y-2"><p class="text-xs text-muted">Danh mục đã lưu · Đang xác minh dữ liệu mới</p>${rows.map(p=>html`<p class="text-sm">${p.name} · ${p.unit}</p>`)}</div>`);
     });
     try {

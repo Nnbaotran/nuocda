@@ -5,7 +5,7 @@ import {$,$$,html,setHtml} from '../../lib/dom.js';
 import {downloadText} from '../../lib/download.js';
 import {formatQty,formatVND} from '../../lib/format.js';
 import {bindMoneyInputs,confirmDialog,emptyState,errorState,icon,loadingState,moneyValue,openModal,promptReason,showFieldErrors,toast} from '../../lib/ui.js';
-import {settlePayroll,recordAdvance,listAdvances,listSalaryHistory,salaryCorrectionCells,correctSalaryDays,voidSalaryBatch,deleteVoidedSalaryBatch,createAdjustment,deleteAdjustment,listAdjustments,listEmployees,payrollPreview,salaryLocks} from './api.js';
+import {settlePayroll,recordAdvance,payrollWorkspace,listSalaryHistory,salaryCorrectionCells,correctSalaryDays,voidSalaryBatch,deleteVoidedSalaryBatch,createAdjustment,deleteAdjustment,listEmployees} from './api.js';
 import {correctedSalary,correctionGridTotals,daysInMonth,monthLabel,monthRange,payrollCashTotal,roundedPayrollNet,SALARY_TYPES,toCSV} from './logic.js';
 import {currentMonth,mountMonthPicker} from './month-picker.js';
 
@@ -22,7 +22,7 @@ export function renderPayroll(root,{signal}={}) {
    const id=++loadId,ym=state.ym,closeDate=state.closeDate,{from,to}=monthRange(ym);
    state.ready=false;state.selected.clear();setHtml(body,loadingState(3));
    try{
-     const [rows,adjustments,advances,locks]=await Promise.all([payrollPreview(closeDate),listAdjustments(from,to),listAdvances(from,to),salaryLocks(from,to)]);
+     const {rows,adjustments,advances,locks}=await payrollWorkspace(closeDate,from,to);
      if(!active()||id!==loadId)return;
      Object.assign(state,{rows,adjustments,advances,locks,ready:true});draw();
    }catch(err){if(active()&&id===loadId)setHtml(body,errorState(err.message,load));}

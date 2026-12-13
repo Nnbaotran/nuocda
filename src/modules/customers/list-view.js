@@ -3,6 +3,8 @@ import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { emptyState, errorState, icon, loadingState } from '../../lib/ui.js';
 import { formatVND } from '../../lib/format.js';
 import {pageSlice,pageControls} from '../../lib/list-page.js';
+import {deltaPreview} from '../../lib/delta-list.js';
+import {verifiedOwnerId} from '../auth/session.js';
 import { customerBalances } from '../orders/api.js';
 import { listCustomers } from './api.js';
 import { openCreateCustomer } from './forms.js';
@@ -44,7 +46,8 @@ export function renderCustomers(root, { signal } = {}) {
     if (!active()) return;
     const id = ++requestId;
     scheduleDraw.cancel();
-    setHtml(listEl, loadingState());
+    const preview=deltaPreview('customers',verifiedOwnerId());
+    setHtml(listEl,preview?.length?html`<div class="card space-y-2"><p class="text-xs text-muted">Danh sách đã xem · Đang xác minh dữ liệu mới</p>${preview.map(r=>html`<p class="text-sm">${r.name}</p>`)}</div>`:loadingState());
     try {
       const debtRequest=customerBalances().then(value=>({value}),error=>({error}));
       const items = await listCustomers();

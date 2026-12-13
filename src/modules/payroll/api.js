@@ -144,3 +144,7 @@ export async function salaryLocks(from,to) {
 export function listEmployees() {
   return cached('employees', LIST_TTL, fetchListEmployeesFresh);
 }
+
+async function workspace(name,args){const sb=await db();const {data,error}=await sb.rpc(name,args);if(error)throwFriendly(error,'Không tải được dữ liệu nhân viên');return data;}
+export const attendanceWorkspace=(from,to)=>workspace('v8_attendance',{p_from:from,p_to:to});
+export const payrollWorkspace=(closeDate,from,to)=>workspace('v8_payroll',{p_cutoff:closeDate,p_from:from,p_to:to});
