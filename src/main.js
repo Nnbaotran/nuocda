@@ -1,5 +1,6 @@
 // Điểm khởi động app: khôi phục đăng nhập -> vẽ khung -> điều hướng theo địa chỉ (#/...).
 import { clearCache } from './lib/cache.js';
+import { clearCatalogPreview } from './lib/catalog-preview.js';
 import { setupDevice } from './lib/device.js';
 import { setHtml } from './lib/dom.js';
 import { errorState, loadingState } from './lib/ui.js';
@@ -8,7 +9,7 @@ import { recoveryLink } from './lib/router.js';
 import { currentProfile, initSession, onSessionChange, takeNotice } from './modules/auth/session.js';
 import { invalidateDebtReminders } from './modules/customers/reminders.js';
 import { renderShell } from './modules/layout/shell.js';
-import { findRoute, routesFor } from './routes.js';
+import { findRoute, routesFor, warmRoute } from './routes.js';
 
 const app = document.getElementById('app');
 let shell = null;
@@ -43,7 +44,6 @@ async function navigate() {
   window.scrollTo({ top: 0 });
   // Trang con: chỉ vẽ vào một khung riêng; nếu người dùng đã chuyển trang khác thì bỏ qua
   const page = document.createElement('div');
-  page.className = 'fade-in';
   setHtml(page, loadingState(3));
   shell.page.replaceChildren(page);
   try {
@@ -64,6 +64,15 @@ async function start() {
   }
   const { error } = await initSession();
   window.addEventListener('hashchange', navigate);
+  // Warm only the route the owner is about to open; no data fetch or periodic prefetch.
+  const warm=event=>{
+    if(navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType??''))return;
+    const link=event.target.closest?.('a[href^="#/"]');
+    const profile=currentProfile();
+    if(link&&profile)warmRoute(link.getAttribute('href').slice(1),profile.role);
+  };
+  app.addEventListener('pointerdown',warm,{passive:true});
+  app.addEventListener('focusin',warm);
   const refresh = () => {
     if (!shell || !currentProfile()) return;
     void shell.refreshReminders({ force: true });
@@ -74,6 +83,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   onSessionChange(() => {
     clearCache();
+    void clearCatalogPreview();
     invalidateDebtReminders();
     shell = null;
     navigate();

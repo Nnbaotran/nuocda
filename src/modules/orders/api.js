@@ -2,6 +2,7 @@ import { notifyDebtChanged } from '../customers/reminders.js';
 // Gọi database cho đơn hàng & công nợ. Mọi thao tác ghi đi qua hàm (RPC) để tiền không bị lệch.
 import { rangeToTimestamps } from '../../lib/dates.js';
 import { db, throwFriendly } from '../../lib/supabase.js';
+import { cached } from '../../lib/cache.js';
 
 const ORDER_COLS = 'id, code, order_date, status, total, paid, note, cancel_reason, customer_id, customers(name)';
 
@@ -90,7 +91,10 @@ export async function cancelPayment(paymentId, reason) {
 }
 
 /** Công nợ hiện tại của mọi khách: Map(customer_id -> số dư) */
-export async function customerBalances(customerId) {
+export function customerBalances(customerId) {
+  return cached('balance:'+(customerId??'*'),0,()=>fetchBalances(customerId));
+}
+async function fetchBalances(customerId) {
   const sb = await db();
   let query = sb.from('customer_balances').select('customer_id, balance');
   if (customerId) query = query.eq('customer_id', customerId);

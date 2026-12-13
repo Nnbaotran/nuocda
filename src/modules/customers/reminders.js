@@ -1,5 +1,6 @@
 import { db, throwFriendly } from '../../lib/supabase.js';
 import { currentProfile } from '../auth/session.js';
+import { invalidatePrefix } from '../../lib/cache.js';
 
 // Share only concurrent requests for the same session/profile.
 let pending;
@@ -7,6 +8,7 @@ let generation = 0;
 export function invalidateDebtReminders() {
   generation++;
   pending = undefined;
+  invalidatePrefix('balance:');
 }
 export function notifyDebtChanged() {
   invalidateDebtReminders();

@@ -101,7 +101,7 @@
   .card {
     min-width: 0;
     @apply rounded-3xl border border-white/90 bg-surface/85 p-4;
-    box-shadow: inset 0 1px 0 #fff, 0 7px 24px -12px var(--c-shadow), 0 0 0 1px #bcd8ed70;
+    box-shadow: 0 2px 6px var(--c-shadow);
   }
   .card-hover {
     @apply transition duration-200 hover:-translate-y-px hover:border-accent/35;
@@ -121,14 +121,11 @@
     @apply bg-rose-600 text-white hover:-translate-y-px hover:bg-rose-500 active:translate-y-0 active:scale-[0.98];
   }
   /* ===== Màn hình bán hàng (POS): nút & chữ TO cho người lớn tuổi ===== */
-  .btn-success, .btn-warning, .btn-info, .pos-btn {
+  .btn-success, .btn-info, .pos-btn {
     @apply inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-bold transition duration-150 select-none hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-success {
     @apply bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-500;
-  }
-  .btn-warning {
-    @apply bg-amber-400 text-amber-950 shadow-lg shadow-amber-500/25 hover:bg-amber-300;
   }
   .btn-info {
     @apply bg-sky-600 text-white shadow-lg shadow-sky-600/25 hover:bg-sky-500;
@@ -188,7 +185,7 @@
     @apply rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-bad;
   }
 
-  .badge, .badge-green, .badge-gray, .badge-violet {
+  .badge, .badge-green, .badge-gray {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
   .badge-green {
@@ -196,9 +193,6 @@
   }
   .badge-gray {
     @apply bg-slate-500/15 text-muted ring-1 ring-slate-500/30;
-  }
-  .badge-violet {
-    @apply bg-violet-500/15 text-info ring-1 ring-violet-500/30;
   }
 
   .table-wrap {
@@ -219,7 +213,7 @@
   }
 
   .skeleton {
-    @apply animate-pulse rounded-2xl bg-fg/6;
+    @apply rounded-2xl bg-fg/6;
   }
 
   /* Shared viewport geometry: browser, installed PWA and touch devices. */
@@ -337,7 +331,7 @@
   .modal-panel > .overflow-y-auto { min-height: 0; min-width: 0; overflow-wrap: anywhere; overscroll-behavior-y: contain; }
   .modal-panel > header, .modal-panel > footer { flex-shrink: 0; }
 
-  /* Glass is limited to navigation: no per-card blur or continuous animation. */
+  /* Solid navigation, no backdrop compositing. */
   .glass-nav {
     background: rgba(255,255,255,.96);
     border: 1px solid rgba(255,255,255,.95);
@@ -360,7 +354,7 @@
     @apply pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-3;
   }
   .toast {
-    @apply pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border px-4 py-3 text-sm shadow-xl backdrop-blur transition duration-300;
+    @apply pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border px-4 py-3 text-sm shadow-sm transition duration-150;
     animation: rise 0.2s ease-out;
   }
   .toast-success {
@@ -369,26 +363,14 @@
   .toast-error {
     @apply border-rose-500/40 bg-field/95 text-bad;
   }
-
-  .fade-in {
-    animation: fade 0.25s ease-out;
-  }
 }
 
 @keyframes rise {
   from { transform: translateY(12px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-@keyframes fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton, .fade-in, .modal-panel { animation: none; }
-  .card-hover, .modal-backdrop { transition: none; }
-}

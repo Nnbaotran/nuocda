@@ -2,13 +2,14 @@
 // nhờ vậy lần mở app đầu tiên nhẹ hơn nhiều. Quyền thật vẫn do database kiểm tra.
 //   hidden: không hiện trong menu (trang con); nav: mục menu được tô sáng; bottom: có ở thanh dưới (điện thoại)
 import { matchPath } from './lib/router.js';
+import { lazy } from './lib/lazy-route.js';
 import { renderHome } from './modules/home/view.js';
 
 const OWNER = ['OWNER'];
-const lazy = (load, name) => async (root, context) => {
-  const module = await load();
-  if (!context.signal?.aborted) return module[name](root, context);
-};
+export function warmRoute(path,role){
+  const route=findRoute(path,role);
+  if(route?.render.preload)void route.render.preload().catch(()=>{});
+}
 
 const customersList = lazy(() => import('./modules/customers/list-view.js'), 'renderCustomers');
 const customerDetail = lazy(() => import('./modules/customers/detail-view.js'), 'renderCustomerDetail');

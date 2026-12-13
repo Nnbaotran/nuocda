@@ -13,7 +13,8 @@ import {
   showFieldErrors,
   toast,
 } from '../../lib/ui.js';
-import { isOwner } from '../auth/session.js';
+import { isOwner, verifiedOwnerId } from '../auth/session.js';
+import { readCatalogPreview, writeCatalogPreview } from '../../lib/catalog-preview.js';
 import { createProduct, deleteProduct, listProducts, updateProduct } from './api.js';
 import { PRODUCT_LIMITS, validateProduct } from './validate.js';
 
@@ -44,7 +45,7 @@ export function renderProducts(root, { signal } = {}) {
   const section = $('section', root);
   const listEl = $('[data-list]', section);
 
-  let requestId = 0;
+  let requestId = 0, confirmed=false;
   const active = () => !signal?.aborted && root.isConnected;
   const scheduleDraw = frameTask(root, draw, signal);
   const desktop = window.matchMedia('(min-width: 768px)');
@@ -53,13 +54,21 @@ export function renderProducts(root, { signal } = {}) {
     if (!active()) return;
     const id = ++requestId;
     scheduleDraw.cancel();
-    setHtml(listEl, loadingState());
+    confirmed=false;setHtml(listEl, loadingState());
+    const ownerId=verifiedOwnerId();let settled=false;
+    // Preview contains only labels and units; never pass it to edit/checkout.
+    if(ownerId)void readCatalogPreview(ownerId).then(rows=>{
+      if(!settled&&active()&&id===requestId&&verifiedOwnerId()===ownerId&&rows?.length)setHtml(listEl,html`<div class="card space-y-2"><p class="text-xs text-muted">Danh mục đã lưu · Đang xác minh dữ liệu mới</p>${rows.map(p=>html`<p class="text-sm">${p.name} · ${p.unit}</p>`)}</div>`);
+    });
     try {
       const items = await listProducts();
+      settled=true;
       if (!active() || id !== requestId) return;
-      state.items = items;
+      state.items = items;confirmed=true;
+      const verified=verifiedOwnerId();if(verified)void writeCatalogPreview(verified,items);
       draw();
     } catch (err) {
+      settled=true;
       if (active() && id === requestId) setHtml(listEl, errorState(err.message, load));
     }
   }
@@ -83,7 +92,7 @@ export function renderProducts(root, { signal } = {}) {
       : '';
 
   function draw() {
-    if (!active()) return;
+    if (!active()||!confirmed) return;
     const rows = filtered();
     if (state.items.length === 0) {
       return setHtml(
@@ -214,6 +223,7 @@ export function renderProducts(root, { signal } = {}) {
   section.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t || !owner) return;
+    if(!confirmed&&!t.matches('[data-add]'))return;
     if (t.matches('[data-add]')) openForm(null);
     const editId = t.dataset.edit;
     const delId = t.dataset.delete;

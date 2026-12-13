@@ -72,7 +72,7 @@ export function renderReports(root, { signal } = {}) {
           ${TABS.map((t) => html`<button role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab ? 'true' : 'false'}"
             class="${tabClass(t.id === state.tab)}">${t.label}</button>`)}
         </div>
-        <div class="fade-in" data-panel></div>
+        <div  data-panel></div>
       </div>`,
     );
     drawPanel();

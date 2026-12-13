@@ -14,6 +14,7 @@ export const ROLE_LABELS = { OWNER: 'Chủ' };
 export function currentProfile() {
   return state.profile;
 }
+export function verifiedOwnerId(){return isOwner()&&state.user?.id===state.profile?.id?state.profile.id:null;}
 export function isOwner() {
   return state.profile?.role === 'OWNER' && state.profile?.is_active === true;
 }

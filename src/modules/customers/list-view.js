@@ -2,6 +2,7 @@
 import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { emptyState, errorState, icon, loadingState } from '../../lib/ui.js';
 import { formatVND } from '../../lib/format.js';
+import {pageSlice,pageControls} from '../../lib/list-page.js';
 import { customerBalances } from '../orders/api.js';
 import { listCustomers } from './api.js';
 import { openCreateCustomer } from './forms.js';
@@ -14,7 +15,7 @@ function debtTag(b) {
 }
 
 export function renderCustomers(root, { signal } = {}) {
-  const state = { items: [], balances: null, balanceFailed: false, query: '', status: 'active' };
+  const state = { items: [], balances: null, balanceFailed: false, query: '', status: 'active', page:1 };
   setHtml(
     root,
     html`<section class="space-y-4">
@@ -67,11 +68,12 @@ export function renderCustomers(root, { signal } = {}) {
       (c) => (state.status === 'all' || (state.status === 'active') === c.is_active) && matchCustomer(c, state.query),
     );
     if (!rows.length) return setHtml(listEl, emptyState('Không có khách phù hợp bộ lọc'));
+    const p=pageSlice(rows,state.page);state.page=p.page;
     setHtml(
       listEl,
       html`<p class="mb-2 text-xs text-subtle">${rows.length} khách</p>
       <ul class="grid gap-3 md:grid-cols-2">
-        ${rows.map(
+        ${p.rows.map(
           (c) => html`<li>
             <a href="#/khach-hang/${c.id}" class="card card-hover flex items-center gap-3">
               <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent/15 to-accent/5 font-semibold text-fg">
@@ -87,19 +89,20 @@ export function renderCustomers(root, { signal } = {}) {
             </a>
           </li>`,
         )}
-      </ul>`,
+      </ul>${pageControls(p)}`,
     );
   }
 
   section.addEventListener('click', (e) => {
+    const page=e.target.closest('[data-page]');if(page&&!page.disabled){state.page+=Number(page.dataset.page);draw();listEl.scrollIntoView({block:'start'});return;}
     if (e.target.closest('[data-add]')) openCreateCustomer((id) => (location.hash = `#/khach-hang/${id}`));
   });
   $('[data-search]', section).addEventListener('input', (e) => {
-    state.query = e.target.value;
+    state.query = e.target.value;state.page=1;
     scheduleDraw();
   });
   $('[data-status]', section).addEventListener('change', (e) => {
-    state.status = e.target.value;
+    state.status = e.target.value;state.page=1;
     scheduleDraw();
   });
   load();

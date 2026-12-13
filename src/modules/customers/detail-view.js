@@ -1,8 +1,7 @@
 // Hồ sơ khách: thông tin + 3 thẻ (Cấu hình sản phẩm & giá bán | Bán hàng | Công nợ).
 import { $, html, setHtml } from '../../lib/dom.js';
 import { confirmDialog, errorState, icon, loadingState, toast } from '../../lib/ui.js';
-import { listProducts } from '../products/api.js';
-import { deleteCustomer, getCustomer, getCustomerPrices, saveCustomerPrices, setProductVisibility, updateCustomer } from './api.js';
+import { deleteCustomer, getCustomer, loadCustomerWorkspace, saveCustomerPrices, setProductVisibility, updateCustomer } from './api.js';
 import { openEditCustomer } from './forms.js';
 import { buildPriceRows, diffPrices } from './logic.js';
 import { bindPriceTable, priceTable, readPriceEdits, showPriceErrors } from './price-table.js';
@@ -32,7 +31,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
     const needsPrices = state.tab !== 'cong-no';
     setHtml(body, loadingState(2));
     try {
-      const [customer, products, prices] = await Promise.all([getCustomer(id), needsPrices ? listProducts() : [], needsPrices ? getCustomerPrices(id) : []]);
+      const {customer,products=[],prices=[]}=needsPrices?await loadCustomerWorkspace(id):{customer:await getCustomer(id)};
       if (signal?.aborted || !root.isConnected || seq !== requestId) return;
       state.customer = customer;
       state.rows = needsPrices ? buildPriceRows(products, prices) : [];
@@ -68,7 +67,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
       return html`<div class="space-y-2">
         <div data-prices>${priceTable(state.rows, { editable: true, visibility: true })}</div>
         <div class="sticky bottom-20 z-10 hidden md:bottom-4" data-savebar>
-          <div class="flex items-center gap-3 rounded-2xl border border-accent/30 bg-field/95 p-3 shadow-xl shadow-black/40 backdrop-blur">
+          <div class="flex items-center gap-3 rounded-2xl border border-accent/30 bg-field p-3 shadow-sm">
             <p class="flex-1 text-sm text-accent-ink" data-dirty-text></p>
             <button class="btn-secondary" data-undo>Hoàn tác</button>
             <button class="btn-primary" data-save>Lưu giá</button>
@@ -87,7 +86,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
       <div class="flex gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1" role="tablist" aria-label="Thẻ hồ sơ khách">
         ${TABS.map((t) => html`<button role="tab" class="min-h-11 flex-1 rounded-xl text-sm font-medium transition ${t.id === state.tab ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}" aria-selected="${t.id === state.tab ? 'true' : 'false'}" data-tab="${t.id}">${t.label}</button>`)}
       </div>
-      <div class="fade-in" role="tabpanel" data-panel>${tabPanel()}</div>
+      <div role="tabpanel" data-panel>${tabPanel()}</div>
     </div>`);
     const panel = $('[data-panel]', body);
     if (state.tab === 'gia-ban') bindPrices();

@@ -7,7 +7,7 @@ export function renderLogin(root, { notice } = {}) {
   setHtml(
     root,
     html`<main class="relative flex min-h-dvh items-center justify-center px-4 py-10">
-      <div class="fade-in w-full max-w-sm">
+      <div class="w-full max-w-sm">
         <div class="mb-8 text-center">
           <img src="/assets/logo-v5.svg" alt="" class="mx-auto mb-4 size-16 drop-shadow-[0_8px_24px_rgba(56,189,248,0.35)]" />
           <h1 class="gradient-text text-3xl font-bold tracking-tight">${APP_NAME}</h1>

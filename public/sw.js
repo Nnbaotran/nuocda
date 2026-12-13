@@ -54,14 +54,15 @@ self.addEventListener('fetch', event => {
     // Versioned entry URLs and hashed chunks use exact keys; unversioned app entry revalidates.
     const mutable = ['/assets/app.js','/assets/app.css'].includes(url.pathname) && !url.searchParams.has('v');
     if (!mutable) {
-      const hit = await fallback(req);
+      const hit = await caches.match(req,{cacheName:CACHE});
       if (hit) return hit;
     }
     try {
       const res = await fetch(req, mutable ? {cache:'no-cache'} : undefined);
       const type = res.headers.get('content-type') || '';
-      // Do not cache SPA fallback HTML in place of missing JS/CSS.
-      if (!type.includes('text/html')) event.waitUntil(remember(req,res));
+      // A missing hashed chunk may belong to an older tab. Never serve HTML as JS.
+      if(!res.ok||type.includes('text/html'))return (await fallback(req))||res;
+      event.waitUntil(remember(req,res));
       return res;
     } catch {
       const hit = await fallback(req);

@@ -98,3 +98,11 @@ export async function setProductVisibility(customerId, productId, visible) {
   const {error} = await sb.rpc('set_customer_product_visibility', {p_customer_id:customerId,p_product_id:productId,p_visible:visible});
   if(error) throwFriendly(error,'Không lưu được trạng thái mặt hàng');
 }
+
+// One authoritative database snapshot, no persistent prices or customer data.
+export async function loadCustomerWorkspace(id){
+ const sb=await db();const {data,error}=await sb.rpc('v7_customer_workspace',{p_id:id});
+ if(error)throwFriendly(error,'Không tải được hồ sơ và bảng giá');
+ if(!data?.customer)throw Error('Không tìm thấy hồ sơ khách (có thể đã bị xoá)');
+ return data;
+}

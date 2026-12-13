@@ -1,10 +1,10 @@
 // Trang Bán hàng: (1) chọn khách bằng danh sách chữ to  ->  (2) màn hình POS của khách đó.
 import { $, frameTask, html, setHtml } from '../../lib/dom.js';
 import { formatVND } from '../../lib/format.js';
+import {pageSlice,pageControls} from '../../lib/list-page.js';
 import { emptyState, errorState, icon, loadingState,toast } from '../../lib/ui.js';
-import { getCustomer, getCustomerPrices, listCustomers } from '../customers/api.js';
+import { loadCustomerWorkspace, listCustomers } from '../customers/api.js';
 import { buildPriceRows, matchCustomer } from '../customers/logic.js';
-import { listProducts } from '../products/api.js';
 import { getOrder, customerBalances } from './api.js';
 import { createOnce } from './create-once-api.js';
 import { copyOrderItems } from './v3-logic.js';
@@ -22,7 +22,7 @@ export async function renderPosPickCustomer(root, { signal } = {}) {
   </section>`);
   const section = $('section', root);
   const list = $('[data-list]', section);
-  let customers = [];
+  let customers = [],page=1;
   let balances = null, balanceFailed = false;
 
   function draw(q = '') {
@@ -32,8 +32,9 @@ export async function renderPosPickCustomer(root, { signal } = {}) {
       return setHtml(list, emptyState('Chưa có khách nào', html`<a class="btn-primary" href="#/khach-hang">${icon('plus', 'size-4')} Thêm khách</a>`));
     }
     if (!rows.length) return setHtml(list, emptyState('Không tìm thấy khách. Kiểm tra lại tên hoặc số điện thoại.'));
+    const p=pageSlice(rows,page);page=p.page;
     setHtml(list, html`<ul class="space-y-3">
-      ${rows.map((c) => {
+      ${p.rows.map((c) => {
         const b = balances?.get(c.id);
         return html`<li><a href="#/ban-hang/${c.id}" class="card card-hover flex min-h-20 items-center gap-4 p-4">
           <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent/10 text-2xl font-black text-accent-ink">${c.name.trim().charAt(0).toUpperCase()}</span>
@@ -45,7 +46,7 @@ export async function renderPosPickCustomer(root, { signal } = {}) {
           <span class="text-3xl text-faint" aria-hidden="true">›</span>
         </a></li>`;
       })}
-    </ul>`);
+    </ul>${pageControls(p)}`);
   }
 
   try {
@@ -55,7 +56,8 @@ export async function renderPosPickCustomer(root, { signal } = {}) {
     const input = $('[data-q]', section);
     const scheduleDraw = frameTask(root, () => draw(input.value), signal);
     draw(input.value);
-    input.addEventListener('input', scheduleDraw);
+    input.addEventListener('input',()=>{page=1;scheduleDraw();});
+    list.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b&&!b.disabled){page+=Number(b.dataset.page);draw(input.value);list.scrollIntoView({block:'start'});}});
     const result=await debtRequest;if(signal?.aborted||!root.isConnected)return;
     balances=result.value??null;balanceFailed=Boolean(result.error);scheduleDraw();
   } catch (err) {
@@ -69,11 +71,7 @@ function visibleRows(rows) {
 }
 
 export async function loadPosData(customerId) {
-  const [customer, products, prices] = await Promise.all([
-    getCustomer(customerId),
-    listProducts(),
-    getCustomerPrices(customerId),
-  ]);
+  const {customer,products,prices}=await loadCustomerWorkspace(customerId);
   const rows = visibleRows(buildPriceRows(products, prices));
   return { customer, rows };
 }
@@ -82,9 +80,11 @@ export async function loadPosData(customerId) {
 export async function mountCreatePos(container, customerId, { allowChangeCustomer = true, setHeader, signal, initialData, copyId } = {}) {
   setHtml(container, loadingState(4));
   try {
-    const { customer, rows } = initialData?.customer.id === customerId
-      ? { customer: initialData.customer, rows: visibleRows(initialData.rows) }
-      : await loadPosData(customerId);
+    const [workspace,source]=await Promise.all([
+      initialData?.customer.id===customerId?{customer:initialData.customer,rows:visibleRows(initialData.rows)}:loadPosData(customerId),
+      copyId?getOrder(copyId):null
+    ]);
+    const {customer,rows}=workspace;
     if (signal?.aborted || !container.isConnected) return;
     if (!customer.is_active) {
       return setHtml(container, html`<div class="card py-10 text-center text-xl text-muted">Khách <strong class="text-fg">${customer.name}</strong> đang ngừng giao dịch.<br />
@@ -92,7 +92,6 @@ export async function mountCreatePos(container, customerId, { allowChangeCustome
     }
     let initial={};
     if(copyId){
-      const source=await getOrder(copyId);
       if(source.customer_id!==customerId||source.status!=='active')throw Error('Đơn không thuộc khách này hoặc đã hủy');
       initial={items:copyOrderItems(source.items,rows)};
       if(!signal?.aborted&&container.isConnected)toast('Đã sao chép số lượng, dùng giá hiện tại. Chọn lại thanh toán.');
