@@ -46,6 +46,10 @@ export function renderShell(root, routes) {
           <h1 class="app-page-title min-w-0 flex-1 font-semibold text-fg" data-page-title>${APP_NAME}</h1>
           <div class="header-customer-meta hidden" data-header-meta></div>
           <button type="button" class="btn-secondary shrink-0 px-2 text-sm" data-header-action hidden style="display:none">Đổi khách</button>
+          <div class="hidden shrink-0 items-center" data-profile-actions>
+            <button type="button" class="btn-icon" data-profile-edit aria-label="Sửa hồ sơ" title="Sửa hồ sơ">${icon('edit')}</button>
+            <button type="button" class="btn-icon hover:text-bad" data-profile-delete aria-label="Xoá hồ sơ" title="Xoá hồ sơ">${icon('trash')}</button>
+          </div>
           <a href="#/thong-bao" class="btn-icon shrink-0 relative" aria-label="Thông báo công nợ">${icon('bell')}<span data-reminder-count hidden class="absolute -top-1 -right-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold text-white"></span></a>
         </div>
       </header>
@@ -137,7 +141,16 @@ export function renderShell(root, routes) {
   const actionEl = $('[data-header-action]', root);
   const headerEl = $('.app-header', root);
   const metaEl = $('[data-header-meta]', root);
+  const profileActions = $('[data-profile-actions]', root);
+  const profileEdit = $('[data-profile-edit]', root);
+  const profileDelete = $('[data-profile-delete]', root);
   function setHeader(title, action, meta) {
+    const hasProfileActions = typeof meta?.edit === 'function' && typeof meta?.remove === 'function';
+    profileActions.classList.toggle('hidden', !hasProfileActions);
+    profileActions.classList.toggle('flex', hasProfileActions);
+    headerEl.classList.toggle('has-profile-actions', hasProfileActions);
+    profileEdit.onclick = hasProfileActions ? meta.edit : null;
+    profileDelete.onclick = hasProfileActions ? meta.remove : null;
     metaEl.classList.toggle('hidden', !meta);
     headerEl.classList.toggle('has-meta', Boolean(meta));
     if (meta) setHtml(metaEl, html`<span class="header-reminder" title="Ngày nhắc nợ: ${meta.reminder}">Nhắc: ${meta.reminder}</span><span class="${meta.active ? 'badge-green' : 'badge-gray'}">${meta.active ? 'Đang giao dịch' : 'Ngừng giao dịch'}</span>`);

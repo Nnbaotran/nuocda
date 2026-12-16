@@ -1,6 +1,6 @@
 // Hồ sơ khách: thông tin + 3 thẻ (Cấu hình sản phẩm & giá bán | Bán hàng | Công nợ).
 import { $, html, setHtml } from '../../lib/dom.js';
-import { confirmDialog, errorState, icon, loadingState, toast } from '../../lib/ui.js';
+import { confirmDialog, errorState, loadingState, toast } from '../../lib/ui.js';
 import { deleteCustomer, getCustomer, loadCustomerWorkspace, saveCustomerPrices, setProductVisibility, updateCustomer } from './api.js';
 import { openEditCustomer } from './forms.js';
 import { buildPriceRows, diffPrices } from './logic.js';
@@ -42,22 +42,18 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
     }
   }
 
-  function header(c) {
-    return html`<div class="card p-3">
-      <div class="flex items-start gap-3">
-        <div class="min-w-0 flex-1">
-          <div class="mt-1 space-y-0.5 text-sm text-muted">
-            ${c.phone ? html`<p><a class="text-accent-ink hover:underline" href="tel:${c.phone.replace(/[^0-9+]/g, '')}">${c.phone}</a></p>` : ''}
-            ${c.address ? html`<p>${c.address}</p>` : ''}
-            ${c.note ? html`<p class="text-subtle italic">${c.note}</p>` : ''}
-          </div>
-        </div>
+  function profileInfo(c) {
+    const hasDetails=Boolean(c.phone||c.address||c.note);
+    return html`<div class="${hasDetails?'card p-3':'px-1 xl:hidden'}">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-muted xl:hidden">
+        <span>Nhắc: ${c.reminder_days?.length?c.reminder_days.join(', '):'Chưa bật'}</span>
+        <span class="${c.is_active?'badge-green':'badge-gray'}">${c.is_active?'Đang giao dịch':'Ngừng giao dịch'}</span>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button class="btn-secondary flex-1" data-edit>${icon('edit', 'size-4')} Sửa</button>
-        <button class="btn-secondary flex-1" data-toggle>${c.is_active ? 'Ngừng giao dịch' : 'Giao dịch lại'}</button>
-        <button class="btn-secondary hover:text-bad" data-delete aria-label="Xoá hồ sơ">${icon('trash', 'size-4')}</button>
-      </div>
+      ${hasDetails?html`<div class="space-y-0.5 text-sm text-muted">
+        ${c.phone?html`<p><a class="text-accent-ink hover:underline" href="tel:${c.phone.replace(/[^0-9+]/g,'')}">${c.phone}</a></p>`:''}
+        ${c.address?html`<p>${c.address}</p>`:''}
+        ${c.note?html`<p class="text-subtle italic">${c.note}</p>`:''}
+      </div>`:''}
     </div>`;
   }
 
@@ -79,11 +75,14 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
 
   function draw({ freshPrices = false } = {}) {
     const c = state.customer;
-    setHeader?.(`Hồ sơ của ${c.name}`, null, { reminder: c.reminder_days?.length ? c.reminder_days.join(", ") : "Chưa bật", active: c.is_active });
+    setHeader?.(`Hồ sơ của ${c.name}`, null, { reminder: c.reminder_days?.length ? c.reminder_days.join(", ") : "Chưa bật", active: c.is_active, edit: editProfile, remove: deleteProfile });
     setHtml(body, html`<div class="space-y-2">
-      ${header(c)}
-      <div class="flex gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1" role="tablist" aria-label="Thẻ hồ sơ khách">
-        ${TABS.map((t) => html`<button role="tab" class="min-h-11 flex-1 rounded-xl text-sm font-medium transition ${t.id === state.tab ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}" aria-selected="${t.id === state.tab ? 'true' : 'false'}" data-tab="${t.id}">${t.label}</button>`)}
+      ${profileInfo(c)}
+      <div class="flex items-stretch gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1">
+      <div class="flex min-w-0 flex-1 gap-1" role="tablist" aria-label="Thẻ hồ sơ khách">
+        ${TABS.map((t) => html`<button role="tab" class="min-h-11 min-w-0 flex-1 rounded-xl text-xs sm:text-sm font-medium transition ${t.id === state.tab ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}" aria-selected="${t.id === state.tab ? 'true' : 'false'}" data-tab="${t.id}">${t.label}</button>`)}
+      </div>
+      <button type="button" class="min-h-11 shrink-0 max-w-[34%] rounded-xl border border-fg/10 px-2 text-xs sm:text-sm font-medium leading-tight hover:bg-fg/5 ${c.is_active?'text-bad':'text-good'}" data-toggle>${c.is_active ? 'Ngừng giao dịch' : 'Giao dịch lại'}</button>
       </div>
       <div role="tabpanel" data-panel>${tabPanel()}</div>
     </div>`);
@@ -148,6 +147,28 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
     return confirmDialog({ title: 'Giá chưa lưu', message: 'Bạn đã sửa giá nhưng chưa bấm Lưu. Bỏ các thay đổi này?', confirmLabel: 'Bỏ thay đổi' });
   }
 
+  const live=()=>!signal?.aborted&&root.isConnected;
+  function editProfile() {
+    if(live()&&state.customer)openEditCustomer(state.customer,load);
+  }
+  let deleting=false;
+  async function deleteProfile() {
+    if(!live()||!state.customer||deleting)return;
+    deleting=true;
+    const c=state.customer;
+    try {
+      if (!(await confirmDialog({ title: 'Xoá hồ sơ khách', message: `Xoá hẳn hồ sơ "${c.name}" và bảng giá riêng? Không khôi phục được. Nếu chỉ tạm ngưng, hãy chọn "Ngừng giao dịch".`, confirmLabel: 'Xoá hẳn' }))) return;
+      if(!live())return;
+      try {
+        await deleteCustomer(c.id);
+        toast('Đã xoá hồ sơ khách');
+        if(live())location.hash = '#/khach-hang';
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    } finally { deleting=false; }
+  }
+
   section.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b || !state.customer) return;
@@ -166,8 +187,6 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
       history.replaceState(null, '', `#/khach-hang/${id}/${state.tab}`);
       if (state.tab !== 'cong-no' && !state.pricesLoaded) await load();
       else draw();
-    } else if (b.matches('[data-edit]')) {
-      openEditCustomer(c, load);
     } else if (b.matches('[data-toggle]')) {
       const stop = c.is_active;
       if (!(await confirmDialog({ title: stop ? 'Ngừng giao dịch' : 'Giao dịch lại', message: stop ? `Ngừng giao dịch với "${c.name}"? Hồ sơ, giá và lịch sử vẫn được giữ.` : `Cho "${c.name}" giao dịch lại?`, confirmLabel: 'Đồng ý', danger: stop }))) return;
@@ -175,15 +194,6 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
         await updateCustomer(c.id, { is_active: !stop });
         toast(stop ? 'Đã ngừng giao dịch' : 'Đã cho giao dịch lại');
         load();
-      } catch (err) {
-        toast(err.message, 'error');
-      }
-    } else if (b.matches('[data-delete]')) {
-      if (!(await confirmDialog({ title: 'Xoá hồ sơ khách', message: `Xoá hẳn hồ sơ "${c.name}" và bảng giá riêng? Không khôi phục được. Nếu chỉ tạm ngưng, hãy chọn "Ngừng giao dịch".`, confirmLabel: 'Xoá hẳn' }))) return;
-      try {
-        await deleteCustomer(c.id);
-        toast('Đã xoá hồ sơ khách');
-        location.hash = '#/khach-hang';
       } catch (err) {
         toast(err.message, 'error');
       }
