@@ -8,7 +8,7 @@ import {verifiedOwnerId} from '../auth/session.js';
 import { customerBalances } from '../orders/api.js';
 import { listCustomers } from './api.js';
 import { openCreateCustomer } from './forms.js';
-import { matchCustomer } from './logic.js';
+import { customerMatcher } from './logic.js';
 
 function debtTag(b) {
   if (b > 0) return html`<span class="text-right text-xs"><span class="block text-subtle">Còn nợ</span><span class="font-semibold text-warn tabular-nums">${formatVND(b)}</span></span>`;
@@ -67,8 +67,9 @@ export function renderCustomers(root, { signal } = {}) {
     if (!state.items.length) {
       return setHtml(listEl, emptyState('Chưa có hồ sơ khách nào', html`<button class="btn-primary" data-add>${icon('plus', 'size-4')} Thêm khách đầu tiên</button>`));
     }
+    const matches = customerMatcher(state.query);
     const rows = state.items.filter(
-      (c) => (state.status === 'all' || (state.status === 'active') === c.is_active) && matchCustomer(c, state.query),
+      (c) => (state.status === 'all' || (state.status === 'active') === c.is_active) && matches(c),
     );
     if (!rows.length) return setHtml(listEl, emptyState('Không có khách phù hợp bộ lọc'));
     const p=pageSlice(rows,state.page);state.page=p.page;
