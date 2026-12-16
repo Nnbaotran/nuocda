@@ -94,7 +94,7 @@ export function renderAttendance(root) {
   function paintModes() {
     for (const b of $$('[data-mode]', section)) {
       const on = b.dataset.mode === state.mode;
-      b.className = `min-h-11 rounded-xl text-sm font-medium transition ${on ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}`;
+      b.className = `min-h-11 rounded-xl text-sm font-medium transition ${on ? 'bg-accent/10 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}`;
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     }
   }
