@@ -79,7 +79,7 @@ export function renderCustomers(root, { signal } = {}) {
         ${p.rows.map(
           (c) => html`<li>
             <a href="#/khach-hang/${c.id}" class="card card-hover flex items-center gap-3">
-              <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent/15 to-accent/5 font-semibold text-fg">
+              <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 font-semibold text-fg">
                 ${c.name.trim().charAt(0).toUpperCase()}
               </span>
               <span class="min-w-0 flex-1">
