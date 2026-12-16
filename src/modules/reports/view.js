@@ -48,7 +48,7 @@ export function renderReports(root, { signal } = {}) {
     }
   }
 
-  const tabClass = on => `min-h-11 flex-1 rounded-xl text-sm font-medium transition ${on ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}`;
+  const tabClass = on => `min-h-11 flex-1 rounded-xl text-sm font-medium transition ${on ? 'bg-accent/10 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}`;
   function draw() {
     const d = state.data;
     const s = d.summary;
