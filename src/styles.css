@@ -337,17 +337,22 @@
   .modal-backdrop {
     @apply fixed inset-0 z-50 flex items-end justify-center bg-slate-900/35 transition-opacity duration-150 md:items-center md:p-4;
     overscroll-behavior: none;
+    padding-top: var(--app-safe-top);
   }
   .modal-panel {
     @apply flex w-full flex-col rounded-t-3xl border border-white/90 bg-surface shadow-2xl shadow-sky-900/15 md:max-w-lg md:rounded-3xl;
     min-width: 0;
-    max-height: calc(100dvh - var(--app-safe-top));
+    max-height: min(100%, calc(100dvh - var(--app-safe-top)));
     padding-bottom: var(--app-safe-bottom);
     animation: rise 0.2s ease-out;
   }
 
-  .modal-panel > .overflow-y-auto { min-height: 0; min-width: 0; overflow-wrap: anywhere; overscroll-behavior-y: contain; }
-  .modal-panel > header, .modal-panel > footer { flex-shrink: 0; }
+  .modal-panel > .overflow-y-auto { flex: 1 1 auto; min-height: 0; min-width: 0; overflow-wrap: anywhere; overscroll-behavior-y: contain; }
+  .modal-panel > header, .modal-panel > footer, .modal-panel > .form-error { flex-shrink: 0; }
+  @media (max-height: 480px), (max-width: 767px) {
+    .modal-panel > header, .modal-panel > footer { padding-block:.625rem; }
+    .modal-panel > .overflow-y-auto { padding-block:.75rem; }
+  }
 
   /* Solid navigation, no backdrop compositing. */
   .glass-nav {

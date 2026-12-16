@@ -1,6 +1,7 @@
 // Thành phần giao diện dùng chung: thông báo, hộp thoại, trạng thái tải/trống/lỗi, ô nhập tiền.
 import { $, html, raw, setHtml, toNode } from './dom.js';
 import { validateDateFields } from './date-input.js';
+import { bindModalViewport } from './modal-viewport.js';
 import { groupThousands, parseMoney } from './format.js';
 
 // ---- Biểu tượng (SVG nét mảnh) ---------------------------------------
@@ -75,7 +76,7 @@ function onModalKey(event) {
   if (event.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1]();
 }
 
-export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose, danger = false, wide = false, compact = false }) {
+export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose, danger = false, wide = false, compact = false, autoFocus = true }) {
   const el = toNode(html`
     <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${title}">
       ${raw(onSubmit ? '<form' : '<div')} class="modal-panel ${wide ? 'md:max-w-2xl' : ''} ${compact ? 'modal-compact' : ''}" tabindex="-1" novalidate>
@@ -99,10 +100,12 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose
   let closing = false;
   let submitting = false;
   let focusFrame = 0;
+  let unbindViewport=()=>{};
   const close = () => {
     if (closing) return;
     closing = true;
     if (focusFrame) cancelAnimationFrame(focusFrame);
+    unbindViewport();
     const index = modalStack.indexOf(requestClose);
     const wasTop = index === modalStack.length - 1;
     if (index >= 0) modalStack.splice(index, 1);
@@ -140,9 +143,10 @@ export function openModal({ title, body, submitLabel = 'Lưu', onSubmit, onClose
 
   lockModalScroll();
   document.body.append(el);
+  unbindViewport=bindModalViewport(el);
   focusFrame = requestAnimationFrame(() => {
     focusFrame = 0;
-    if (!closing && el.isConnected) ($('input,select,textarea', el) ?? form).focus({preventScroll:true});
+    if (!closing && el.isConnected) (autoFocus ? ($('input,select,textarea', el) ?? form) : form).focus({preventScroll:true});
   });
   return { el, close };
 }
@@ -178,6 +182,7 @@ export function promptReason({ title, message, confirmLabel = 'Đồng ý', plac
     let answered = false;
     openModal({
       title,
+      compact: true, autoFocus: false,
       onClose: () => { if (!answered) resolve(null); },
       danger: true,
       submitLabel: confirmLabel,

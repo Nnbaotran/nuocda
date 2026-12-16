@@ -153,7 +153,7 @@ export function renderOrderDetail(root, { params, signal }) {
 
   function openEditDay(){
     const o=order,original=toLocalInputVN(o.order_date).slice(0,10),today=todayVN();
-    openModal({title:'Đổi ngày lập đơn '+o.code,submitLabel:'Lưu ngày',body:html`<div class="space-y-3"><label class="block text-sm">Ngày lập đơn<input class="input" name="day" type="date" value="${original}" max="${today}" required/></label><p class="text-xs text-muted">Giữ nguyên mã đơn, giờ lập, hàng hóa, giá và tiền đã trả. Công nợ, doanh thu và Sổ quỹ sẽ chuyển theo ngày mới. Phiếu thu nợ riêng giữ nguyên ngày thu.</p></div>`,onSubmit:async f=>{const day=f.elements.day.value;if(!isDateStr(day)||day>today)throw Error('Ngày lập đơn không hợp lệ');if(day===original)return;await changeOrderDay(o.id,o.order_date,day);toast('Đã đổi ngày lập đơn');if(root.isConnected&&!signal?.aborted)await load();}});
+    openModal({title:'Đổi ngày lập đơn '+o.code,submitLabel:'Lưu ngày',compact:true,autoFocus:false,body:html`<div class="space-y-3"><label class="block text-sm">Ngày lập đơn<input class="input" name="day" type="date" value="${original}" max="${today}" required/></label><p class="text-xs text-muted">Giữ nguyên mã đơn, giờ lập, hàng hóa, giá và tiền đã trả. Công nợ, doanh thu và Sổ quỹ sẽ chuyển theo ngày mới. Phiếu thu nợ riêng giữ nguyên ngày thu.</p></div>`,onSubmit:async f=>{const day=f.elements.day.value;if(!isDateStr(day)||day>today)throw Error('Ngày lập đơn không hợp lệ');if(day===original)return;await changeOrderDay(o.id,o.order_date,day);toast('Đã đổi ngày lập đơn');if(root.isConnected&&!signal?.aborted)await load();}});
   }
 
   async function onCancel() {
