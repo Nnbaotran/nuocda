@@ -129,13 +129,16 @@ export function renderOrderDetail(root, { params, signal }) {
     } catch (err) {
       return toast(err.message, 'error');
     }
-    const { el, close } = openModal({ title: `Sửa đơn ${order.code}`, wide: true, body: html`<div data-editor></div>` });
-    $('footer', el)?.remove(); // màn hình bán hàng có nút Lưu riêng
+    const { el, close } = openModal({ title: `Sửa đơn ${order.code}`, wide: true, autoFocus: false, body: html`<div data-editor></div>` });
+    const footer = $('footer', el);
+    footer.className = 'pos-editor-footer';
+    footer.replaceChildren(); // POS owns actions, outside the scrollable modal body.
     mountPos($('[data-editor]', el), {
       customer: { id: order.customer_id, name: order.customers?.name ?? '' },
       rows,
       mode: 'edit',
       fixedBar: false,
+      actionHost: footer,
       initial: {
         items: order.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: i.unit_price })),
         paid: order.paid,

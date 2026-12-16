@@ -349,6 +349,8 @@
 
   .modal-panel > .overflow-y-auto { flex: 1 1 auto; min-height: 0; min-width: 0; overflow-wrap: anywhere; overscroll-behavior-y: contain; }
   .modal-panel > header, .modal-panel > footer, .modal-panel > .form-error { flex-shrink: 0; }
+  .modal-panel > .pos-editor-footer { flex:0 0 auto; min-width:0; border-top:1px solid var(--c-shadow); background:var(--c-surface); padding:.625rem .75rem; }
+  .pos-editor-footer .pos-pay { min-width:0; }
   @media (max-height: 480px), (max-width: 767px) {
     .modal-panel > header, .modal-panel > footer { padding-block:.625rem; }
     .modal-panel > .overflow-y-auto { padding-block:.75rem; }

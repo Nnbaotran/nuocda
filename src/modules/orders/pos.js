@@ -65,9 +65,10 @@ export function openKeypad({ title, sub = '', mode = 'money', value = '' }) {
  *  onSave({items, paid, note, orderDate}) -> Promise<{id, code, total, paid}>
  *  onDone(result) (sửa đơn: đóng hộp thoại), onViewOrder(id), onChangeCustomer() (tuỳ chọn)
  *  fixedBar: thanh tổng tiền dính đáy màn hình (trang) hay dính đáy khung (hộp thoại)
+ *  actionHost: chân popup riêng, nằm ngoài vùng cuộn nội dung (sửa đơn)
  */
 export function mountPos(container, opts) {
-  const { customer, rows, mode = 'create', initial = {}, onSave, onDone, onViewOrder, onChangeCustomer, fixedBar = true } = opts;
+  const { customer, rows, mode = 'create', initial = {}, onSave, onDone, onViewOrder, onChangeCustomer, fixedBar = true, actionHost = null } = opts;
   const st = {
     step: 'pick',
     cart: createCart(initial.items ?? []),
@@ -97,11 +98,20 @@ export function mountPos(container, opts) {
   const head = (n, text) => html`<h3 class="flex items-center gap-3 text-xl font-bold text-fg">
     <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-lg text-white">${n}</span>${text}</h3>`;
   // Thanh ghim đáy chứa nút chính của từng bước (luôn thấy, không phải kéo xuống)
-  const barCls = () => `${fixedBar
+  const barCls = () => actionHost ? 'w-full' : `${fixedBar
     ? 'pos-dock fixed z-20'
     : 'sticky bottom-0 z-10 -mx-5 -mb-4'} border-t border-fg/10 bg-surface px-3 py-2 shadow-[0_-5px_16px_var(--c-shadow)]`;
-  const actionBar = (inner) => html`<div class="${barCls()}"><div class="mx-auto flex max-w-xl items-center gap-3">${inner}</div></div>`;
-  const pad = () => (fixedBar ? 'pos-page-space' : 'pb-4');
+  const actionBar = (inner) => html`<div class="${barCls()}" data-pos-actions><div class="mx-auto flex max-w-xl items-center gap-3">${inner}</div></div>`;
+  const pad = () => (fixedBar ? 'pos-page-space' : actionHost ? '' : 'pb-4');
+  // The modal footer is a sibling of the scrolling body, not a sticky descendant.
+  const actionRoot = actionHost ?? container;
+  function drawView(template) {
+    setHtml(container, template);
+    if (actionHost) {
+      const bar = $('[data-pos-actions]', container);
+      actionHost.replaceChildren(...(bar ? [bar] : []));
+    }
+  }
 
   function render() {
     if (st.step === 'pick') return renderPick();
@@ -114,8 +124,7 @@ export function mountPos(container, opts) {
   // Tất cả thao tác nằm ngay trên ô hàng: bấm ô = thêm 1, bấm số tròn = nhập số lượng, bấm bút = sửa giá.
   function renderPick() {
     const active = rows.filter((r) => r.is_active || st.cart.has(r.product_id));
-    setHtml(
-      container,
+    drawView(
       html`<div class="space-y-3 ${pad()}">
         <section class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -139,13 +148,13 @@ export function mountPos(container, opts) {
               </div>`
             : html`<p class="card text-lg text-muted">Chưa có sản phẩm đang bán. Thêm ở mục Sản phẩm.</p>`}
         </section>
-        <div class="${barCls()}" data-bar>
+        <div class="${barCls()}" data-bar data-pos-actions>
           <div class="mx-auto flex max-w-5xl flex-col gap-2 md:flex-row md:items-center">
             <div class="min-w-0 flex-1 flex items-baseline justify-between gap-2 md:block">
               <p class="text-xs text-muted" data-cart-count>Tổng tiền</p>
               <p class="min-w-0 break-words text-2xl font-black text-fg tabular-nums" data-cart-total aria-live="polite">0 ₫</p>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 md:min-w-[24rem]">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 ${actionHost ? '' : 'md:min-w-[24rem]'}">
               <button type="button" class="pos-pay" data-pay="full">Khách trả đủ</button>
               <button type="button" class="pos-pay" data-pay="debt">Ghi nợ hết</button>
               <button type="button" class="pos-pay" data-pay="partial">Trả một phần</button>
@@ -157,8 +166,8 @@ export function mountPos(container, opts) {
     tileRefs = new Map($$('[data-tile]', container).map(tile => [tile.dataset.tile, {
       tile, badge: $('[data-badge]', tile), price: $('[data-price-text]', tile), unit: $('[data-unit-text]', tile),
     }]));
-    pickBar = { count: $('[data-cart-count]', container), total: $('[data-cart-total]', container),
-      buttons: $$('[data-pay]', container), clear: $('[data-clear]', container) };
+    pickBar = { count: $('[data-cart-count]', actionRoot), total: $('[data-cart-total]', actionRoot),
+      buttons: $$('[data-pay]', actionRoot), clear: $('[data-clear]', container) };
     refreshPick();
   }
 
@@ -188,8 +197,7 @@ export function mountPos(container, opts) {
   function renderPartial() {
     const t = total();
     const chips = quickAmounts(t);
-    setHtml(
-      container,
+    drawView(
       html`<div class="mx-auto max-w-xl space-y-4 ${pad()}">
         ${head(2, 'Khách trả bao nhiêu?')}
         <p class="text-lg text-muted">Tổng đơn <strong class="text-fg">${formatVND(t)}</strong></p>
@@ -216,7 +224,7 @@ export function mountPos(container, opts) {
     const ok = v > 0 && v < t;
     r.className = `text-xl font-semibold ${ok ? 'text-warn' : 'text-bad'}`;
     r.textContent = v <= 0 ? 'Bấm số tiền khách trả' : v >= t ? 'Số tiền phải nhỏ hơn tổng đơn (trả đủ thì chọn "Khách trả đủ")' : `Ghi nợ: ${formatVND(t - v)}`;
-    $('[data-act="partial-ok"]', container).disabled = !ok;
+    $('[data-act="partial-ok"]', actionRoot).disabled = !ok;
   }
 
   // ---------- ③ Xác nhận ----------
@@ -225,8 +233,7 @@ export function mountPos(container, opts) {
     const paid = paidNow();
     const lines = cartLines(st.cart, rows);
     const payText = { full: 'Khách trả đủ', debt: 'Ghi nợ hết', partial: 'Trả một phần' }[st.pay];
-    setHtml(
-      container,
+    drawView(
       html`<div class="mx-auto max-w-xl space-y-5 ${pad()}">
         ${head(3, 'Kiểm tra lại rồi bấm Lưu')}
         <div class="card space-y-3 p-5">
@@ -263,8 +270,7 @@ export function mountPos(container, opts) {
   function renderDone() {
     const r = st.result;
     const debt = r.total - r.paid;
-    setHtml(
-      container,
+    drawView(
       html`<div class="mx-auto max-w-xl space-y-5 py-4 text-center">
         <div class="mx-auto grid size-24 place-items-center rounded-full bg-emerald-500/15 text-good ring-8 ring-emerald-500/10">${icon('check', 'size-14')}</div>
         <p class="text-3xl font-black text-fg">Đã lưu đơn</p>
@@ -319,9 +325,9 @@ export function mountPos(container, opts) {
   }
 
   // ---------- Một bộ bắt sự kiện cho cả màn hình (gán onclick để không bị gắn trùng) ----------
-  container.onclick = async (e) => {
+  const handleClick = async (e) => {
     const b = e.target.closest('button, [data-tile]');
-    if (!b || b.disabled || st.saving || !container.contains(b)) return;
+    if (!b || b.disabled || st.saving || !(container.contains(b) || actionHost?.contains(b))) return;
     const d = b.dataset;
     if (d.tile) {
       addOne(st.cart, d.tile, priceOf(d.tile));
@@ -379,6 +385,9 @@ export function mountPos(container, opts) {
       default:
     }
   };
+
+  container.onclick = handleClick;
+  if (actionHost) actionHost.onclick = handleClick;
 
   // Bàn phím: Enter/Space trên ô hàng = bấm ô
   container.onkeydown = (e) => {
