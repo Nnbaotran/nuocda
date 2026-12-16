@@ -27,7 +27,6 @@ export function renderDebtTab(panel, { customer }) {
           <div class="contents" data-age></div>
           <button type="button" class="btn-primary min-h-14 w-full self-stretch" data-pay>${icon('wallet', 'size-4')} Khách thanh toán nợ</button>
         </div>
-        <p class="text-xs text-muted">Ước tính theo quy ước trả nợ cũ trước (FIFO), không phải hạn thanh toán.</p>
         <div class="flex items-center justify-between gap-2 border-t border-fg/10 pt-2 text-sm">
           <span class="text-muted">Nợ cũ: <strong class="text-fg tabular-nums" data-opening-amt></strong></span>
           <button class="font-medium text-accent-ink hover:underline" data-edit-opening>Sửa nợ cũ</button>
@@ -57,7 +56,7 @@ export function renderDebtTab(panel, { customer }) {
     try {
       const data = await selected;
       if (id !== requestId || !ledgerEl.isConnected) return;
-      const l=buildLedger(data.opening,data.entries);snapshot={ledger:l,range:{...range},products:data.products,orderCount:data.order_count,salesTotal:data.sales_total};drawLedger();
+      const l=buildLedger(data.opening,data.entries);snapshot={ledger:l,range:{...range},products:data.products,daily:data.daily,orderCount:data.order_count,salesTotal:data.sales_total};drawLedger();
       try{const result=await fullRequest;if(result.error)throw result.error;const full=result.value;if(id!==requestId||!ledgerEl.isConnected)return;const a=ageDebt(full.entries,asOf);if(a.total!==Math.max(l.closing,0)||a.credit!==Math.max(-l.closing,0))throw Error('Số liệu đã thay đổi, tải lại để đối chiếu');
       setHtml($('[data-age]',panel),html`${['0–7 ngày','8–15 ngày','16–30 ngày','31–60 ngày','Trên 60 ngày'].map((label,i)=>statCard(label,formatVND(a.buckets[i])))}`);}catch(e){if(id===requestId&&ledgerEl.isConnected)setHtml($('[data-age]',panel),errorState(e.message,loadLedger));}
     } catch (err) {

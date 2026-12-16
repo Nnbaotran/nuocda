@@ -27,11 +27,11 @@ test('customer status lives once in header after title, without reminder text',a
  assert.doesNotMatch(css,/\.app-header\.has-profile-actions \.header-customer-meta\s*\{\s*display:none/);
 });
 
-test('debt reminder heading reflects selected as-of date and preserves FIFO explanation',async()=>{
+test('debt reminder heading reflects selected as-of date and preserves FIFO calculation without explanatory line',async()=>{
  const debt=await readFile(new URL('../src/modules/customers/debt-tab.js',import.meta.url),'utf8');
  assert.match(debt,/Nhắc nợ vào ngày <span data-age-date>/);
  assert.match(debt,/data-age-date.*textContent=formatDateStr\(asOf\)/);
  assert.doesNotMatch(debt,/Tuổi nợ đến/);
- assert.match(debt,/FIFO/);
+ assert.doesNotMatch(debt,/Ước tính theo quy ước trả nợ cũ trước/);
  assert.match(debt,/ageDebt\(full.entries,asOf\)/);
 });
