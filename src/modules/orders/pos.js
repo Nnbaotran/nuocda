@@ -198,15 +198,15 @@ export function mountPos(container, opts) {
     const t = total();
     const chips = quickAmounts(t);
     drawView(
-      html`<div class="mx-auto max-w-xl ${actionHost ? 'pos-edit-partial' : 'space-y-4'} ${pad()}">
+      html`<div class="mx-auto max-w-xl pos-partial ${pad()}">
         ${head(2, 'Khách trả bao nhiêu?')}
-        <p class="pos-partial-total text-lg text-muted">Tổng đơn <strong class="text-fg">${formatVND(t)}</strong></p>
+        <p class="pos-partial-total text-muted">Tổng đơn <strong class="text-fg">${formatVND(t)}</strong></p>
         <div class="pos-display" data-paid-display></div>
-        <p class="text-xl font-semibold" data-remain></p>
-        ${chips.length ? html`<div class="pos-partial-chips grid grid-cols-2 gap-2 sm:grid-cols-4">
-          ${chips.map((a) => html`<button type="button" class="pos-btn min-h-14 text-lg" data-amount="${a}">${formatVND(a)}</button>`)}
+        <p class="font-semibold" data-remain></p>
+        ${chips.length ? html`<div class="pos-partial-chips grid">
+          ${chips.map((a) => html`<button type="button" class="pos-btn" data-amount="${a}">${formatVND(a)}</button>`)}
         </div>` : ''}
-        <div class="pos-partial-keys grid grid-cols-3 gap-2">
+        <div class="pos-partial-keys grid grid-cols-3">
           ${KEYS.money.map((k) => html`<button type="button" class="pos-key" data-pkey="${k}" aria-label="${k === '⌫' ? 'Xoá 1 số' : k}">${k}</button>`)}
         </div>
         ${actionBar(html`<button type="button" class="pos-btn w-auto px-4" data-act="back-pay" aria-label="Quay lại">${icon('back', 'size-6')}</button>
@@ -222,7 +222,7 @@ export function mountPos(container, opts) {
     $('[data-paid-display]', container).textContent = formatVND(v);
     const r = $('[data-remain]', container);
     const ok = v > 0 && v < t;
-    r.className = `text-xl font-semibold ${ok ? 'text-warn' : 'text-bad'}`;
+    r.className = `font-semibold ${ok ? 'text-warn' : 'text-bad'}`;
     r.textContent = v <= 0 ? 'Bấm số tiền khách trả' : v >= t ? 'Số tiền phải nhỏ hơn tổng đơn (trả đủ thì chọn "Khách trả đủ")' : `Ghi nợ: ${formatVND(t - v)}`;
     $('[data-act="partial-ok"]', actionRoot).disabled = !ok;
   }
@@ -369,7 +369,6 @@ export function mountPos(container, opts) {
           refreshPick();
         }
         return;
-      case 'back-pick': return go('pick');
       case 'back-pay':
         if (st.step === 'confirm') readConfirmFields();
         return go('pick');
