@@ -7,19 +7,6 @@ import { cached } from '../../lib/cache.js';
 const ORDER_COLS = 'id, code, order_date, status, total, paid, note, cancel_reason, customer_id, customers(name)';
 
 
-export async function createOrder({ customerId, items, paid, note, orderDate }) {
-  const sb = await db();
-  const { data, error } = await sb.rpc('create_order', {
-    p_customer_id: customerId,
-    p_items: items,
-    p_paid: paid,
-    p_note: note ?? '',
-    p_order_date: orderDate ?? null,
-  });
-  if (error) throwFriendly(error, 'Không lưu được đơn hàng');
-  notifyDebtChanged();
-  return data; // { id, code, total, paid }
-}
 
 export async function updateOrder({ orderId, items, paid, note, orderDate }) {
   const sb = await db();
