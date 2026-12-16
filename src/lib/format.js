@@ -1,6 +1,6 @@
 // Định dạng tiền VND và ngày tháng kiểu Việt Nam. Không phụ thuộc trình duyệt (test được bằng Node).
 
-const TZ = 'Asia/Ho_Chi_Minh';
+import { dateTimePartsVN } from './dates.js';
 
 /** 1234567 -> "1.234.567" */
 export function groupThousands(n) {
@@ -26,19 +26,9 @@ export function parseMoney(text) {
   return Number.isSafeInteger(v) ? v : null;
 }
 
-const dateTimeVN = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
 function parts(date) {
   const d = date instanceof Date ? date : new Date(date);
-  if (Number.isNaN(d.getTime())) return null;
-  const p = Object.fromEntries(
-    dateTimeVN
-      .formatToParts(d)
-      .map((x) => [x.type, x.value]),
-  );
-  return p;
+  return Number.isNaN(d.getTime()) ? null : dateTimePartsVN(d);
 }
 
 /** -> "25/11/2026" (theo giờ Việt Nam) */
