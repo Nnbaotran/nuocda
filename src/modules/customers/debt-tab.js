@@ -85,7 +85,6 @@ export function renderDebtTab(panel, { customer }) {
     setHtml(
       ledgerEl,
       html`<div class="space-y-4">
-        <button class="btn-secondary w-full" data-debt-pdf>Tải PDF đối chiếu công nợ</button>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
           ${statCard('Nợ đầu kỳ', formatSignedVND(l.opening))}
           ${statCard('Phát sinh tăng', `+${formatVND(l.increase)}`, { cls: 'text-warn' })}
@@ -119,7 +118,7 @@ export function renderDebtTab(panel, { customer }) {
             </ul>`}
         ${pageControls(p)}
         <div class="card space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">Thống kê sản phẩm trong kỳ</h3><span class="text-xs text-muted">${orderCount} đơn còn hiệu lực</span></div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="min-w-0 flex-1 font-semibold">Thống kê sản phẩm trong kỳ</h3><div class="flex flex-wrap items-center gap-2"><span class="text-xs text-muted">${orderCount} đơn còn hiệu lực</span><button class="btn-secondary min-h-9 px-3 text-xs sm:text-sm" data-reminder-pdf>Xuất PDF</button></div></div>
           ${products.length?html`<div class="divide-y divide-fg/10">${products.map(r=>html`<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="font-medium break-words">${r.product_name}</p><p class="text-sm text-muted tabular-nums">${formatQty(r.quantity)} ${r.unit}</p></div><strong class="shrink-0 tabular-nums text-right">${formatVND(r.total)}</strong></div>`)}</div><div class="flex justify-between gap-3 border-t border-fg/10 pt-3 font-semibold"><span>Tổng tiền hàng</span><span class="tabular-nums text-right">${formatVND(salesTotal)}</span></div>`:emptyState('Không có sản phẩm bán trong kỳ')}
           <p class="text-xs text-muted">Tính toàn bộ đơn còn hiệu lực trong khoảng ngày, kể cả đơn đã trả đủ; không phụ thuộc trang đang xem.</p>
         </div>
@@ -218,7 +217,13 @@ export function renderDebtTab(panel, { customer }) {
 
   panel.addEventListener('click', async (e) => {
     const pager=e.target.closest('[data-page]');if(pager&&ledgerEl.contains(pager)&&!pager.disabled&&snapshot){page+=Number(pager.dataset.page);drawLedger();ledgerEl.scrollIntoView?.({block:'start'});return;}
-    const pdf=e.target.closest('[data-debt-pdf]');if(pdf){if(!snapshot||pdf.disabled)return;const s=snapshot;pdf.disabled=true;try{const {downloadDebtPDF}=await import('./debt-pdf.js');await downloadDebtPDF(customer,s.range,s.ledger);}catch(err){toast(err.message,'error');}finally{pdf.disabled=false;}return;}
+    const pdf=e.target.closest('[data-reminder-pdf]');
+    if(pdf){
+      if(!snapshot||pdf.disabled)return;
+      const s=snapshot;pdf.disabled=true;
+      try{const {downloadDebtReminderPDF}=await import('./debt-pdf.js');if(panel.isConnected&&s===snapshot)await downloadDebtReminderPDF(customer,s);}
+      catch(err){toast(err.message,'error');}finally{pdf.disabled=false;}return;
+    }
     if (e.target.closest('[data-pay]')) openPayment();
     if (e.target.closest('[data-edit-opening]')) openEditOpening();
     const c = e.target.closest('[data-cancel-pay]');
