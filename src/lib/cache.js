@@ -26,3 +26,19 @@ export function cached(key, ttlMs, load) {
 export function invalidate(...keys) { for (const k of keys) store.delete(k); }
 export function invalidatePrefix(prefix){for(const key of store.keys())if(key.startsWith(prefix))store.delete(key);}
 export function clearCache() { store.clear(); }
+
+// Scope only supersedable, read-only requests. Never use for transaction writes or shared cache loaders.
+export function latestRead(parent) {
+  let active;
+  const cancel = () => { active?.abort(); active = undefined; };
+  parent?.addEventListener('abort', cancel, { once: true });
+  return {
+    begin() {
+      cancel();
+      active = new AbortController();
+      if (parent?.aborted) active.abort();
+      return active.signal;
+    },
+    cancel,
+  };
+}
