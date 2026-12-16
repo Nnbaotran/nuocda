@@ -9,7 +9,7 @@ const RETURN_HOME = () => location.replace(location.origin + '/');
 
 export { recoveryLink } from '../../lib/router.js';
 
-export function validateNewPassword(password, repeat) {
+function validateNewPassword(password, repeat) {
   if (password.length < 8) return 'Mật khẩu cần ít nhất 8 ký tự.';
   if (password !== repeat) return 'Hai mật khẩu không giống nhau.';
   return '';

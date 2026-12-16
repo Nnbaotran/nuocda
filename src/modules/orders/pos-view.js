@@ -71,7 +71,7 @@ function visibleRows(rows) {
   return rows.filter(r => r.visible_in_pos !== false).map(({product_id,name,unit,is_active,price}) => ({product_id,name,unit,is_active,price}));
 }
 
-export async function loadPosData(customerId) {
+async function loadPosData(customerId) {
   const {customer,products,prices}=await loadCustomerWorkspace(customerId);
   const rows = visibleRows(buildPriceRows(products, prices));
   return { customer, rows };

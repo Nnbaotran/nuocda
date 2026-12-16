@@ -2,7 +2,7 @@ import { mountDateInputs } from './date-input.js';
 
 // Tiện ích DOM nhỏ gọn. Mọi dữ liệu chèn vào HTML đều được "escape" để chống chèn mã độc.
 
-export function escapeHtml(value) {
+function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

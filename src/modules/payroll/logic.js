@@ -49,7 +49,7 @@ export function sumUnits(records) {
  *   tháng: lương × công ÷ 30 (không phụ thuộc tháng)
  *   ngày : lương × công
  */
-export const MONTHLY_SALARY_DIVISOR = 30;
+const MONTHLY_SALARY_DIVISOR = 30;
 
 export function basePay(salaryType, salaryAmount, units) {
   return payWithDivisor(salaryType, salaryAmount, units, MONTHLY_SALARY_DIVISOR);

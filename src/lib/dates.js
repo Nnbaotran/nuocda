@@ -78,12 +78,14 @@ export function rangeToTimestamps(from, to) {
   };
 }
 
+/** Shared timezone formatter for display and date inputs. */
+export function dateTimePartsVN(date) {
+  return Object.fromEntries(dateTimeVN.formatToParts(date).map(x => [x.type, x.value]));
+}
+
 /** Giá trị cho <input type="datetime-local"> theo giờ VN: '2026-11-25T13:05' */
 export function toLocalInputVN(date = new Date()) {
-  const p = Object.fromEntries(
-    dateTimeVN.formatToParts(new Date(date))
-      .map((x) => [x.type, x.value]),
-  );
+  const p = dateTimePartsVN(new Date(date));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
