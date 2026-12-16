@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildPriceRows, diffPrices, matchCustomer, validateCustomer } from '../src/modules/customers/logic.js';
+import { buildPriceRows, customerMatcher, diffPrices, matchCustomer, validateCustomer } from '../src/modules/customers/logic.js';
 
 const products = [
   { id: 'p1', name: 'Đá viên', sku: 'DA-VIEN', unit: 'bao', price: 25000, is_active: true },
@@ -63,4 +63,11 @@ test('matchCustomer: tìm không dấu, theo SĐT', () => {
   assert.equal(matchCustomer(c, 'cho lon'), true);
   assert.equal(matchCustomer(c, 'xyz'), false);
   assert.equal(matchCustomer(c, ''), true);
+});
+
+test('prepared customer search preserves name, address and phone filters', () => {
+  const rows = [{name:'Đá Lệ Xuân',address:'Biên Hòa',phone:'090 123 4567'},{name:'Khách B',address:'Long Thành',phone:'091-555-1234'},{name:'Khách C'}];
+  for (const [q, expected] of [['',[0,1,2]], [' da le ',[0]], ['bien hoa',[0]], ['123-4567',[0]], ['long thanh',[1]], ['555',[1]], ['zz',[]]]) {
+    assert.deepEqual(rows.filter(customerMatcher(q)),expected.map(i=>rows[i]));
+  }
 });
