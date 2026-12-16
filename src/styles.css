@@ -269,6 +269,18 @@
     .app-header.has-profile-actions .app-page-title { font-size:.9375rem; display:block; white-space:nowrap; text-overflow:ellipsis; }
   }
   .customer-profile .price-config-row .input { min-height:2.5rem; padding-block:.25rem; }
+  /* Embedded customer POS has less vertical room than the standalone POS. */
+  .customer-profile .pos-product-grid { gap:.5rem; }
+  .customer-profile .pos-product-grid .pos-tile {
+    min-height:6rem;
+    padding:.625rem;
+    gap:.25rem;
+  }
+  @media (min-width:768px) {
+    .customer-profile .pos-product-grid .pos-tile {
+      min-height:clamp(6.5rem, calc((100dvh - var(--app-page-top) - 19rem) / 2), 8.5rem);
+    }
+  }
   .modal-compact > header, .modal-compact > footer { padding:.5rem .875rem; }
   .modal-compact > .overflow-y-auto { padding:.5rem .875rem; max-height:none; }
   .employee-form .input { min-height:2.5rem; }
