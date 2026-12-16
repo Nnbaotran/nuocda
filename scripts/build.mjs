@@ -95,7 +95,7 @@ if (serve) {
   // R04: conservative source inventory. Candidates are evidence for review, never automatic deletions.
   const sourceText = sources.map(path => ({ path: relative(root, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') }));
   const testText = existsSync(resolve(root, 'tests')) ? walk(resolve(root, 'tests')).map(p => readFileSync(p, 'utf8')).join('\n') : '';
-  const names = (text, name) => (text.match(new RegExp('\\b' + name.replace(/[$]/g, '\\  console.log('[unslop-audit] ' + JSON.stringify({ sourceFiles: sources.length, bundledSourceFiles: sources.length - unbundled.length, unbundled, jsBytes: bytes }));') + '\\b', 'g')) || []).length;
+  const names = (text, name) => (text.match(new RegExp('\\b' + name + '\\b', 'g')) || []).length;
   const exportCandidates = [], localCandidates = [];
   for (const file of sourceText) {
     const other = sourceText.filter(f => f !== file).map(f => f.text).join('\n');
