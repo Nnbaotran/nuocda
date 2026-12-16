@@ -130,6 +130,7 @@ export function renderOrderDetail(root, { params, signal }) {
       return toast(err.message, 'error');
     }
     const { el, close } = openModal({ title: `Sửa đơn ${order.code}`, wide: true, autoFocus: false, body: html`<div data-editor></div>` });
+    $('.modal-panel', el).classList.add('pos-editor-panel');
     const footer = $('footer', el);
     footer.className = 'pos-editor-footer';
     footer.replaceChildren(); // POS owns actions, outside the scrollable modal body.

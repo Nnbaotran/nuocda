@@ -27,7 +27,7 @@ test('POS actual render and click path: partial payment, keypad, quick amount, c
  try{
   for(const [k,v] of Object.entries({navigator:{vibrate(){}},window:{scrollTo(){}},document:{},crypto:{randomUUID:()=> 'qa-id'}}))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
   const f=fixture();await f.click({tile:'ice'});await f.click({pay:'partial'});
-  assert.match(f.root.markup,/Khách trả bao nhiêu/);assert.match(f.root.markup,/data-pkey="000"/);
+  assert.match(f.root.markup,/Khách trả bao nhiêu/);assert.ok(!f.root.markup.includes('pos-edit-partial'));assert.match(f.root.markup,/data-pkey="000"/);
   assert.equal(f.map.get('[data-act="partial-ok"]').disabled,true);
   for(const k of ['3','0','000'])await f.click({pkey:k});
   assert.equal(f.map.get('[data-remain]').textContent,'Ghi nợ: 70.000 ₫');
@@ -39,6 +39,7 @@ test('POS actual render and click path: partial payment, keypad, quick amount, c
   const edit=fixture('edit');await edit.click({pay:'partial'});assert.equal(edit.map.get('[data-paid-display]').textContent,'20.000 ₫');
   for(const [pay,expected] of [['full',100000],['debt',0],['partial',20000]]){
    const e=fixture('edit',true);assert.ok(e.hasFooter());await e.click({pay});assert.ok(e.hasFooter());
+   assert.match(e.root.markup,pay==='partial'?/pos-edit-partial/:/pos-edit-confirm/);
    if(pay==='partial'){assert.equal(e.map.get('[data-paid-display]').textContent,'20.000 ₫');await e.click({act:'partial-ok'});assert.ok(e.hasFooter());}
    assert.match(e.root.markup,/Lưu thay đổi/);await e.click({act:'save'});assert.equal(e.saved.length,1);assert.equal(e.saved[0].paid,expected);
   }

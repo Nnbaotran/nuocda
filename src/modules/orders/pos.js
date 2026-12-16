@@ -198,15 +198,15 @@ export function mountPos(container, opts) {
     const t = total();
     const chips = quickAmounts(t);
     drawView(
-      html`<div class="mx-auto max-w-xl space-y-4 ${pad()}">
+      html`<div class="mx-auto max-w-xl ${actionHost ? 'pos-edit-partial' : 'space-y-4'} ${pad()}">
         ${head(2, 'Khách trả bao nhiêu?')}
-        <p class="text-lg text-muted">Tổng đơn <strong class="text-fg">${formatVND(t)}</strong></p>
+        <p class="pos-partial-total text-lg text-muted">Tổng đơn <strong class="text-fg">${formatVND(t)}</strong></p>
         <div class="pos-display" data-paid-display></div>
         <p class="text-xl font-semibold" data-remain></p>
-        ${chips.length ? html`<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        ${chips.length ? html`<div class="pos-partial-chips grid grid-cols-2 gap-2 sm:grid-cols-4">
           ${chips.map((a) => html`<button type="button" class="pos-btn min-h-14 text-lg" data-amount="${a}">${formatVND(a)}</button>`)}
         </div>` : ''}
-        <div class="grid grid-cols-3 gap-2">
+        <div class="pos-partial-keys grid grid-cols-3 gap-2">
           ${KEYS.money.map((k) => html`<button type="button" class="pos-key" data-pkey="${k}" aria-label="${k === '⌫' ? 'Xoá 1 số' : k}">${k}</button>`)}
         </div>
         ${actionBar(html`<button type="button" class="pos-btn w-auto px-4" data-act="back-pay" aria-label="Quay lại">${icon('back', 'size-6')}</button>
@@ -234,9 +234,9 @@ export function mountPos(container, opts) {
     const lines = cartLines(st.cart, rows);
     const payText = { full: 'Khách trả đủ', debt: 'Ghi nợ hết', partial: 'Trả một phần' }[st.pay];
     drawView(
-      html`<div class="mx-auto max-w-xl space-y-5 ${pad()}">
+      html`<div class="mx-auto max-w-xl ${actionHost ? 'pos-edit-confirm' : 'space-y-5'} ${pad()}">
         ${head(3, 'Kiểm tra lại rồi bấm Lưu')}
-        <div class="card space-y-3 p-5">
+        <div class="pos-confirm-card card space-y-3 p-5">
           <p class="text-lg text-muted">Khách: <strong class="text-2xl text-fg">${customer.name}</strong></p>
           <ul class="divide-y divide-fg/10 border-y border-fg/10">
             ${lines.map((l) => html`<li class="flex items-baseline justify-between gap-3 py-3">
