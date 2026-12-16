@@ -29,7 +29,8 @@ test('customer status lives once in header after title, without reminder text',a
 
 test('debt reminder heading reflects selected as-of date and preserves FIFO explanation',async()=>{
  const debt=await readFile(new URL('../src/modules/customers/debt-tab.js',import.meta.url),'utf8');
- assert.match(debt,/Nhắc nợ vào ngày \$\{formatDateStr\(asOf\)\}/);
+ assert.match(debt,/Nhắc nợ vào ngày <span data-age-date>/);
+ assert.match(debt,/data-age-date.*textContent=formatDateStr\(asOf\)/);
  assert.doesNotMatch(debt,/Tuổi nợ đến/);
  assert.match(debt,/FIFO/);
  assert.match(debt,/ageDebt\(full.entries,asOf\)/);

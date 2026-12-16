@@ -12,29 +12,27 @@ import { balanceLabel, buildLedger } from '../orders/logic.js';
 import { setOpeningDebt } from './api.js';
 import { openingDebtFields, readOpeningDebt } from './forms.js';
 
-const TONE = { debt: 'text-warn', credit: 'text-good', clear: 'text-good' };
-
 export function renderDebtTab(panel, { customer }) {
   let range = null;
   let balance = 0;
-  let snapshot=null,page=1;
+  let snapshot=null,page=1,pageSize=5;
 
   setHtml(
     panel,
     html`<div class="space-y-4">
-      <div class="card flex flex-wrap items-center gap-3">
-        <div class="min-w-0 flex-1">
-          <p class="text-sm text-muted">Công nợ hiện tại</p>
-          <p class="text-2xl font-bold tabular-nums" data-balance>…</p>
+      <div data-range></div>
+      <div class="card space-y-2">
+        <h3 class="font-semibold">Nhắc nợ vào ngày <span data-age-date></span></h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div class="contents" data-age></div>
+          <button type="button" class="btn-primary min-h-14 w-full self-stretch" data-pay>${icon('wallet', 'size-4')} Khách thanh toán nợ</button>
         </div>
-        <button class="btn-primary" data-pay>${icon('wallet', 'size-4')} Khách trả nợ</button>
-        <div class="flex w-full items-center justify-between gap-2 border-t border-fg/10 pt-3 text-sm">
-          <span class="text-muted">Nợ cũ (trước khi dùng app): <strong class="text-fg tabular-nums" data-opening-amt></strong></span>
+        <p class="text-xs text-muted">Ước tính theo quy ước trả nợ cũ trước (FIFO), không phải hạn thanh toán.</p>
+        <div class="flex items-center justify-between gap-2 border-t border-fg/10 pt-2 text-sm">
+          <span class="text-muted">Nợ cũ: <strong class="text-fg tabular-nums" data-opening-amt></strong></span>
           <button class="font-medium text-accent-ink hover:underline" data-edit-opening>Sửa nợ cũ</button>
         </div>
       </div>
-      <div data-range></div>
-      <div data-age></div>
       <div data-ledger>${loadingState(3)}</div>
     </div>`,
   );
@@ -47,25 +45,13 @@ export function renderDebtTab(panel, { customer }) {
   };
   showOpening();
 
-  async function loadBalance() {
-    try {
-      balance = (await customerBalances(customer.id)).get(customer.id) ?? 0;
-      if (!panel.isConnected) return;
-      const l = balanceLabel(balance);
-      const el = $('[data-balance]', panel);
-      el.textContent = l.text;
-      el.className = `text-2xl font-bold tabular-nums ${TONE[l.tone]}`;
-    } catch {
-      /* phần sổ bên dưới sẽ báo lỗi */
-    }
-  }
-
   let requestId = 0;
   async function loadLedger() {
     const id = ++requestId;
     snapshot=null;page=1;setHtml($('[data-age]',panel),loadingState(1));
     setHtml(ledgerEl, loadingState(3));
     const asOf=range.to??todayVN();
+    $('[data-age-date]',panel).textContent=formatDateStr(asOf);
     const selected=customerDebtWorkspace(customer.id,range.from,range.to);
     const fullRequest=(range.from===null&&range.to===asOf?selected:customerLedger(customer.id,null,asOf)).then(value=>({value}),error=>({error}));
     try {
@@ -73,7 +59,7 @@ export function renderDebtTab(panel, { customer }) {
       if (id !== requestId || !ledgerEl.isConnected) return;
       const l=buildLedger(data.opening,data.entries);snapshot={ledger:l,range:{...range},products:data.products,orderCount:data.order_count,salesTotal:data.sales_total};drawLedger();
       try{const result=await fullRequest;if(result.error)throw result.error;const full=result.value;if(id!==requestId||!ledgerEl.isConnected)return;const a=ageDebt(full.entries,asOf);if(a.total!==Math.max(l.closing,0)||a.credit!==Math.max(-l.closing,0))throw Error('Số liệu đã thay đổi, tải lại để đối chiếu');
-      setHtml($('[data-age]',panel),html`<div class="card space-y-2"><h3 class="font-semibold">Nhắc nợ vào ngày ${formatDateStr(asOf)}</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${['0–7 ngày','8–15 ngày','16–30 ngày','31–60 ngày','Trên 60 ngày'].map((label,i)=>statCard(label,formatVND(a.buckets[i])))}</div><p class="text-xs text-muted">Ước tính theo quy ước trả nợ cũ trước (FIFO), không phải hạn thanh toán.</p></div>`);}catch(e){if(id===requestId&&ledgerEl.isConnected)setHtml($('[data-age]',panel),errorState(e.message,loadLedger));}
+      setHtml($('[data-age]',panel),html`${['0–7 ngày','8–15 ngày','16–30 ngày','31–60 ngày','Trên 60 ngày'].map((label,i)=>statCard(label,formatVND(a.buckets[i])))}`);}catch(e){if(id===requestId&&ledgerEl.isConnected)setHtml($('[data-age]',panel),errorState(e.message,loadLedger));}
     } catch (err) {
       if (id === requestId && ledgerEl.isConnected) {setHtml(ledgerEl, errorState(err.message, loadLedger));setHtml($('[data-age]',panel),'');}
     }
@@ -81,7 +67,7 @@ export function renderDebtTab(panel, { customer }) {
 
   function drawLedger() {
     if(!snapshot)return;
-    const {ledger:l,products,orderCount,salesTotal}=snapshot,p=pageSlice(l.rows,page,10);page=p.page;
+    const {ledger:l,products,orderCount,salesTotal}=snapshot;
     setHtml(
       ledgerEl,
       html`<div class="space-y-4">
@@ -91,6 +77,22 @@ export function renderDebtTab(panel, { customer }) {
           ${statCard('Phát sinh giảm', `−${formatVND(l.decrease)}`, { cls: 'text-good' })}
           ${statCard('Nợ cuối kỳ', formatSignedVND(l.closing), { cls: l.closing > 0 ? 'text-warn' : 'text-good' })}
         </div>
+        <div class="card space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="min-w-0 flex-1 font-semibold">Thống kê sản phẩm trong kỳ</h3><div class="flex flex-wrap items-center gap-2"><span class="text-xs text-muted">${orderCount} đơn còn hiệu lực</span><button class="btn-secondary min-h-9 px-3 text-xs sm:text-sm" data-reminder-pdf>Xuất PDF</button></div></div>
+          ${products.length?html`<div class="divide-y divide-fg/10">${products.map(r=>html`<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="font-medium break-words">${r.product_name}</p><p class="text-sm text-muted tabular-nums">${formatQty(r.quantity)} ${r.unit}</p></div><strong class="shrink-0 tabular-nums text-right">${formatVND(r.total)}</strong></div>`)}</div><div class="flex justify-between gap-3 border-t border-fg/10 pt-3 font-semibold"><span>Tổng tiền hàng</span><span class="tabular-nums text-right">${formatVND(salesTotal)}</span></div>`:emptyState('Không có sản phẩm bán trong kỳ')}
+          <p class="text-xs text-muted">Tính toàn bộ đơn còn hiệu lực trong khoảng ngày, kể cả đơn đã trả đủ; không phụ thuộc trang đang xem.</p>
+        </div>
+        <div data-ledger-list></div>
+      </div>`,
+    );
+    drawRows();
+  }
+
+  function drawRows(){
+    if(!snapshot)return;
+    const l=snapshot.ledger,p=pageSlice(l.rows,page,pageSize);page=p.page;
+    setHtml($('[data-ledger-list]',ledgerEl),html`<div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">Danh sách đơn và thu nợ</h3><button type="button" class="btn-secondary min-h-9 px-3 text-xs sm:text-sm" data-page-size>Xem ${pageSize===5?10:5} dòng/trang</button></div>
         ${l.rows.length === 0
           ? emptyState('Không có phát sinh trong khoảng ngày này')
           : html`<ul class="divide-y divide-fg/5 overflow-hidden rounded-2xl border border-fg/10 bg-surface/70">
@@ -117,13 +119,7 @@ export function renderDebtTab(panel, { customer }) {
               )}
             </ul>`}
         ${pageControls(p)}
-        <div class="card space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="min-w-0 flex-1 font-semibold">Thống kê sản phẩm trong kỳ</h3><div class="flex flex-wrap items-center gap-2"><span class="text-xs text-muted">${orderCount} đơn còn hiệu lực</span><button class="btn-secondary min-h-9 px-3 text-xs sm:text-sm" data-reminder-pdf>Xuất PDF</button></div></div>
-          ${products.length?html`<div class="divide-y divide-fg/10">${products.map(r=>html`<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="font-medium break-words">${r.product_name}</p><p class="text-sm text-muted tabular-nums">${formatQty(r.quantity)} ${r.unit}</p></div><strong class="shrink-0 tabular-nums text-right">${formatVND(r.total)}</strong></div>`)}</div><div class="flex justify-between gap-3 border-t border-fg/10 pt-3 font-semibold"><span>Tổng tiền hàng</span><span class="tabular-nums text-right">${formatVND(salesTotal)}</span></div>`:emptyState('Không có sản phẩm bán trong kỳ')}
-          <p class="text-xs text-muted">Tính toàn bộ đơn còn hiệu lực trong khoảng ngày, kể cả đơn đã trả đủ; không phụ thuộc trang đang xem.</p>
-        </div>
-      </div>`,
-    );
+      </div>`);
   }
 
   function openPayment() {
@@ -211,12 +207,12 @@ export function renderDebtTab(panel, { customer }) {
   }
 
   function refreshAll() {
-    loadBalance();
     loadLedger();
   }
 
   panel.addEventListener('click', async (e) => {
-    const pager=e.target.closest('[data-page]');if(pager&&ledgerEl.contains(pager)&&!pager.disabled&&snapshot){page+=Number(pager.dataset.page);drawLedger();ledgerEl.scrollIntoView?.({block:'start'});return;}
+    const size=e.target.closest('[data-page-size]');if(size&&ledgerEl.contains(size)&&snapshot){pageSize=pageSize===5?10:5;page=1;drawRows();return;}
+    const pager=e.target.closest('[data-page]');if(pager&&ledgerEl.contains(pager)&&!pager.disabled&&snapshot){page+=Number(pager.dataset.page);drawRows();$('[data-ledger-list]',ledgerEl).scrollIntoView?.({block:'start'});return;}
     const pdf=e.target.closest('[data-reminder-pdf]');
     if(pdf){
       if(!snapshot||pdf.disabled)return;
@@ -224,7 +220,13 @@ export function renderDebtTab(panel, { customer }) {
       try{const {downloadDebtReminderPDF}=await import('./debt-pdf.js');if(panel.isConnected&&s===snapshot)await downloadDebtReminderPDF(customer,s);}
       catch(err){toast(err.message,'error');}finally{pdf.disabled=false;}return;
     }
-    if (e.target.closest('[data-pay]')) openPayment();
+    const pay=e.target.closest('[data-pay]');
+    if(pay){
+      if(pay.disabled)return;pay.disabled=true;
+      try{const current=await customerBalances(customer.id);if(!panel.isConnected)return;balance=current.get(customer.id)??0;openPayment();}
+      catch(err){if(panel.isConnected)toast(err.message,'error');}finally{pay.disabled=false;}
+      return;
+    }
     if (e.target.closest('[data-edit-opening]')) openEditOpening();
     const c = e.target.closest('[data-cancel-pay]');
     if (c) onCancelPayment(c.dataset.cancelPay, Number(c.dataset.amount));
