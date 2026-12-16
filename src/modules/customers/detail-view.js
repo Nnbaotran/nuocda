@@ -18,7 +18,6 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
   const state = { customer: null, rows: [], tab: TABS.some((t) => t.id === params.tab) ? params.tab : 'gia-ban', dirty: 0 };
 
   setHtml(root, html`<section class="customer-profile space-y-2">
-    <a href="#/khach-hang" class="inline-flex min-h-8 items-center gap-1 text-sm text-muted hover:text-fg">‹ Danh sách khách</a>
     <div data-body>${loadingState(2)}</div>
   </section>`);
   const section = $('section', root);

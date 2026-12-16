@@ -42,6 +42,7 @@ export function renderShell(root, routes) {
       <header class="glass-nav app-header">
         <div class="app-header-inner mx-auto flex max-w-5xl items-center gap-2 px-3 md:px-5">
           <img src="/assets/logo-v5.svg" alt="" class="app-header-logo size-8 shrink-0 md:hidden" />
+          <a href="#/khach-hang" class="btn-icon shrink-0" data-header-back hidden style="display:none" aria-label="Quay lại danh sách khách" title="Quay lại danh sách khách">${icon('back')}</a>
           <h1 class="app-page-title min-w-0 flex-1 font-semibold text-fg" data-page-title>${APP_NAME}</h1>
           <div class="header-customer-meta hidden" data-header-meta></div>
           <button type="button" class="btn-secondary shrink-0 px-2 text-sm" data-header-action hidden style="display:none">Đổi khách</button>
@@ -131,6 +132,8 @@ export function renderShell(root, routes) {
   $('[data-logout]', root)?.addEventListener('click', logout);
 
   const titleEl = $('[data-page-title]', root);
+  const backEl = $('[data-header-back]', root);
+  const logoEl = $('.app-header-logo', root);
   const actionEl = $('[data-header-action]', root);
   const headerEl = $('.app-header', root);
   const metaEl = $('[data-header-meta]', root);
@@ -169,6 +172,10 @@ export function renderShell(root, routes) {
     setHeader,
     setActive(route) {
       activePath = route.navPath;
+      const customerProfile = route.path === '/khach-hang/:id' || route.path === '/khach-hang/:id/:tab';
+      backEl.hidden = !customerProfile;
+      backEl.style.display = customerProfile ? '' : 'none';
+      logoEl.classList.toggle('hidden', customerProfile);
       closeMenu();
       void refreshReminders();
       setHeader(route.label, null);
