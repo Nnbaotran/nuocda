@@ -98,11 +98,18 @@ export async function settlePayroll(closeDate,rows,requestId) {
   invalidateHomeTasks('attendance','payroll','schedule');
   return data;
 }
-export async function recordAdvance(employeeId,amount,requestId) {
+export async function recordAdvance(employeeId,amount,requestId,paidOn) {
   const sb=await db();
-  const {data,error}=await sb.rpc('record_salary_advance',{p_employee_id:employeeId,p_amount:amount,p_request_id:requestId});
+  const {data,error}=await sb.rpc('record_salary_advance_on',{p_employee_id:employeeId,p_amount:amount,p_request_id:requestId,p_paid_on:paidOn});
   if(error) throwFriendly(error,'Không ghi được ứng lương');
+  invalidateHomeTasks('payroll');
   return data;
+}
+export async function deleteAdvance(id) {
+  const sb=await db();
+  const {error}=await sb.rpc('delete_salary_advance',{p_id:id});
+  if(error) throwFriendly(error,'Không xoá được ứng lương');
+  invalidateHomeTasks('payroll');
 }
 export async function listAdvances(from,to) {
   const sb=await db();
