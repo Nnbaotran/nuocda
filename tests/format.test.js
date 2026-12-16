@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { toLocalInputVN } from '../src/lib/dates.js';
 import { formatDate, formatDateTime, formatVND, groupThousands, parseMoney } from '../src/lib/format.js';
 
 test('formatVND: dấu chấm ngăn cách hàng nghìn + ký hiệu ₫', () => {
@@ -47,4 +48,17 @@ test('formatQty / formatSignedVND', () => {
   assert.equal(formatQty('10.00'), '10');
   assert.equal(formatSignedVND(-100000), '−100.000 ₫');
   assert.equal(formatSignedVND(5000), '5.000 ₫');
+});
+
+test('shared VN formatter preserves midnight and invalid date handling', () => {
+  for (const [input, local, display] of [
+    ['2026-12-31T16:59:00Z', '2026-12-31T23:59', '31/12/2026 23:59'],
+    ['2026-12-31T17:00:00Z', '2027-01-01T00:00', '01/01/2027 00:00'],
+    ['2026-12-16T08:45:00Z', '2026-12-16T15:45', '16/12/2026 15:45'],
+  ]) {
+    assert.equal(toLocalInputVN(input), local);
+    assert.equal(formatDateTime(new Date(input)), display);
+  }
+  assert.equal(formatDateTime('invalid'), '');
+  assert.throws(() => toLocalInputVN('invalid'), RangeError);
 });
