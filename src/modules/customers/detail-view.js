@@ -43,17 +43,11 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
   }
 
   function profileInfo(c) {
-    const hasDetails=Boolean(c.phone||c.address||c.note);
-    return html`<div class="${hasDetails?'card p-3':'px-1 xl:hidden'}">
-      <div class="flex flex-wrap items-center gap-2 text-xs text-muted xl:hidden">
-        <span>Nhắc: ${c.reminder_days?.length?c.reminder_days.join(', '):'Chưa bật'}</span>
-        <span class="${c.is_active?'badge-green':'badge-gray'}">${c.is_active?'Đang giao dịch':'Ngừng giao dịch'}</span>
-      </div>
-      ${hasDetails?html`<div class="space-y-0.5 text-sm text-muted">
-        ${c.phone?html`<p><a class="text-accent-ink hover:underline" href="tel:${c.phone.replace(/[^0-9+]/g,'')}">${c.phone}</a></p>`:''}
-        ${c.address?html`<p>${c.address}</p>`:''}
-        ${c.note?html`<p class="text-subtle italic">${c.note}</p>`:''}
-      </div>`:''}
+    if(!c.phone&&!c.address&&!c.note)return '';
+    return html`<div class="card p-3 space-y-0.5 text-sm text-muted">
+      ${c.phone?html`<p><a class="text-accent-ink hover:underline" href="tel:${c.phone.replace(/[^0-9+]/g,'')}">${c.phone}</a></p>`:''}
+      ${c.address?html`<p>${c.address}</p>`:''}
+      ${c.note?html`<p class="text-subtle italic">${c.note}</p>`:''}
     </div>`;
   }
 

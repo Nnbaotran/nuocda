@@ -14,3 +14,13 @@ test('customer actions are next to bell, cleared on route changes, toggle outsid
  assert.match(detail,/await deleteCustomer\(c.id\)/);
  assert.match(detail,/await updateCustomer\(c.id, \{ is_active: !stop \}\)/);
 });
+
+test('customer metadata lives once in header after title, status before reminder',async()=>{
+ const shell=await readFile(new URL('../src/modules/layout/shell.js',import.meta.url),'utf8');
+ const detail=await readFile(new URL('../src/modules/customers/detail-view.js',import.meta.url),'utf8');
+ const css=await readFile(new URL('../src/styles.css',import.meta.url),'utf8');
+ assert.match(shell,/<h1[^>]*data-page-title[^>]*>[\s\S]*?<\/h1>\s*<div class="header-customer-meta hidden" data-header-meta>/);
+ assert.match(shell,/if \(meta\) setHtml\(metaEl, html`<span[^>]*>[\s\S]*?Đang giao dịch[\s\S]*?<\/span><span class="header-reminder"/);
+ assert.doesNotMatch(detail,/Nhắc:|Đang giao dịch/);
+ assert.doesNotMatch(css,/\.app-header\.has-profile-actions \.header-customer-meta\s*\{\s*display:none/);
+});

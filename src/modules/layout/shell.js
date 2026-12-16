@@ -43,8 +43,10 @@ export function renderShell(root, routes) {
         <div class="app-header-inner mx-auto flex max-w-5xl items-center gap-2 px-3 md:px-5">
           <img src="/assets/logo-v5.svg" alt="" class="app-header-logo size-8 shrink-0 md:hidden" />
           <a href="#/khach-hang" class="btn-icon shrink-0" data-header-back hidden style="display:none" aria-label="Quay lại danh sách khách" title="Quay lại danh sách khách">${icon('back')}</a>
-          <h1 class="app-page-title min-w-0 flex-1 font-semibold text-fg" data-page-title>${APP_NAME}</h1>
-          <div class="header-customer-meta hidden" data-header-meta></div>
+          <div class="header-title-group min-w-0 flex-1">
+            <h1 class="app-page-title min-w-0 font-semibold text-fg" data-page-title>${APP_NAME}</h1>
+            <div class="header-customer-meta hidden" data-header-meta></div>
+          </div>
           <button type="button" class="btn-secondary shrink-0 px-2 text-sm" data-header-action hidden style="display:none">Đổi khách</button>
           <div class="hidden shrink-0 items-center" data-profile-actions>
             <button type="button" class="btn-icon" data-profile-edit aria-label="Sửa hồ sơ" title="Sửa hồ sơ">${icon('edit')}</button>
@@ -153,7 +155,7 @@ export function renderShell(root, routes) {
     profileDelete.onclick = hasProfileActions ? meta.remove : null;
     metaEl.classList.toggle('hidden', !meta);
     headerEl.classList.toggle('has-meta', Boolean(meta));
-    if (meta) setHtml(metaEl, html`<span class="header-reminder" title="Ngày nhắc nợ: ${meta.reminder}">Nhắc: ${meta.reminder}</span><span class="${meta.active ? 'badge-green' : 'badge-gray'}">${meta.active ? 'Đang giao dịch' : 'Ngừng giao dịch'}</span>`);
+    if (meta) setHtml(metaEl, html`<span class="${meta.active ? 'badge-green' : 'badge-gray'}">${meta.active ? 'Đang giao dịch' : 'Ngừng giao dịch'}</span><span class="header-reminder" title="Ngày nhắc nợ: ${meta.reminder}">Nhắc: ${meta.reminder}</span>`);
     else metaEl.replaceChildren();
     titleEl.textContent = title;
     titleEl.title = title;
