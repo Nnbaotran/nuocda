@@ -74,7 +74,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
       ${profileInfo(c)}
       <div class="flex items-stretch gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1">
       <div class="flex min-w-0 flex-1 gap-1" role="tablist" aria-label="Thẻ hồ sơ khách">
-        ${TABS.map((t) => html`<button role="tab" class="min-h-11 min-w-0 flex-1 rounded-xl text-xs sm:text-sm font-medium transition ${t.id === state.tab ? 'bg-gradient-to-r from-accent/15 to-accent/5 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}" aria-selected="${t.id === state.tab ? 'true' : 'false'}" data-tab="${t.id}">${t.label}</button>`)}
+        ${TABS.map((t) => html`<button role="tab" class="min-h-11 min-w-0 flex-1 rounded-xl text-xs sm:text-sm font-medium transition ${t.id === state.tab ? 'bg-accent/10 text-fg ring-1 ring-accent/30' : 'text-muted hover:text-fg'}" aria-selected="${t.id === state.tab ? 'true' : 'false'}" data-tab="${t.id}">${t.label}</button>`)}
       </div>
       <button type="button" class="min-h-11 shrink-0 max-w-[34%] rounded-xl border border-fg/10 px-2 text-xs sm:text-sm font-medium leading-tight hover:bg-fg/5 ${c.is_active?'text-bad':'text-good'}" data-toggle>${c.is_active ? 'Ngừng giao dịch' : 'Giao dịch lại'}</button>
       </div>

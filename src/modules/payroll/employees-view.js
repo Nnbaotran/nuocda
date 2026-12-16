@@ -52,7 +52,7 @@ export function renderEmployees(root, { signal } = {}) {
         ${rows.map(
           (e) => html`<li class="card ${e.is_active ? '' : 'opacity-60'}">
             <div class="flex items-start gap-3">
-              <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent/15 to-accent/5 font-semibold text-fg">${e.name.trim().charAt(0).toUpperCase()}</span>
+              <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 font-semibold text-fg">${e.name.trim().charAt(0).toUpperCase()}</span>
               <div class="min-w-0 flex-1">
                 <p class="truncate font-semibold text-fg">${e.name}</p>
                 <p class="truncate text-xs text-subtle">${[e.position, e.phone].filter(Boolean).join(' · ') || 'Chưa có chức vụ'}</p>

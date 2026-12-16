@@ -28,7 +28,7 @@
 
 :root {
   color-scheme: light;
-  --c-page: #eaf4fc;
+  --c-page: #f4f6f8;
   --c-surface: #ffffff;
   --c-field: #ffffff;
   --c-fg: #142b43;
@@ -38,15 +38,13 @@
   --c-faint: #7792a9;
   --c-accent: #226bb5;
   --c-accent-2: #185796;
-  --c-accent-ink: #185796; /* chữ đỏ đủ tương phản trên nền trắng */
+  --c-accent-ink: #185796; /* xanh đậm đủ tương phản trên nền trắng */
   --c-good: #047857;
   --c-warn: #b45309;
   --c-bad: #be123c;
   --c-info: #6d28d9;
   --c-cool: #0369a1;
-  --c-glow-1: rgba(93, 183, 244, .27);
-  --c-glow-2: rgba(163, 220, 247, .30);
-  --c-shadow: rgba(36, 91, 133, .10);
+  --c-shadow: rgba(20, 43, 67, .10);
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
   --app-safe-left: env(safe-area-inset-left, 0px);
@@ -74,11 +72,6 @@
   }
   body {
     @apply min-h-dvh bg-page font-sans text-fg-2 antialiased;
-    /* Ánh sáng xanh tĩnh, không animation nền. */
-    background-image:
-      radial-gradient(50rem 36rem at 105% -10%, var(--c-glow-1), transparent 62%),
-      radial-gradient(46rem 34rem at -10% 105%, var(--c-glow-2), transparent 62%);
-    background-attachment: scroll;
   }
   /* Lock only the page while a dialog is mounted; dialog content remains scrollable. */
   html.modal-scroll-locked, html.modal-scroll-locked body {
@@ -96,11 +89,11 @@
 
 @layer components {
   .gradient-text {
-    @apply bg-gradient-to-r from-accent to-accent-2 bg-clip-text text-transparent;
+    @apply text-accent-ink;
   }
   .card {
     min-width: 0;
-    @apply rounded-3xl border border-white/90 bg-surface/85 p-4;
+    @apply rounded-2xl border border-fg/10 bg-surface p-4;
     box-shadow: 0 2px 6px var(--c-shadow);
   }
   .card-hover {
@@ -112,7 +105,7 @@
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-gradient-to-r from-accent to-accent-2 text-white shadow-lg shadow-accent/25 hover:-translate-y-px hover:brightness-105 active:translate-y-0 active:scale-[0.98];
+    @apply bg-accent text-white hover:-translate-y-px hover:brightness-105 active:translate-y-0 active:scale-[0.98];
   }
   .btn-secondary {
     @apply border border-fg/12 bg-surface/90 text-fg-2 hover:-translate-y-px hover:bg-fg/5 active:translate-y-0 active:scale-[0.98];
@@ -125,10 +118,10 @@
     @apply inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-bold transition duration-150 select-none hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-success {
-    @apply bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-500;
+    @apply bg-emerald-600 text-white hover:bg-emerald-500;
   }
   .btn-info {
-    @apply bg-sky-600 text-white shadow-lg shadow-sky-600/25 hover:bg-sky-500;
+    @apply bg-sky-600 text-white hover:bg-sky-500;
   }
   .pos-btn {
     @apply border-2 border-fg/15 bg-surface text-fg hover:bg-fg/5;
@@ -196,17 +189,17 @@
   }
 
   .table-wrap {
-    @apply overflow-x-auto rounded-2xl border border-fg/10 bg-surface/85;
+    @apply overflow-x-auto rounded-2xl border border-fg/10 bg-surface;
     max-width: 100%;
   }
   .table {
     @apply w-full text-left text-sm;
   }
   .table th {
-    @apply bg-fg/[0.04] px-4 py-3 text-xs font-semibold tracking-wide text-muted uppercase;
+    @apply bg-fg/[0.04] px-3 py-2 text-sm font-medium text-muted;
   }
   .table td {
-    @apply border-t border-fg/8 px-4 py-3 align-middle;
+    @apply border-t border-fg/8 px-3 py-2 align-middle;
   }
   .table tbody tr {
     @apply transition hover:bg-fg/[0.03];
@@ -239,11 +232,10 @@
   @media (pointer: coarse) {
     .sidebar-menu .nav-link, .sidebar-account .nav-link { min-height: 2.75rem; }
   }
-  .bottom-primary-icon { width: 3rem; height: 3rem; box-shadow: 0 3px 9px rgba(34,107,181,.28); }
+  .bottom-primary-icon { width: 3rem; height: 3rem; }
   .bottom-primary-glyph { width: 1.8rem; height: 1.8rem; }
   .app-bottom-nav .bottom-primary[data-active] .bottom-primary-icon {
-    background: linear-gradient(145deg, #4c9fe4 0%, #2679c7 48%, #185796 100%);
-    box-shadow: inset 0 1px 2px rgba(255,255,255,.75), inset 0 -3px 5px rgba(15,65,115,.24), 0 0 0 2px #e0f4ff, 0 0 0 4px #81c7f2, 0 5px 12px rgba(34,107,181,.38);
+    background: var(--c-accent-ink);
   }
   .app-bottom-nav .bottom-primary { color: var(--c-accent-ink); }
   .app-header-inner { height: var(--app-header-height); }
@@ -358,44 +350,39 @@
   .pos-editor-footer .btn-success, .pos-editor-footer .pos-btn { min-height:2.75rem; font-size:1rem; line-height:1.25; border-radius:.75rem; padding:.5rem .875rem; }
   .pos-editor-panel [data-editor] h3 { font-size:1.0625rem; gap:.5rem; }
   .pos-editor-panel [data-editor] h3 > span { width:1.75rem; height:1.75rem; font-size:.875rem; }
-  .pos-edit-partial { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.375rem .5rem; align-items:center; }
-  .pos-edit-partial > h3, .pos-edit-partial > .pos-display, .pos-edit-partial > .pos-partial-chips, .pos-edit-partial > .pos-partial-keys { grid-column:1 / -1; }
-  .pos-edit-partial > .pos-partial-total { grid-row:2; grid-column:1; font-size:.875rem; line-height:1.25; }
-  .pos-edit-partial > [data-remain] { grid-row:2; grid-column:2; text-align:right; font-size:.8125rem; line-height:1.25; overflow-wrap:anywhere; }
-  .pos-edit-partial > .pos-display { grid-row:3; padding:.25rem .75rem; font-size:1.75rem; line-height:1.3; border-radius:.75rem; }
-  .pos-edit-partial > .pos-partial-chips { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.375rem; }
-  .pos-edit-partial .pos-partial-chips .pos-btn { min-width:0; min-height:2.75rem; padding:.25rem; font-size:.8125rem; line-height:1.2; border-radius:.625rem; white-space:normal; overflow-wrap:anywhere; }
-  .pos-edit-partial > .pos-partial-keys { gap:.375rem; }
-  .pos-edit-partial .pos-key { min-height:2.75rem; font-size:1.375rem; line-height:1.2; border-radius:.75rem; }
-  .pos-edit-confirm { display:grid; gap:.5rem; }
-  .pos-edit-confirm > .pos-confirm-card { display:grid; gap:.375rem; padding:.625rem .75rem; border-radius:1rem; }
-  .pos-edit-confirm > .pos-confirm-card > * { margin:0; }
-  .pos-edit-confirm .pos-confirm-card > p, .pos-edit-confirm .pos-confirm-card > div, .pos-edit-confirm .pos-confirm-card > div > span:first-child { font-size:.9375rem; line-height:1.35; }
-  .pos-edit-confirm .pos-confirm-card > p > strong { font-size:1.0625rem; }
-  .pos-edit-confirm .pos-confirm-card > div > span.text-4xl { font-size:1.5rem; line-height:1.25; }
-  .pos-edit-confirm .pos-confirm-card li { padding:.375rem 0; gap:.5rem; }
-  .pos-edit-confirm .pos-confirm-card li > span { font-size:.9375rem; line-height:1.3; }
-  .pos-edit-confirm .pos-confirm-card li > span .text-base { font-size:.8125rem; }
-  .pos-edit-confirm > details { padding:.375rem .75rem; border-radius:1rem; }
-  .pos-edit-confirm > details > summary { min-height:2.75rem; font-size:.9375rem; padding:.5rem 0; }
+  .pos-partial { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.375rem .5rem; align-items:center; }
+  .pos-partial > h3, .pos-partial > .pos-display, .pos-partial > .pos-partial-chips, .pos-partial > .pos-partial-keys, .pos-partial > [data-pos-actions] { grid-column:1 / -1; }
+  .pos-partial > h3 { font-size:1.125rem; gap:.5rem; }
+  .pos-partial > h3 > span { width:1.75rem; height:1.75rem; font-size:.875rem; }
+  .pos-partial > .pos-partial-total { grid-row:2; grid-column:1; font-size:.875rem; line-height:1.25; }
+  .pos-partial > [data-remain] { grid-row:2; grid-column:2; text-align:right; font-size:.8125rem; line-height:1.25; overflow-wrap:anywhere; }
+  .pos-partial > .pos-display { grid-row:3; padding:.25rem .75rem; font-size:1.75rem; line-height:1.3; border-radius:.75rem; }
+  .pos-partial > .pos-partial-chips { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.375rem; }
+  .pos-partial .pos-partial-chips .pos-btn { min-width:0; min-height:2.75rem; padding:.25rem; font-size:.8125rem; line-height:1.2; border-radius:.625rem; white-space:normal; overflow-wrap:anywhere; }
+  .pos-partial > .pos-partial-keys { gap:.375rem; }
+  .pos-partial .pos-key { min-height:2.75rem; font-size:1.375rem; line-height:1.2; border-radius:.75rem; }
+  /* One confirmation layout for new orders and edits, regardless of payment mode. */
+  .pos-confirm { display:grid; gap:.5rem; }
+  .pos-confirm > h3 { font-size:1.125rem; gap:.5rem; }
+  .pos-confirm > h3 > span { width:1.75rem; height:1.75rem; font-size:.875rem; }
+  .pos-confirm-card { display:grid; gap:.5rem; padding:.75rem; }
+  .pos-confirm-line, .pos-confirm-total, .pos-confirm-money { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; align-items:baseline; }
+  .pos-confirm-line { padding:.375rem 0; overflow-wrap:anywhere; }
+  .pos-confirm-total { font-size:1rem; }
+  .pos-confirm-total > strong { font-size:1.5rem; text-align:right; }
+  .pos-confirm-money { font-size:.9375rem; }
+  .pos-confirm > details { padding:.25rem .75rem; }
+  :is(.pos-confirm,.pos-partial) [data-pos-actions] .btn-success, :is(.pos-confirm,.pos-partial) [data-pos-actions] .pos-btn { min-height:2.75rem; font-size:1rem; gap:.5rem; padding:.5rem .875rem; }
   @media (max-width:360px) {
-    .pos-edit-partial > .pos-partial-chips { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .pos-partial > .pos-partial-chips { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
   @media (max-height: 480px), (max-width: 767px) {
     .modal-panel > header, .modal-panel > footer { padding-block:.625rem; }
     .modal-panel > .overflow-y-auto { padding-block:.75rem; }
   }
 
-  /* Solid navigation, no backdrop compositing. */
-  .glass-nav {
-    background: rgba(255,255,255,.96);
-    border: 1px solid rgba(255,255,255,.95);
-    box-shadow: inset 0 1px 0 white, 0 8px 26px -15px rgba(29,83,126,.35);
-  }
-  /* Solid navigation avoids repeated backdrop compositing on scroll. */
-  .glass-nav:not(.app-header) { background: #f7fcff; }
-  /* Fixed header must not let scrolling text show through. Retain glass border/shadow. */
-  .glass-nav.app-header { background: #f5faff; }
+  /* Opaque navigation keeps scrolling text from showing through. */
+  .glass-nav { background:var(--c-surface); border:1px solid var(--c-shadow); box-shadow:0 2px 8px var(--c-shadow); }
   .date-field { position: relative; display: inline-flex; width: 100%; min-width: 0; align-items: center; }
   .date-field > input:not(.date-native) { width: 100%; padding-right: 2.75rem; }
   .date-calendar { position: absolute; right: .75rem; color: var(--c-accent-ink); font-size: 1.25rem; pointer-events: none; }
