@@ -2,10 +2,11 @@
 // theo khoảng ngày; ghi nhận khách trả nợ; huỷ phiếu thu nhập nhầm.
 import { formatDateStr, todayVN } from '../../lib/dates.js';
 import { $, html, setHtml } from '../../lib/dom.js';
-import { formatSignedVND, formatVND, groupThousands } from '../../lib/format.js';
+import { formatSignedVND, formatVND, formatQty, groupThousands } from '../../lib/format.js';
+import {pageSlice,pageControls} from '../../lib/list-page.js';
 import { mountRangeFilter } from '../../lib/range-filter.js';
 import { bindMoneyInputs, emptyState, statCard, errorState, icon, loadingState, moneyValue, openModal, promptReason, showFieldErrors, toast } from '../../lib/ui.js';
-import { cancelPayment, customerBalances, customerLedger, recordPayment } from '../orders/api.js';
+import { cancelPayment, customerBalances, customerLedger, customerDebtWorkspace, recordPayment } from '../orders/api.js';
 import { ageDebt } from '../orders/v3-logic.js';
 import { balanceLabel, buildLedger } from '../orders/logic.js';
 import { setOpeningDebt } from './api.js';
@@ -16,7 +17,7 @@ const TONE = { debt: 'text-warn', credit: 'text-good', clear: 'text-good' };
 export function renderDebtTab(panel, { customer }) {
   let range = null;
   let balance = 0;
-  let snapshot=null;
+  let snapshot=null,page=1;
 
   setHtml(
     panel,
@@ -62,15 +63,15 @@ export function renderDebtTab(panel, { customer }) {
   let requestId = 0;
   async function loadLedger() {
     const id = ++requestId;
-    snapshot=null;setHtml($('[data-age]',panel),loadingState(1));
+    snapshot=null;page=1;setHtml($('[data-age]',panel),loadingState(1));
     setHtml(ledgerEl, loadingState(3));
     const asOf=range.to??todayVN();
-    const selected=customerLedger(customer.id,range.from,range.to);
+    const selected=customerDebtWorkspace(customer.id,range.from,range.to);
     const fullRequest=(range.from===null&&range.to===asOf?selected:customerLedger(customer.id,null,asOf)).then(value=>({value}),error=>({error}));
     try {
       const data = await selected;
       if (id !== requestId || !ledgerEl.isConnected) return;
-      const l=buildLedger(data.opening,data.entries);snapshot={ledger:l,range:{...range}};drawLedger(l);
+      const l=buildLedger(data.opening,data.entries);snapshot={ledger:l,range:{...range},products:data.products,orderCount:data.order_count,salesTotal:data.sales_total};drawLedger();
       try{const result=await fullRequest;if(result.error)throw result.error;const full=result.value;if(id!==requestId||!ledgerEl.isConnected)return;const a=ageDebt(full.entries,asOf);if(a.total!==Math.max(l.closing,0)||a.credit!==Math.max(-l.closing,0))throw Error('Số liệu đã thay đổi, tải lại để đối chiếu');
       setHtml($('[data-age]',panel),html`<div class="card space-y-2"><h3 class="font-semibold">Tuổi nợ đến ${formatDateStr(asOf)}</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${['0–7 ngày','8–15 ngày','16–30 ngày','31–60 ngày','Trên 60 ngày'].map((label,i)=>statCard(label,formatVND(a.buckets[i])))}</div><p class="text-xs text-muted">Ước tính theo quy ước trả nợ cũ trước (FIFO), không phải hạn thanh toán.</p></div>`);}catch(e){if(id===requestId&&ledgerEl.isConnected)setHtml($('[data-age]',panel),errorState(e.message,loadLedger));}
     } catch (err) {
@@ -78,7 +79,9 @@ export function renderDebtTab(panel, { customer }) {
     }
   }
 
-  function drawLedger(l) {
+  function drawLedger() {
+    if(!snapshot)return;
+    const {ledger:l,products,orderCount,salesTotal}=snapshot,p=pageSlice(l.rows,page,10);page=p.page;
     setHtml(
       ledgerEl,
       html`<div class="space-y-4">
@@ -92,7 +95,7 @@ export function renderDebtTab(panel, { customer }) {
         ${l.rows.length === 0
           ? emptyState('Không có phát sinh trong khoảng ngày này')
           : html`<ul class="divide-y divide-fg/5 overflow-hidden rounded-2xl border border-fg/10 bg-surface/70">
-              ${l.rows.map(
+              ${p.rows.map(
                 (r) => html`<li class="flex items-start gap-3 px-4 py-3">
                   <div class="min-w-0 flex-1">
                     <p class="text-xs text-subtle">${formatDateStr(r.date)}</p>
@@ -114,6 +117,12 @@ export function renderDebtTab(panel, { customer }) {
                 </li>`,
               )}
             </ul>`}
+        ${pageControls(p)}
+        <div class="card space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold">Thống kê sản phẩm trong kỳ</h3><span class="text-xs text-muted">${orderCount} đơn còn hiệu lực</span></div>
+          ${products.length?html`<div class="divide-y divide-fg/10">${products.map(r=>html`<div class="flex items-start justify-between gap-3 py-3"><div class="min-w-0"><p class="font-medium break-words">${r.product_name}</p><p class="text-sm text-muted tabular-nums">${formatQty(r.quantity)} ${r.unit}</p></div><strong class="shrink-0 tabular-nums text-right">${formatVND(r.total)}</strong></div>`)}</div><div class="flex justify-between gap-3 border-t border-fg/10 pt-3 font-semibold"><span>Tổng tiền hàng</span><span class="tabular-nums text-right">${formatVND(salesTotal)}</span></div>`:emptyState('Không có sản phẩm bán trong kỳ')}
+          <p class="text-xs text-muted">Tính toàn bộ đơn còn hiệu lực trong khoảng ngày, kể cả đơn đã trả đủ; không phụ thuộc trang đang xem.</p>
+        </div>
       </div>`,
     );
   }
@@ -208,6 +217,7 @@ export function renderDebtTab(panel, { customer }) {
   }
 
   panel.addEventListener('click', async (e) => {
+    const pager=e.target.closest('[data-page]');if(pager&&ledgerEl.contains(pager)&&!pager.disabled&&snapshot){page+=Number(pager.dataset.page);drawLedger();ledgerEl.scrollIntoView?.({block:'start'});return;}
     const pdf=e.target.closest('[data-debt-pdf]');if(pdf){if(!snapshot||pdf.disabled)return;const s=snapshot;pdf.disabled=true;try{const {downloadDebtPDF}=await import('./debt-pdf.js');await downloadDebtPDF(customer,s.range,s.ledger);}catch(err){toast(err.message,'error');}finally{pdf.disabled=false;}return;}
     if (e.target.closest('[data-pay]')) openPayment();
     if (e.target.closest('[data-edit-opening]')) openEditOpening();

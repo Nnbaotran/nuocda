@@ -1,11 +1,12 @@
 // Chi tiết đơn: các dòng hàng, tổng/đã trả/còn nợ, Sửa đơn, Huỷ đơn, lịch sử sửa/huỷ.
 import { $, html, setHtml } from '../../lib/dom.js';
+import { todayVN,toLocalInputVN,isDateStr } from '../../lib/dates.js';
 import { formatDateTime, formatQty, formatVND } from '../../lib/format.js';
 import { confirmDialog, errorState, icon, loadingState, openModal, promptReason, toast } from '../../lib/ui.js';
 import { getCustomerPrices } from '../customers/api.js';
 import { buildPriceRows } from '../customers/logic.js';
 import { listProducts } from '../products/api.js';
-import { cancelOrder, deleteCancelledOrder, getOrder, updateOrder } from './api.js';
+import { cancelOrder, deleteCancelledOrder, getOrder, updateOrder, changeOrderDay } from './api.js';
 import { mountPos } from './pos.js';
 import { cancelResultText, ORDER_STATUS } from './logic.js';
 
@@ -21,7 +22,7 @@ function describeLog(log) {
   if (b.paid !== a.paid) parts.push(`đã trả ${formatVND(b.paid)} → ${formatVND(a.paid)}`);
   const items = (x) => (x.items ?? []).map((i) => `${i.product_name} ${formatQty(i.quantity)}×${formatVND(i.unit_price)}`).join(', ');
   if (items(b) !== items(a)) parts.push(`hàng: ${items(b)} → ${items(a)}`);
-  if (b.order_date !== a.order_date) parts.push('đổi ngày giờ đơn');
+  if (b.order_date !== a.order_date) parts.push(`ngày đơn ${formatDateTime(b.order_date)} → ${formatDateTime(a.order_date)}`);
   if ((b.note ?? '') !== (a.note ?? '')) parts.push('đổi ghi chú');
   return `Sửa đơn: ${parts.join('; ') || 'không đổi số liệu'}`;
 }
@@ -79,6 +80,7 @@ export function renderOrderDetail(root, { params, signal }) {
             : html`<div class="mt-4">
                 <button class="btn-danger w-full" data-delete>${icon('trash', 'size-4')} Xoá khỏi lịch sử đơn hàng</button>
               </div>`}
+          ${active?html`<button class="btn-secondary w-full mt-2" data-edit-day>${icon('calendar','size-4')} Đổi ngày lập đơn</button>`:''}
         </div>
 
         <div class="table-wrap">
@@ -150,6 +152,11 @@ export function renderOrderDetail(root, { params, signal }) {
     });
   }
 
+  function openEditDay(){
+    const o=order,original=toLocalInputVN(o.order_date).slice(0,10),today=todayVN();
+    openModal({title:'Đổi ngày lập đơn '+o.code,submitLabel:'Lưu ngày',body:html`<div class="space-y-3"><label class="block text-sm">Ngày lập đơn<input class="input" name="day" type="date" value="${original}" max="${today}" required/></label><p class="text-xs text-muted">Giữ nguyên mã đơn, giờ lập, hàng hóa, giá và tiền đã trả. Công nợ, doanh thu và Sổ quỹ sẽ chuyển theo ngày mới. Phiếu thu nợ riêng giữ nguyên ngày thu.</p></div>`,onSubmit:async f=>{const day=f.elements.day.value;if(!isDateStr(day)||day>today)throw Error('Ngày lập đơn không hợp lệ');if(day===original)return;await changeOrderDay(o.id,o.order_date,day);toast('Đã đổi ngày lập đơn');if(root.isConnected&&!signal?.aborted)await load();}});
+  }
+
   async function onCancel() {
     const reason = await promptReason({
       title: `Huỷ đơn ${order.code}`,
@@ -187,6 +194,7 @@ export function renderOrderDetail(root, { params, signal }) {
     if (!order) return;
     if (e.target.closest('[data-delete]')) onDelete();
     if (e.target.closest('[data-edit]')) openEdit();
+    if (e.target.closest('[data-edit-day]')) openEditDay();
     if (e.target.closest('[data-cancel]')) onCancel();
   });
 

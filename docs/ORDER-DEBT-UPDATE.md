@@ -1,0 +1,5 @@
+# Owner scope — remove operations, debt pagination and product totals, edit order day
+- Retired empty production/delivery tables and four RPCs without CASCADE; guarded migration fails if data exists. Old migration history retained. Backup v1 manifest retains three empty legacy keys for compatibility with existing encrypted backups; no active tables behind these keys.
+- Debt ledger shows ten entries/page including opening and payments, preserving balances computed over whole period. Product totals cover all active orders in selected customer/date range, including fully paid orders, grouped by original product ID/name/unit and using stored line_total. No totals based on current price or current page.
+- Date-only edit keeps order code, original VN time, items, paid, note and separate debt receipts unchanged. Existing update_order and audit semantics retained; stale date rejected. Sổ quỹ sale dates follow order date; no duplicate cash entries.
+- No new dependencies. No unrelated change. Old UI cached before release no longer supports retired operations RPCs.

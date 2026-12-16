@@ -121,3 +121,15 @@ export async function listOrdersPage({from,to,customerId,status='all',page=1,siz
   if(error) throwFriendly(error,'Không tải được danh sách đơn');
   return {rows:data??[],total:count??0};
 }
+
+/** Same consistent snapshot for ledger and all sales in the selected period. */
+export async function customerDebtWorkspace(customerId,from,to){
+ const sb=await db();const {data,error}=await sb.rpc('customer_debt_workspace',{p_customer_id:customerId,p_from:from,p_to:to});
+ if(error)throwFriendly(error,'Không tải được công nợ và thống kê sản phẩm');
+ return data;
+}
+export async function changeOrderDay(orderId,expectedDate,day){
+ const sb=await db();const {data,error}=await sb.rpc('change_order_day',{p_order_id:orderId,p_expected_date:expectedDate,p_day:day});
+ if(error)throwFriendly(error,'Không đổi được ngày lập đơn');
+ notifyDebtChanged();return data;
+}
