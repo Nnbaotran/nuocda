@@ -11,13 +11,13 @@ test('daily totals, missing cells, actual prices and debt reconcile',()=>{
 });
 test('A5 exact portrait, dynamic product columns, no signatures/footer, transparent-logo asset',async()=>{
  const prev={document:globalThis.document,Image:globalThis.Image,create:URL.createObjectURL,revoke:URL.revokeObjectURL,timeout:globalThis.setTimeout};
- const words=[],images=[];let blob,name;
- const canvas={getContext:()=>({fillRect(){},fillText(s,x,y){words.push({s:String(s),x,y});},drawImage(img,x,y){images.push({src:img.src,x,y});}}),toBlob(fn){fn(new Blob([new Uint8Array([255,216,255,217])]));}};
+ const words=[],images=[],fills=[];let blob,name;
+ const canvas={getContext:()=>({fillRect(x,y,w,h){fills.push({color:this.fillStyle,w,h});},fillText(s,x,y){words.push({s:String(s),x,y,align:this.textAlign,color:this.fillStyle});},drawImage(img,x,y){images.push({src:img.src,x,y});}}),toBlob(fn){fn(new Blob([new Uint8Array([255,216,255,217])]));}};
  globalThis.Image=class{set src(v){this.path=v;this.onload();}get src(){return this.path;}};
  const a={click(){name=this.download;},remove(){}};globalThis.document={createElement:k=>k==='canvas'?canvas:a,body:{append(){}}};URL.createObjectURL=b=>{blob=b;return 'blob:fixture'};URL.revokeObjectURL=()=>{};globalThis.setTimeout=()=>0;
  try{await downloadDebtReminderPDF({name:'Khách thử'},fixture(MAX_COLUMNS+1));const raw=await blob.text(),m=raw.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);assert.ok(m);assert.ok(Math.abs(Number(m[1])-A5_WIDTH)<1e-8);assert.ok(Math.abs(Number(m[2])-A5_HEIGHT)<1e-8);assert.match(raw,/\/Count 2 /);assert.match(name,/_A5\.pdf$/);
- assert.ok(images.every(i=>i.src==='/assets/logo-debt.svg'&&i.x>1000&&i.y<100));assert.ok(words.some(w=>w.s==='Đá '+MAX_COLUMNS));assert.ok(words.some(w=>w.s==='-'));assert.ok(words.some(w=>w.s==='Tổng nợ :'));assert.ok(words.every(w=>w.y<1680));assert.ok(!words.some(w=>/Đại diện|Ngày xuất|Phiếu đối chiếu/.test(w.s)));
- words.length=0;await downloadDebtReminderPDF({name:'Khách thử'},fixture(1,-1000));assert.ok(words.some(w=>w.s==='Khách trả dư :'));
+ assert.ok(images.every(i=>i.src==='/assets/logo-debt.svg'&&i.x>1000&&i.y<100));assert.ok(words.some(w=>w.s==='Đá '+MAX_COLUMNS));assert.ok(words.some(w=>w.s==='-'));assert.ok(words.some(w=>w.s==='Tổng nợ'));assert.ok(words.every(w=>w.y<1680));assert.ok(!words.some(w=>/Đại diện|Ngày xuất|Phiếu đối chiếu/.test(w.s)));
+ assert.ok(words.some(w=>w.s==='Đá 0'&&w.x===60&&w.align==='left'));assert.ok(words.some(w=>w.s==='2 × 500 = 1.000 ₫'&&w.x===1124&&w.align==='right'));assert.ok(!words.some(w=>w.s.startsWith('Đá 0 :')));assert.ok(fills.every(f=>f.color==='#ffffff'||(f.color==='#b0b0b0'&&f.h===1)));assert.ok(words.every(w=>['#111111','#444444'].includes(w.color)));words.length=0;await downloadDebtReminderPDF({name:'Khách thử'},fixture(1,-1000));assert.ok(words.some(w=>w.s==='Khách trả dư'));
  }finally{globalThis.document=prev.document;globalThis.Image=prev.Image;URL.createObjectURL=prev.create;URL.revokeObjectURL=prev.revoke;globalThis.setTimeout=prev.timeout;}
 });
 test('single export button and no FIFO explanatory text',async()=>{const s=await readFile(new URL('../src/modules/customers/debt-tab.js',import.meta.url),'utf8');assert.doesNotMatch(s,/data-debt-pdf|Ước tính theo quy ước trả nợ cũ trước/);assert.match(s,/Thống kê sản phẩm trong kỳ[^\n]*data-reminder-pdf>Xuất PDF/);assert.match(s,/daily:data.daily/);assert.match(s,/downloadDebtReminderPDF\(customer,s\)/);});

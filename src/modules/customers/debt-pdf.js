@@ -29,39 +29,39 @@ function loadLogo(){return new Promise((resolve,reject)=>{const img=new Image();
 export async function downloadDebtReminderPDF(customer,snapshot){
  const d=reminderData(snapshot),logo=await loadLogo(),width=1184,height=1680,pages=[];
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d');if(!c)throw Error('Thiết bị không hỗ trợ PDF');
- const ink='#18334c',blue='#20669a',muted='#526575',L=60,R=1124,W=1064;
+ const ink='#111111',muted='#444444',L=60,R=1124,W=1064;
  const text=(s,x,y,size=30,bold=false,align='left',max=W,color=ink)=>{c.font=(bold?'bold ':'')+size+'px Arial,sans-serif';c.fillStyle=color;c.textAlign=align;c.fillText(String(s),x,y,max);};
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
- const rule=y=>rect(L,y,W,2,'#dbe5eb');
+ const rule=y=>rect(L,y,W,1,'#b0b0b0');
  const period=(formatDateStr(d.range.from)||'Từ đầu')+' – '+(formatDateStr(d.range.to)||'Tất cả');
  let y=0;
- function begin(){rect(0,0,width,height,'#ffffff');c.drawImage(logo,1018,42,106,106);text('HÃNG ĐÁ LỆ XUÂN',L,88,36,true,'left',930,blue);text('PHIẾU BÁO TIỀN NỢ',L,142,42,true,'left',930);rule(177);text('Khách hàng: '+customer.name,L,229,34,true);text('Kỳ: '+period,L,274,28,false,'left',W,muted);y=309;}
+ function begin(){rect(0,0,width,height,'#ffffff');c.drawImage(logo,1018,42,106,106);text('HÃNG ĐÁ LỆ XUÂN',L,88,36,true,'left',930);text('PHIẾU BÁO TIỀN NỢ',L,142,42,true,'left',930);rule(177);text('Khách hàng: '+customer.name,L,229,34,true);text('Kỳ: '+period,L,274,28,false,'left',W,muted);y=309;}
  async function flush(){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));if(!blob)throw Error('Không tạo được PDF');pages.push(new Uint8Array(await blob.arrayBuffer()));}
  async function need(h){if(y+h>1590){await flush();begin();}}
  const groups=[];for(let i=0;i<d.columns.length;i+=MAX_COLUMNS)groups.push(d.columns.slice(i,i+MAX_COLUMNS));
  const qty=q=>formatQty(q/100);
- function tableHead(cols){const dw=242,cw=(W-dw)/cols.length;rect(L,y,W,58,'#eaf3fa');text('Ngày',L+12,y+38,29,true,'left',dw-24);cols.forEach((col,i)=>{const x=L+dw+(i+1)*cw-12;const label=d.columns.filter(k=>k.name===col.name).length>1?col.name+' ('+col.unit+')':col.name;text(label,x,y+38,28,true,'right',cw-24);});y+=58;}
- function tableRow(label,cols,get,total=false,stripe=false){const dw=242,cw=(W-dw)/cols.length;if(total||stripe)rect(L,y,W,48,total?'#eaf3fa':'#f7fafc');text(label,L+12,y+33,28,total,'left',dw-24);cols.forEach((col,i)=>text(get(col),L+dw+(i+1)*cw-12,y+33,28,total,'right',cw-24));y+=48;rule(y);}
+ function tableHead(cols){const dw=242,cw=(W-dw)/cols.length;rule(y);text('Ngày',L+12,y+38,29,true,'left',dw-24);cols.forEach((col,i)=>{const x=L+dw+(i+1)*cw-12;const label=d.columns.filter(k=>k.name===col.name).length>1?col.name+' ('+col.unit+')':col.name;text(label,x,y+38,28,true,'right',cw-24);});y+=58;rule(y);}
+ function tableRow(label,cols,get,total=false){const dw=242,cw=(W-dw)/cols.length;if(total)rule(y);text(label,L+12,y+33,28,total,'left',dw-24);cols.forEach((col,i)=>text(get(col),L+dw+(i+1)*cw-12,y+33,28,total,'right',cw-24));y+=48;rule(y);}
  try{
   begin();
   if(!groups.length){text('Không có sản phẩm bán trong kỳ.',L,y+34,28);y+=65;}
   for(let gi=0;gi<groups.length;gi++){
    const cols=groups[gi];if(gi){await flush();begin();}
    tableHead(cols);
-   for(const [idx,[day,row]] of d.days.entries()){
+   for(const [day,row] of d.days){
     if(y+96>1590){await flush();begin();tableHead(cols);}
-    tableRow(formatDateStr(day),cols,col=>row.has(col.key)?qty(row.get(col.key)):'-',false,idx%2===1);
+    tableRow(formatDateStr(day),cols,col=>row.has(col.key)?qty(row.get(col.key)):'-');
    }
    if(y+48>1590){await flush();begin();tableHead(cols);}
    tableRow('Tổng',cols,col=>qty(col.qty),true);
   }
   y+=32;
   for(const line of d.lines){
-   await need(78);text(line.name+' : '+qty(line.qty)+' × '+groupThousands(line.price)+' = '+formatVND(line.total),L,y+34,30,true,'left',W);y+=48;
+   await need(78);text(line.name,L,y+34,30,false,'left',350);text(qty(line.qty)+' × '+groupThousands(line.price)+' = '+formatVND(line.total),R,y+34,30,false,'right',690);y+=48;
    if(line.rounded){text('(Thành tiền làm tròn theo từng dòng đơn)',L,y+22,22,false,'left',W,muted);y+=30;}
   }
   for(const [label,value] of d.adjustments){await need(48);text(label,L,y+31,25,false,'left',660);text(formatSignedVND(value),R,y+31,28,false,'right',380);y+=48;}
-  await need(100);y+=10;rule(y);rect(L,y+12,W,78,'#eaf3fa');text(d.closing<0?'Khách trả dư :':'Tổng nợ :',L+16,y+64,38,true,'left',510,blue);text(formatVND(Math.abs(d.closing)),R-16,y+64,40,true,'right',500,blue);await flush();
+  await need(100);y+=10;rule(y);text(d.closing<0?'Khách trả dư':'Tổng nợ',L,y+64,38,true,'left',510);text(formatVND(Math.abs(d.closing)),R,y+64,40,true,'right',500);await flush();
  }finally{canvas.width=canvas.height=0;}
  const blob=jpegPagesToPDF(pages,width,height,{pageWidth:A5_WIDTH,pageHeight:A5_HEIGHT}),url=URL.createObjectURL(blob),a=document.createElement('a');
  const name=String(customer.name??'Khach').normalize('NFC').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,64);
