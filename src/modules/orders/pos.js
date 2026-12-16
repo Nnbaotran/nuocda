@@ -234,34 +234,33 @@ export function mountPos(container, opts) {
     const lines = cartLines(st.cart, rows);
     const payText = { full: 'Khách trả đủ', debt: 'Ghi nợ hết', partial: 'Trả một phần' }[st.pay];
     drawView(
-      html`<div class="mx-auto max-w-xl ${actionHost ? 'pos-edit-confirm' : 'space-y-5'} ${pad()}">
-        ${head(3, 'Kiểm tra lại rồi bấm Lưu')}
-        <div class="pos-confirm-card card space-y-3 p-5">
-          <p class="text-lg text-muted">Khách: <strong class="text-2xl text-fg">${customer.name}</strong></p>
+      html`<div class="mx-auto max-w-xl pos-confirm ${pad()}">
+        ${head(3, payText)}
+        <div class="pos-confirm-card card">
+          <p class="text-sm text-muted">Khách: <strong class="text-base text-fg">${customer.name}</strong></p>
           <ul class="divide-y divide-fg/10 border-y border-fg/10">
-            ${lines.map((l) => html`<li class="flex items-baseline justify-between gap-3 py-3">
-              <span class="text-lg text-fg"><strong>${l.name}</strong><br /><span class="text-base text-muted">${formatQty(l.qty)} ${l.unit} × ${formatVND(l.price)}</span></span>
-              <span class="text-xl font-bold whitespace-nowrap text-fg tabular-nums">${formatVND(l.total)}</span>
+            ${lines.map((l) => html`<li class="pos-confirm-line">
+              <span class="min-w-0 text-sm text-fg"><strong>${l.name}</strong><br /><span class="text-sm text-muted">${formatQty(l.qty)} ${l.unit} × ${formatVND(l.price)}</span></span>
+              <span class="font-semibold text-fg tabular-nums text-right">${formatVND(l.total)}</span>
             </li>`)}
           </ul>
-          <div class="flex items-baseline justify-between"><span class="text-xl text-fg-2">Tổng tiền</span><span class="text-4xl font-black whitespace-nowrap text-fg tabular-nums">${formatVND(t)}</span></div>
-          <p class="text-lg text-muted">${payText}</p>
-          <div class="flex items-baseline justify-between gap-3 text-xl"><span class="text-fg-2">Khách trả</span><span class="font-bold whitespace-nowrap text-good tabular-nums">${formatVND(paid)}</span></div>
-          <div class="flex items-baseline justify-between gap-3 text-xl"><span class="text-fg-2">Ghi nợ</span><span class="font-bold whitespace-nowrap tabular-nums ${t - paid > 0 ? 'text-warn' : 'text-muted'}">${formatVND(t - paid)}</span></div>
+          <div class="pos-confirm-total"><span>Tổng tiền</span><strong class="tabular-nums text-fg">${formatVND(t)}</strong></div>
+          <div class="pos-confirm-money"><span class="text-fg-2">Khách trả</span><span class="font-semibold text-good tabular-nums text-right">${formatVND(paid)}</span></div>
+          <div class="pos-confirm-money"><span class="text-fg-2">Ghi nợ</span><span class="font-semibold tabular-nums text-right ${t - paid > 0 ? 'text-warn' : 'text-muted'}">${formatVND(t - paid)}</span></div>
         </div>
         <details class="card" ${st.note ? 'open' : ''}>
-          <summary class="min-h-11 cursor-pointer list-none py-2 text-lg font-semibold text-accent-ink select-none">＋ Ghi chú / đổi ngày giờ đơn</summary>
-          <div class="mt-3 space-y-3">
-            <label class="block text-base text-fg-2">Ghi chú
-              <input class="input mt-1 text-lg" data-note maxlength="500" value="${st.note}" placeholder="VD: giao trước 6 giờ" /></label>
-            <label class="block text-base text-fg-2">Ngày giờ đơn
-              <input class="input mt-1 text-lg" type="datetime-local" data-date value="${toLocalInputVN(st.orderDate ?? new Date())}" max="${toLocalInputVN(new Date())}" /></label>
+          <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold text-accent-ink select-none">Ghi chú / ngày giờ đơn</summary>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label class="block text-sm text-fg-2">Ghi chú
+              <input class="input mt-1" data-note maxlength="500" value="${st.note}" placeholder="VD: giao trước 6 giờ" /></label>
+            <label class="block text-sm text-fg-2">Ngày giờ đơn
+              <input class="input mt-1" type="datetime-local" data-date value="${toLocalInputVN(st.orderDate ?? new Date())}" max="${toLocalInputVN(new Date())}" /></label>
           </div>
         </details>
-        <p class="form-error text-lg ${st.error ? '' : 'hidden'}" data-error>${st.error}</p>
+        <p class="form-error ${st.error ? '' : 'hidden'}" data-error>${st.error}</p>
         ${actionBar(html`<button type="button" class="pos-btn w-auto px-4" data-act="back-pay" aria-label="Quay lại" ${st.saving ? 'disabled' : ''}>${icon('back', 'size-6')}</button>
-          <button type="button" class="btn-success flex-1 text-2xl" data-act="save" ${st.saving ? 'disabled' : ''}>
-            ${icon('check', 'size-7')} ${st.saving ? 'Đang lưu…' : mode === 'edit' ? 'Lưu thay đổi' : 'Lưu đơn'}</button>`)}
+          <button type="button" class="btn-success flex-1" data-act="save" ${st.saving ? 'disabled' : ''}>
+            ${icon('check', 'size-5')} ${st.saving ? 'Đang lưu…' : mode === 'edit' ? 'Lưu thay đổi' : st.pay === 'debt' ? 'Lưu ghi nợ' : 'Lưu đơn'}</button>`)}
       </div>`,
     );
   }
@@ -287,11 +286,16 @@ export function mountPos(container, opts) {
     );
   }
 
-  async function save() {
-    if (st.saving || !cartCount(st.cart) || st.step !== 'confirm' || !validateDateFields(container)) return;
+  function readConfirmFields() {
     st.note = $('[data-note]', container)?.value.trim() ?? st.note;
     const d = $('[data-date]', container)?.value;
-    st.orderDate = (d ? fromLocalInputVN(d) : st.orderDate) ?? new Date().toISOString();
+    if (d) st.orderDate = fromLocalInputVN(d) ?? st.orderDate;
+  }
+
+  async function save() {
+    if (st.saving || !cartCount(st.cart) || st.step !== 'confirm' || !validateDateFields(container)) return;
+    readConfirmFields();
+    st.orderDate ??= new Date().toISOString();
     if(mode==='create')st.request ??= crypto.randomUUID();
     st.saving = true;
     st.error = '';
@@ -367,11 +371,7 @@ export function mountPos(container, opts) {
         return;
       case 'back-pick': return go('pick');
       case 'back-pay':
-        if (st.step === 'confirm') {
-          st.note = $('[data-note]', container)?.value.trim() ?? st.note;
-          const d = $('[data-date]', container)?.value;
-          if (d) st.orderDate = fromLocalInputVN(d) ?? st.orderDate;
-        }
+        if (st.step === 'confirm') readConfirmFields();
         return go('pick');
       case 'partial-ok':
         st.paid = keypadValue(st.paidText);
