@@ -21,7 +21,7 @@ const buzz = () => navigator.vibrate?.(12);
 const KEYS = { money: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'], qty: ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'] };
 
 /** Bàn phím số to (hộp thoại). Trả về Promise<số | null>. */
-export function openKeypad({ title, sub = '', mode = 'money', value = '' }) {
+function openKeypad({ title, sub = '', mode = 'money', value = '' }) {
   return new Promise((resolve) => {
     let v = mode === 'qty' ? formatQty(value || '') : value ? String(value) : '';
     if (v === '0') v = '';
