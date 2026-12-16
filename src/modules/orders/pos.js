@@ -199,7 +199,7 @@ export function mountPos(container, opts) {
           ${chips.map((a) => html`<button type="button" class="pos-btn min-h-14 text-lg" data-amount="${a}">${formatVND(a)}</button>`)}
         </div>` : ''}
         <div class="grid grid-cols-3 gap-2">
-          ${KEYS.money.map((k) => html`<button type="button" class="pos-key" data-pkey="${k}" aria-label="${k === '⌫' ? 'Xoá 1 số' : k}">${keyLabel(k)}</button>`)}
+          ${KEYS.money.map((k) => html`<button type="button" class="pos-key" data-pkey="${k}" aria-label="${k === '⌫' ? 'Xoá 1 số' : k}">${k}</button>`)}
         </div>
         ${actionBar(html`<button type="button" class="pos-btn w-auto px-4" data-act="back-pay" aria-label="Quay lại">${icon('back', 'size-6')}</button>
           <button type="button" class="btn-success flex-1" data-act="partial-ok">Tiếp tục ${icon('back', 'size-6 rotate-180')}</button>`)}
