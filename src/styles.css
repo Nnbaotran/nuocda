@@ -350,15 +350,17 @@
   .pos-editor-footer .btn-success, .pos-editor-footer .pos-btn { min-height:2.75rem; font-size:1rem; line-height:1.25; border-radius:.75rem; padding:.5rem .875rem; }
   .pos-editor-panel [data-editor] h3 { font-size:1.0625rem; gap:.5rem; }
   .pos-editor-panel [data-editor] h3 > span { width:1.75rem; height:1.75rem; font-size:.875rem; }
-  .pos-edit-partial { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.375rem .5rem; align-items:center; }
-  .pos-edit-partial > h3, .pos-edit-partial > .pos-display, .pos-edit-partial > .pos-partial-chips, .pos-edit-partial > .pos-partial-keys { grid-column:1 / -1; }
-  .pos-edit-partial > .pos-partial-total { grid-row:2; grid-column:1; font-size:.875rem; line-height:1.25; }
-  .pos-edit-partial > [data-remain] { grid-row:2; grid-column:2; text-align:right; font-size:.8125rem; line-height:1.25; overflow-wrap:anywhere; }
-  .pos-edit-partial > .pos-display { grid-row:3; padding:.25rem .75rem; font-size:1.75rem; line-height:1.3; border-radius:.75rem; }
-  .pos-edit-partial > .pos-partial-chips { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.375rem; }
-  .pos-edit-partial .pos-partial-chips .pos-btn { min-width:0; min-height:2.75rem; padding:.25rem; font-size:.8125rem; line-height:1.2; border-radius:.625rem; white-space:normal; overflow-wrap:anywhere; }
-  .pos-edit-partial > .pos-partial-keys { gap:.375rem; }
-  .pos-edit-partial .pos-key { min-height:2.75rem; font-size:1.375rem; line-height:1.2; border-radius:.75rem; }
+  .pos-partial { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.375rem .5rem; align-items:center; }
+  .pos-partial > h3, .pos-partial > .pos-display, .pos-partial > .pos-partial-chips, .pos-partial > .pos-partial-keys, .pos-partial > [data-pos-actions] { grid-column:1 / -1; }
+  .pos-partial > h3 { font-size:1.125rem; gap:.5rem; }
+  .pos-partial > h3 > span { width:1.75rem; height:1.75rem; font-size:.875rem; }
+  .pos-partial > .pos-partial-total { grid-row:2; grid-column:1; font-size:.875rem; line-height:1.25; }
+  .pos-partial > [data-remain] { grid-row:2; grid-column:2; text-align:right; font-size:.8125rem; line-height:1.25; overflow-wrap:anywhere; }
+  .pos-partial > .pos-display { grid-row:3; padding:.25rem .75rem; font-size:1.75rem; line-height:1.3; border-radius:.75rem; }
+  .pos-partial > .pos-partial-chips { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.375rem; }
+  .pos-partial .pos-partial-chips .pos-btn { min-width:0; min-height:2.75rem; padding:.25rem; font-size:.8125rem; line-height:1.2; border-radius:.625rem; white-space:normal; overflow-wrap:anywhere; }
+  .pos-partial > .pos-partial-keys { gap:.375rem; }
+  .pos-partial .pos-key { min-height:2.75rem; font-size:1.375rem; line-height:1.2; border-radius:.75rem; }
   /* One confirmation layout for new orders and edits, regardless of payment mode. */
   .pos-confirm { display:grid; gap:.5rem; }
   .pos-confirm > h3 { font-size:1.125rem; gap:.5rem; }
@@ -370,9 +372,9 @@
   .pos-confirm-total > strong { font-size:1.5rem; text-align:right; }
   .pos-confirm-money { font-size:.9375rem; }
   .pos-confirm > details { padding:.25rem .75rem; }
-  .pos-confirm [data-pos-actions] .btn-success, .pos-confirm [data-pos-actions] .pos-btn { min-height:2.75rem; font-size:1rem; gap:.5rem; padding:.5rem .875rem; }
+  :is(.pos-confirm,.pos-partial) [data-pos-actions] .btn-success, :is(.pos-confirm,.pos-partial) [data-pos-actions] .pos-btn { min-height:2.75rem; font-size:1rem; gap:.5rem; padding:.5rem .875rem; }
   @media (max-width:360px) {
-    .pos-edit-partial > .pos-partial-chips { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .pos-partial > .pos-partial-chips { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
   @media (max-height: 480px), (max-width: 767px) {
     .modal-panel > header, .modal-panel > footer { padding-block:.625rem; }
