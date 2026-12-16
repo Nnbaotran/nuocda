@@ -32,7 +32,6 @@ export function renderOrderDetail(root, { params, signal }) {
   let order = null;
 
   setHtml(root, html`<section class="space-y-4">
-    <a href="#/don-hang" class="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg">‹ Danh sách đơn</a>
     <div data-body>${loadingState(3)}</div>
   </section>`);
   const section = $('section', root);

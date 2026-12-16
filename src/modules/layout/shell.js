@@ -186,9 +186,15 @@ export function renderShell(root, routes) {
     setActive(route) {
       activePath = route.navPath;
       const customerProfile = route.path === '/khach-hang/:id' || route.path === '/khach-hang/:id/:tab';
-      backEl.hidden = !customerProfile;
-      backEl.style.display = customerProfile ? '' : 'none';
-      logoEl.classList.toggle('hidden', customerProfile);
+      const orderDetail = route.path === '/don-hang/:id';
+      const hasBack = customerProfile || orderDetail;
+      const backLabel = orderDetail ? 'Quay lại danh sách đơn' : 'Quay lại danh sách khách';
+      backEl.setAttribute('href', orderDetail ? '#/don-hang' : '#/khach-hang');
+      backEl.setAttribute('aria-label', backLabel);
+      backEl.title = backLabel;
+      backEl.hidden = !hasBack;
+      backEl.style.display = hasBack ? '' : 'none';
+      logoEl.classList.toggle('hidden', hasBack);
       closeMenu();
       void refreshReminders();
       setHeader(route.label, null);
