@@ -8,5 +8,7 @@ test('edit order modal keeps 44px keypad targets and clips rounded footer, witho
  assert.match(css,/\.pos-edit-partial \.pos-key \{ min-height:2.75rem/);
  assert.match(css,/\.pos-editor-panel > \.overflow-y-auto \{ max-height:none/);
  assert.match(css,/\.pos-editor-footer \{ flex:0 0 auto/);
- assert.match(css,/\.pos-edit-confirm \.pos-confirm-card li \{ padding:.375rem 0/);
+ assert.match(css,/\.pos-confirm-line \{ padding:.375rem 0/);
+ assert.match(css,/\.pos-confirm-money \{ font-size:.9375rem/);
+ assert.doesNotMatch(css,/\.pos-edit-confirm/);
 });
