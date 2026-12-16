@@ -4,7 +4,7 @@ import { formatVND } from '../../lib/format.js';
 import {pageSlice,pageControls} from '../../lib/list-page.js';
 import { emptyState, errorState, icon, loadingState,toast } from '../../lib/ui.js';
 import { loadCustomerWorkspace, listCustomers } from '../customers/api.js';
-import { buildPriceRows, matchCustomer } from '../customers/logic.js';
+import { buildPriceRows, customerMatcher } from '../customers/logic.js';
 import { getOrder, customerBalances } from './api.js';
 import { createOnce } from './create-once-api.js';
 import { copyOrderItems } from './v3-logic.js';
@@ -12,11 +12,11 @@ import { mountPos } from './pos.js';
 
 /** #/ban-hang — chọn khách */
 export async function renderPosPickCustomer(root, { signal } = {}) {
-  setHtml(root, html`<section class="mx-auto max-w-2xl space-y-4">
-    <h2 class="text-2xl font-bold text-fg">Bán cho khách nào?</h2>
+  setHtml(root, html`<section class="mx-auto max-w-2xl space-y-3">
+    <h2 class="text-xl font-semibold text-fg">Bán cho khách nào?</h2>
     <label class="relative block">
       <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-subtle">${icon('search', 'size-6')}</span>
-      <input class="input min-h-14 pl-12 text-xl" type="search" data-q placeholder="Gõ tên hoặc số điện thoại…" aria-label="Tìm khách" />
+      <input class="input min-h-12 pl-12 text-base" type="search" data-q placeholder="Gõ tên hoặc số điện thoại…" aria-label="Tìm khách" />
     </label>
     <div data-list>${loadingState(4)}</div>
   </section>`);
@@ -27,23 +27,24 @@ export async function renderPosPickCustomer(root, { signal } = {}) {
 
   function draw(q = '') {
     if (signal?.aborted || !root.isConnected) return;
-    const rows = customers.filter((c) => c.is_active && matchCustomer(c, q));
+    const matches = customerMatcher(q);
+    const rows = customers.filter((c) => c.is_active && matches(c));
     if (!customers.length) {
       return setHtml(list, emptyState('Chưa có khách nào', html`<a class="btn-primary" href="#/khach-hang">${icon('plus', 'size-4')} Thêm khách</a>`));
     }
     if (!rows.length) return setHtml(list, emptyState('Không tìm thấy khách. Kiểm tra lại tên hoặc số điện thoại.'));
     const p=pageSlice(rows,page);page=p.page;
-    setHtml(list, html`<ul class="space-y-3">
+    setHtml(list, html`<ul class="space-y-2">
       ${p.rows.map((c) => {
         const b = balances?.get(c.id);
-        return html`<li><a href="#/ban-hang/${c.id}" class="card card-hover flex min-h-20 items-center gap-4 p-4">
-          <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent/10 text-2xl font-black text-accent-ink">${c.name.trim().charAt(0).toUpperCase()}</span>
+        return html`<li><a href="#/ban-hang/${c.id}" class="card card-hover flex min-h-16 items-center gap-3 p-3">
+          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-lg font-semibold text-accent-ink">${c.name.trim().charAt(0).toUpperCase()}</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-xl font-bold text-fg">${c.name}</span>
-            <span class="block truncate text-base text-muted">${c.phone || c.address || ' '}</span>
+            <span class="block truncate text-base font-semibold text-fg">${c.name}</span>
+            <span class="block truncate text-sm text-muted">${c.phone || c.address || ' '}</span>
           </span>
           ${balances===null ? html`<span class="text-xs text-muted">${balanceFailed?'Chưa tải nợ':'Đang tải nợ…'}</span>` : b > 0 ? html`<span class="text-right"><span class="block text-sm text-muted">Đang nợ</span><span class="text-lg font-bold text-warn tabular-nums">${formatVND(b)}</span></span>` : ''}
-          <span class="text-3xl text-faint" aria-hidden="true">›</span>
+          <span class="text-xl text-faint" aria-hidden="true">›</span>
         </a></li>`;
       })}
     </ul>${pageControls(p)}`);
