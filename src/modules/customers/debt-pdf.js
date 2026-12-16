@@ -6,6 +6,7 @@ export const A5_WIDTH=148*72/25.4,A5_HEIGHT=210*72/25.4;
 export const MAX_COLUMNS=5;
 function money(v){const n=Number(v);if(v==null||!Number.isSafeInteger(n))throw Error('Số tiền không hợp lệ');return n;}
 function units(v){const n=Number(v),h=Math.round(n*100);if(v==null||!Number.isFinite(n)||n<0||!Number.isSafeInteger(h)||Math.abs(h-n*100)>0.001)throw Error('Số lượng không hợp lệ');return h;}
+const marker=i=>i<20?String.fromCodePoint(0x2460+i):'['+(i+1)+']';
 const key=r=>JSON.stringify([r.product_id??null,String(r.product_name??''),String(r.unit??'')]);
 export function reminderData(snapshot){
  const {ledger,range,products,daily,orderCount,salesTotal}=snapshot??{};
@@ -16,14 +17,23 @@ export function reminderData(snapshot){
  for(const r of daily){
   const c=byKey.get(key(r)),day=String(r.sale_day??''),q=units(r.quantity),amount=money(r.total),price=money(r.unit_price);
   if(!c||!/^\d{4}-\d{2}-\d{2}$/.test(day)||(range.from&&day<range.from)||(range.to&&day>range.to)||amount<0||price<0)throw Error('Chi tiết bán hàng không hợp lệ');
-  if(!days.has(day))days.set(day,new Map());const row=days.get(day);row.set(c.key,(row.get(c.key)??0)+q);
+  if(!days.has(day))days.set(day,new Map());const row=days.get(day);if(!row.has(c.key))row.set(c.key,new Map());const byPrice=row.get(c.key);byPrice.set(price,(byPrice.get(price)??0)+q);
   c.sum+=q;c.amount+=amount;const p=c.prices.get(price)??{qty:0,total:0};p.qty+=q;p.total+=amount;c.prices.set(price,p);
  }
  const opening=money(ledger.opening),increase=money(ledger.increase),decrease=money(ledger.decrease),closing=money(ledger.closing),sales=money(salesTotal),orders=money(orderCount);
  if(opening+increase-decrease!==closing||columns.reduce((a,c)=>a+c.total,0)!==sales||columns.some(c=>c.sum!==c.qty||c.amount!==c.total)||orders<0||sales<0||increase<0||decrease<0)throw Error('Số liệu chưa khớp. Bấm làm mới trước khi xuất PDF.');
- const lines=columns.flatMap(c=>Array.from(c.prices,([price,p])=>({name:c.name,unit:c.unit,price,qty:p.qty,total:p.total,rounded:((BigInt(p.qty)*BigInt(price)+50n)/100n)!==BigInt(p.total)})).sort((a,b)=>a.price-b.price));
+ for(const c of columns){
+  const sorted=[...c.prices.keys()].sort((a,b)=>a-b);
+  c.markers=new Map(sorted.map((price,i)=>[price,sorted.length>1?marker(i):'']));
+ }
+ const lines=columns.flatMap(c=>Array.from(c.markers,([price,mark])=>{const p=c.prices.get(price);return {name:c.name,unit:c.unit,price,mark,qty:p.qty,total:p.total,rounded:((BigInt(p.qty)*BigInt(price)+50n)/100n)!==BigInt(p.total)};}));
  const adjustments=[['Nợ đầu kỳ',opening],['Chênh lệch phát sinh nợ so với tiền hàng',increase-sales],['Phát sinh giảm nợ',-decrease]].filter(x=>x[1]!==0);
  return {columns,days:[...days].sort(([a],[b])=>a.localeCompare(b)),lines,range,closing,sales,adjustments};
+}
+// Keep price and quantity together, with exactly one space before the marker.
+export function dailyCellParts(col,row){
+ const values=row.get(col.key);if(!values)return ['-'];
+ return [...col.markers].filter(([price])=>values.has(price)).map(([price,mark])=>formatQty(values.get(price)/100)+(mark?' '+mark:''));
 }
 function loadLogo(){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Không tải được logo. Vui lòng thử lại.'));img.src='/assets/logo-debt.svg';});}
 export async function downloadDebtReminderPDF(customer,snapshot){
@@ -41,7 +51,37 @@ export async function downloadDebtReminderPDF(customer,snapshot){
  const groups=[];for(let i=0;i<d.columns.length;i+=MAX_COLUMNS)groups.push(d.columns.slice(i,i+MAX_COLUMNS));
  const qty=q=>formatQty(q/100);
  function tableHead(cols){const dw=242,cw=(W-dw)/cols.length;rule(y);text('Ngày',L+12,y+38,29,true,'left',dw-24);cols.forEach((col,i)=>{const x=L+dw+(i+1)*cw-12;const label=d.columns.filter(k=>k.name===col.name).length>1?col.name+' ('+col.unit+')':col.name;text(label,x,y+38,28,true,'right',cw-24);});y+=58;rule(y);}
- function tableRow(label,cols,get,total=false){const dw=242,cw=(W-dw)/cols.length;if(total)rule(y);text(label,L+12,y+33,28,total,'left',dw-24);cols.forEach((col,i)=>text(get(col),L+dw+(i+1)*cw-12,y+33,28,total,'right',cw-24));y+=48;rule(y);}
+ function wrapCell(parts,max){
+  c.font='28px Arial,sans-serif';const lines=[];let line='';
+  for(const part of parts){
+   const next=line?line+' + '+part:part;
+   if(line&&c.measureText(next).width>max){lines.push(line);line='+ '+part;}else line=next;
+  }
+  if(line)lines.push(line);return lines;
+ }
+ function tableRow(label,cols,cells,total=false){
+  const dw=242,cw=(W-dw)/cols.length;
+  if(total)rule(y);
+  text(label,L+12,y+33,28,total,'left',dw-24);
+  cells.forEach((lines,i)=>lines.forEach((v,j)=>text(v,L+dw+(i+1)*cw-12,y+33+j*34,28,total,'right',cw-24)));
+  y+=48+34*(Math.max(1,...cells.map(v=>v.length))-1);rule(y);
+ }
+ async function dailyRow(day,cols,row){
+  const cw=(W-242)/cols.length;
+  const cells=cols.map(col=>wrapCell(dailyCellParts(col,row),cw-24));
+  const n=Math.max(...cells.map(v=>v.length)),height=48+34*(n-1);
+  // Keep normal rows together; unusually many price groups can continue on another page.
+  if(y+height+48>1590&&y>367){await flush();begin();tableHead(cols);}
+  let offset=0;
+  while(offset<n){
+   const capacity=1+Math.floor((1590-y-48)/34);
+   if(capacity<1){await flush();begin();tableHead(cols);continue;}
+   const take=Math.min(capacity,n-offset);
+   tableRow(formatDateStr(day),cols,cells.map(v=>v.slice(offset,offset+take)));
+   offset+=take;
+   if(offset<n){await flush();begin();tableHead(cols);}
+  }
+ }
  try{
   begin();
   if(!groups.length){text('Không có sản phẩm bán trong kỳ.',L,y+34,28);y+=65;}
@@ -49,15 +89,14 @@ export async function downloadDebtReminderPDF(customer,snapshot){
    const cols=groups[gi];if(gi){await flush();begin();}
    tableHead(cols);
    for(const [day,row] of d.days){
-    if(y+96>1590){await flush();begin();tableHead(cols);}
-    tableRow(formatDateStr(day),cols,col=>row.has(col.key)?qty(row.get(col.key)):'-');
+    await dailyRow(day,cols,row);
    }
    if(y+48>1590){await flush();begin();tableHead(cols);}
-   tableRow('Tổng',cols,col=>qty(col.qty),true);
+   tableRow('Tổng',cols,cols.map(col=>[qty(col.qty)]),true);
   }
   y+=32;
   for(const line of d.lines){
-   await need(78);text(line.name,L,y+34,30,false,'left',350);text(qty(line.qty)+' × '+groupThousands(line.price)+' = '+formatVND(line.total),R,y+34,30,false,'right',690);y+=48;
+   await need(78);text(line.name+(line.mark?' '+line.mark:''),L,y+34,30,false,'left',350);text(qty(line.qty)+' × '+groupThousands(line.price)+' = '+formatVND(line.total),R,y+34,30,false,'right',690);y+=48;
    if(line.rounded){text('(Thành tiền làm tròn theo từng dòng đơn)',L,y+22,22,false,'left',W,muted);y+=30;}
   }
   for(const [label,value] of d.adjustments){await need(48);text(label,L,y+31,25,false,'left',660);text(formatSignedVND(value),R,y+31,28,false,'right',380);y+=48;}
