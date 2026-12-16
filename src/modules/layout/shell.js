@@ -155,7 +155,7 @@ export function renderShell(root, routes) {
     profileDelete.onclick = hasProfileActions ? meta.remove : null;
     metaEl.classList.toggle('hidden', !meta);
     headerEl.classList.toggle('has-meta', Boolean(meta));
-    if (meta) setHtml(metaEl, html`<span class="${meta.active ? 'badge-green' : 'badge-gray'}">${meta.active ? 'Đang giao dịch' : 'Ngừng giao dịch'}</span><span class="header-reminder" title="Ngày nhắc nợ: ${meta.reminder}">Nhắc: ${meta.reminder}</span>`);
+    if (meta) setHtml(metaEl, html`<span class="${meta.active ? 'badge-green' : 'badge-gray'}">${meta.active ? 'Đang giao dịch' : 'Ngừng giao dịch'}</span>`);
     else metaEl.replaceChildren();
     titleEl.textContent = title;
     titleEl.title = title;

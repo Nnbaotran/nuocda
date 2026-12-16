@@ -263,7 +263,6 @@
   .app-header.has-meta .app-page-title { flex:0 1 auto; max-width:100%; }
   .header-customer-meta:not(.hidden) { display:flex; align-items:center; gap:.375rem; min-width:0; max-width:100%; font-size:.75rem; }
   .header-customer-meta .badge-green, .header-customer-meta .badge-gray { flex-shrink:0; white-space:nowrap; }
-  .header-reminder { min-width:0; max-width:12rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   @media (max-width:1279px) {
     .app-header.has-profile-actions .app-header-inner { gap:.125rem; }
     .app-header.has-profile-actions .app-page-title { font-size:.9375rem; display:block; white-space:nowrap; text-overflow:ellipsis; }
@@ -290,7 +289,6 @@
     .app-header.has-profile-actions .btn-icon { width:2.25rem; height:2.75rem; }
     .header-customer-meta:not(.hidden) { gap:.25rem; font-size:.625rem; }
     .header-customer-meta .badge-green, .header-customer-meta .badge-gray { font-size:.625rem; padding:.125rem .375rem; }
-    .header-reminder { max-width:100%; }
   }
   @media (min-width:768px) {
     .pos-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.875rem; }

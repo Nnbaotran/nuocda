@@ -69,7 +69,7 @@ export function renderCustomerDetail(root, { params, signal, setHeader }) {
 
   function draw({ freshPrices = false } = {}) {
     const c = state.customer;
-    setHeader?.(`Hồ sơ của ${c.name}`, null, { reminder: c.reminder_days?.length ? c.reminder_days.join(", ") : "Chưa bật", active: c.is_active, edit: editProfile, remove: deleteProfile });
+    setHeader?.(`Hồ sơ của ${c.name}`, null, { active: c.is_active, edit: editProfile, remove: deleteProfile });
     setHtml(body, html`<div class="space-y-2">
       ${profileInfo(c)}
       <div class="flex items-stretch gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1">
