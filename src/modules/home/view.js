@@ -1,3 +1,4 @@
+import { latestRead } from '../../lib/cache.js';
 import { $, html, setHtml } from '../../lib/dom.js';
 import { todayVN, formatDateStr, addDays } from '../../lib/dates.js';
 import { formatVND } from '../../lib/format.js';
@@ -18,6 +19,7 @@ export function renderHome(root, { signal }={}) {
   const reminder=$('[data-reminders]',section),v4=$('[data-v4-tasks]',section);
   void mountReminderSummary(reminder);
   let seq=0,taskSeq=0,shownDay=todayVN(),timer;
+  const reads=latestRead(signal);
   const live=()=>section.isConnected&&!signal?.aborted;
   const card=(label,value,sub,cls,href)=>html`<a href="${href}" class="card p-3 min-w-0"><p class="text-xs text-muted">${label}</p><p class="mt-1 break-words text-lg font-bold tabular-nums ${cls}">${value}</p><p class="text-xs text-muted">${sub}</p></a>`;
   const task=(label,sub,cls,href,glyph)=>html`<a href="${href}" class="card home-reminder"><span class="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-ink">${icon(glyph)}</span><span class="min-w-0 flex-1"><strong class="block text-sm text-fg">${label}</strong><span class="block text-xs ${cls}">${sub}</span></span><span class="text-accent-ink" aria-hidden="true">›</span></a>`;
@@ -42,16 +44,16 @@ export function renderHome(root, { signal }={}) {
   }
   async function load(force=false){
     if(!live())return;
-    const id=++seq,today=todayVN();
+    const id=++seq,today=todayVN(),readSignal=reads.begin();
     dateLabel.textContent=formatDateStr(today);
     refresh.disabled=true;
     setHtml(stats,pending());setHtml(week,pending());
-    const current=()=>live()&&seq===id;
+    const current=()=>live()&&seq===id&&!readSignal.aborted;
     try{
       const jobs=[
         loadTasks(force),
-        Promise.resolve().then(()=>reportOverview({from:today,to:today,includePayroll:true})).then(dashboardStats).then(s=>{if(current())setHtml(stats,html`<div class="grid grid-cols-2 gap-2 lg:grid-cols-4">${card('Doanh thu',formatVND(s.revenue),s.orderCount+' đơn','text-good','#/bao-cao')}${card('Tiền đã thu',formatVND(s.collected),'Bán hàng + thu nợ','text-accent-ink','#/bao-cao')}${card('Chi phí',formatVND(s.expenses),'Gồm lương đã chi','text-warn','#/bao-cao')}${card('Công nợ phải thu',formatVND(s.receivable),'Tổng số dư nợ dương','text-bad','#/khach-hang')}</div>`);}).catch(()=>{if(current())setHtml(stats,failed());}),
-        homeWeek(today).then(r=>dashboardWeek(r,today)).then(rows=>{if(current())setHtml(week,html`<div class="space-y-2" aria-label="Doanh thu 7 ngày">${rows.map(r=>html`<div class="flex items-center gap-2 text-xs"><span class="w-10 shrink-0 text-muted">${r.label}</span><span class="h-3 min-w-0 flex-1 rounded-full bg-fg/5"><span class="block h-full rounded-full bg-accent" style="width:${r.height}%"></span></span><span class="w-28 shrink-0 text-right tabular-nums">${formatVND(r.revenue)}</span></div>`)}</div>`);}).catch(()=>{if(current())setHtml(week,failed());}),
+        Promise.resolve().then(()=>reportOverview({from:today,to:today,includePayroll:true,signal:readSignal})).then(dashboardStats).then(s=>{if(current())setHtml(stats,html`<div class="grid grid-cols-2 gap-2 lg:grid-cols-4">${card('Doanh thu',formatVND(s.revenue),s.orderCount+' đơn','text-good','#/bao-cao')}${card('Tiền đã thu',formatVND(s.collected),'Bán hàng + thu nợ','text-accent-ink','#/bao-cao')}${card('Chi phí',formatVND(s.expenses),'Gồm lương đã chi','text-warn','#/bao-cao')}${card('Công nợ phải thu',formatVND(s.receivable),'Tổng số dư nợ dương','text-bad','#/khach-hang')}</div>`);}).catch(()=>{if(current())setHtml(stats,failed());}),
+        homeWeek(today,readSignal).then(r=>dashboardWeek(r,today)).then(rows=>{if(current())setHtml(week,html`<div class="space-y-2" aria-label="Doanh thu 7 ngày">${rows.map(r=>html`<div class="flex items-center gap-2 text-xs"><span class="w-10 shrink-0 text-muted">${r.label}</span><span class="h-3 min-w-0 flex-1 rounded-full bg-fg/5"><span class="block h-full rounded-full bg-accent" style="width:${r.height}%"></span></span><span class="w-28 shrink-0 text-right tabular-nums">${formatVND(r.revenue)}</span></div>`)}</div>`);}).catch(()=>{if(current())setHtml(week,failed());}),
 
       ];
       await Promise.allSettled(jobs);
