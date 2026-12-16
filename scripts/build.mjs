@@ -92,4 +92,37 @@ if (serve) {
   const unbundled = sources.filter(p => !used.has(p)).map(p => relative(root, p).replaceAll('\\', '/'));
   const bytes = Object.entries(result.metafile.outputs).reduce((sum, [path, out]) => sum + (path.endsWith('.js') ? out.bytes : 0), 0);
   console.log('[unslop-audit] ' + JSON.stringify({ sourceFiles: sources.length, bundledSourceFiles: sources.length - unbundled.length, unbundled, jsBytes: bytes }));
+  // R04: conservative source inventory. Candidates are evidence for review, never automatic deletions.
+  const sourceText = sources.map(path => ({ path: relative(root, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') }));
+  const testText = existsSync(resolve(root, 'tests')) ? walk(resolve(root, 'tests')).map(p => readFileSync(p, 'utf8')).join('\n') : '';
+  const names = (text, name) => (text.match(new RegExp('\\b' + name.replace(/[$]/g, '\\  console.log('[unslop-audit] ' + JSON.stringify({ sourceFiles: sources.length, bundledSourceFiles: sources.length - unbundled.length, unbundled, jsBytes: bytes }));') + '\\b', 'g')) || []).length;
+  const exportCandidates = [], localCandidates = [];
+  for (const file of sourceText) {
+    const other = sourceText.filter(f => f !== file).map(f => f.text).join('\n');
+    for (const match of file.text.matchAll(/^\s*export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\b/gm)) {
+      const name = match[1];
+      if (!names(other, name)) exportCandidates.push({ file: file.path, name, localRefs: names(file.text, name) - 1, testRefs: names(testText, name) });
+    }
+    for (const match of file.text.matchAll(/^\s*(?:async\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm)) {
+      if (names(file.text, match[1]) === 1) localCandidates.push({ file: file.path, name: match[1] });
+    }
+  }
+  function allFiles(dir) {
+    return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const path = resolve(dir, entry.name);
+      return entry.isDirectory() ? allFiles(path) : entry.isFile() ? [path] : [];
+    });
+  }
+  const publicDir = resolve(root, 'public');
+  const publicFiles = existsSync(publicDir) ? allFiles(publicDir) : [];
+  const runtimeText = sourceText.map(f => f.text).join('\n') + '\n' + readFileSync(resolve(root, 'index.html'), 'utf8') + '\n' + readFileSync(resolve(root, 'src/styles.css'), 'utf8') + '\n' + publicFiles.filter(p => /\.(?:js|json|webmanifest|html|css|txt)$/i.test(p) && !p.endsWith('.map')).map(p => readFileSync(p, 'utf8')).join('\n');
+  const assetCandidates = publicFiles.filter(p => /\.(?:png|jpe?g|webp|svg|ico|woff2?|ttf|gif|avif)$/i.test(p)).map(p => relative(publicDir, p).replaceAll('\\', '/')).filter(p => !runtimeText.includes(p) && !runtimeText.includes(p.split('/').at(-1)));
+  const ui = sourceText.find(f => f.path === 'src/lib/ui.js')?.text ?? '';
+  const iconBlock = ui.match(/const ICON_PATHS = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+  const iconNames = [...iconBlock.matchAll(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:/gm)].map(m => m[1]);
+  const iconCandidates = iconNames.filter(name => !runtimeText.includes("'" + name + "'") && !runtimeText.includes('"' + name + '"'));
+  console.log('[unslop-r04-exports] ' + JSON.stringify(exportCandidates));
+  console.log('[unslop-r04-locals] ' + JSON.stringify(localCandidates));
+  console.log('[unslop-r04-assets] ' + JSON.stringify({ publicFiles: publicFiles.map(p => relative(publicDir, p).replaceAll('\\', '/')), assetCandidates, iconNames: iconNames.length, iconCandidates }));
+
 }
