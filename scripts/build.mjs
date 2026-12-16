@@ -59,7 +59,6 @@ const options = {
   define: {
     __SUPABASE_URL__: JSON.stringify(env.SUPABASE_URL),
     __SUPABASE_ANON_KEY__: JSON.stringify(env.SUPABASE_ANON_KEY),
-    __APP_VERSION__: JSON.stringify(version),
   },
   logLevel: 'info',
 };
