@@ -35,11 +35,11 @@ test('POS actual render and click path: partial payment, keypad, quick amount, c
   await f.click({amount:'50000'});assert.equal(f.map.get('[data-remain]').textContent,'Ghi nợ: 50.000 ₫');
   await f.click({act:'partial-ok'});assert.match(f.root.markup,/50.000 ₫/);assert.match(f.root.markup,/Trả một phần/);
   await f.click({act:'save'});assert.equal(f.saved.length,1);assert.equal(f.saved[0].paid,50000);
-  for(const [pay,expected] of [['full',100000],['debt',0]]){const x=fixture();await x.click({tile:'ice'});await x.click({pay});await x.click({act:'save'});assert.equal(x.saved[0].paid,expected);}
+  for(const [pay,expected] of [['full',100000],['debt',0]]){const x=fixture();await x.click({tile:'ice'});await x.click({pay});assert.match(x.root.markup,/pos-confirm/);assert.match(x.root.markup,pay==='debt'?/Lưu ghi nợ/:/Khách trả đủ/);await x.click({act:'save'});assert.equal(x.saved[0].paid,expected);}
   const edit=fixture('edit');await edit.click({pay:'partial'});assert.equal(edit.map.get('[data-paid-display]').textContent,'20.000 ₫');
   for(const [pay,expected] of [['full',100000],['debt',0],['partial',20000]]){
    const e=fixture('edit',true);assert.ok(e.hasFooter());await e.click({pay});assert.ok(e.hasFooter());
-   assert.match(e.root.markup,pay==='partial'?/pos-edit-partial/:/pos-edit-confirm/);
+   assert.match(e.root.markup,pay==='partial'?/pos-edit-partial/:/pos-confirm/);
    if(pay==='partial'){assert.equal(e.map.get('[data-paid-display]').textContent,'20.000 ₫');await e.click({act:'partial-ok'});assert.ok(e.hasFooter());}
    assert.match(e.root.markup,/Lưu thay đổi/);await e.click({act:'save'});assert.equal(e.saved.length,1);assert.equal(e.saved[0].paid,expected);
   }
