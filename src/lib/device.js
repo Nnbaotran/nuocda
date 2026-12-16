@@ -1,9 +1,9 @@
 // Shared mobile/PWA device setup. Updates never reload an active transaction.
-export function isStandalone() {
+function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
-export function registerServiceWorker() {
+function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (['localhost', '127.0.0.1'].includes(location.hostname)) return;
   let registration;
@@ -29,7 +29,7 @@ export function registerServiceWorker() {
 }
 
 let pinchGuardInstalled = false;
-export function setupPinchGuard() {
+function setupPinchGuard() {
   const touchDevice = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
   const mobile = window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(max-width: 767px)').matches;
   if (!touchDevice || (!mobile && !isStandalone()) || pinchGuardInstalled) return false;
