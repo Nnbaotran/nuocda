@@ -1,4 +1,5 @@
 // Trang Báo cáo (chỉ Chủ): thẻ tổng quan + 3 góc nhìn (tổng toàn bộ, theo khách, theo sản phẩm), xuất CSV.
+import { latestRead } from '../../lib/cache.js';
 import { formatDateStr } from '../../lib/dates.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { downloadText } from '../../lib/download.js';
@@ -18,6 +19,7 @@ const TABS = [
 
 export function renderReports(root, { signal } = {}) {
   let chart = null, loadId = 0;
+  const reads = latestRead(signal);
   const destroyChart = () => { chart?.destroy(); chart = null; };
   signal?.addEventListener('abort', destroyChart, { once: true });
   const state = { range: null, includePayroll: true, tab: 'total', data: null, asTable: false };
@@ -35,16 +37,17 @@ export function renderReports(root, { signal } = {}) {
   const body = $('[data-body]', section);
 
   async function load() {
-    const id = ++loadId;
+    if (signal?.aborted || !root.isConnected) return;
+    const id = ++loadId, readSignal = reads.begin();
     destroyChart();
     setHtml(body, loadingState(3));
     try {
-      const data = await reportOverview({ from: state.range.from, to: state.range.to, includePayroll: state.includePayroll });
-      if (id !== loadId || !root.isConnected) return;
+      const data = await reportOverview({ from: state.range.from, to: state.range.to, includePayroll: state.includePayroll, signal: readSignal });
+      if (readSignal.aborted || id !== loadId || !root.isConnected) return;
       state.data = data;
       draw();
     } catch (err) {
-      if (id === loadId && root.isConnected) setHtml(body, errorState(err.message, load));
+      if (!readSignal.aborted && id === loadId && root.isConnected) setHtml(body, errorState(err.message, load));
     }
   }
 
