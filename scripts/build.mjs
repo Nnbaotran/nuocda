@@ -4,8 +4,8 @@
 // Cấu hình Supabase đọc từ biến môi trường hoặc file .env (xem .env.example).
 import { build, context } from 'esbuild';
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
@@ -79,5 +79,17 @@ if (serve) {
   const { port } = await ctx.serve({ servedir: dist, port: 5173 });
   console.log(`\n[dev] Mở http://localhost:${port}\n`);
 } else {
-  await build(options);
+  const result = await build({ ...options, metafile: true });
+  // Build-only audit: dynamic imports included; never delete test-only or external entry points automatically.
+  const used = new Set(Object.keys(result.metafile.inputs).map(p => resolve(p)));
+  function walk(dir) {
+    return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const path = resolve(dir, entry.name);
+      return entry.isDirectory() ? walk(path) : entry.isFile() && /\.(?:m?js|ts)$/.test(path) ? [path] : [];
+    });
+  }
+  const sources = walk(resolve(root, 'src'));
+  const unbundled = sources.filter(p => !used.has(p)).map(p => relative(root, p).replaceAll('\\', '/'));
+  const bytes = Object.entries(result.metafile.outputs).reduce((sum, [path, out]) => sum + (path.endsWith('.js') ? out.bytes : 0), 0);
+  console.log('[unslop-audit] ' + JSON.stringify({ sourceFiles: sources.length, bundledSourceFiles: sources.length - unbundled.length, unbundled, jsBytes: bytes }));
 }

@@ -89,10 +89,15 @@ export function searchKey(text) {
     .toLowerCase();
 }
 
-export function matchCustomer(c, query) {
+// Normalize the search text once per list filter, not once per customer.
+export function customerMatcher(query) {
   const q = searchKey(query).trim();
-  if (!q) return true;
+  if (!q) return () => true;
   const qDigits = q.replace(/\D/g, '');
-  const phoneHit = qDigits.length >= 3 && String(c.phone ?? '').replace(/\D/g, '').includes(qDigits);
-  return phoneHit || searchKey(c.name).includes(q) || searchKey(c.address).includes(q);
+  return c => (qDigits.length >= 3 && String(c.phone ?? '').replace(/\D/g, '').includes(qDigits))
+    || searchKey(c.name).includes(q) || searchKey(c.address).includes(q);
+}
+
+export function matchCustomer(c, query) {
+  return customerMatcher(query)(c);
 }
