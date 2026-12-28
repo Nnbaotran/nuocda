@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm test && node scripts/build.mjs && tailwindcss -i src/styles.css -o dist/assets/app.css --minify",
+    "build": "npm test && node scripts/build.mjs && tailwindcss -i src/styles.css -o dist/assets/app.css --minify && node scripts/v2-perf.mjs --css",
     "dev": "node scripts/build.mjs --serve",
     "test": "node --test"
   },

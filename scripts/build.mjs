@@ -3,6 +3,7 @@
 //   npm run dev    -> chạy thử ở máy: http://localhost:5173 (tự build lại khi sửa file)
 // Cấu hình Supabase đọc từ biến môi trường hoặc file .env (xem .env.example).
 import { build, context } from 'esbuild';
+import { optimizeV2Scripts } from './v2-perf.mjs';
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
@@ -86,6 +87,9 @@ if (serve) {
   console.log(`\n[dev] Mở http://localhost:${port}\n`);
 } else {
   const result = await build({ ...options, metafile: true });
+  const entry = Object.keys(result.metafile.outputs).find(p => p.endsWith('/assets/app.js'));
+  if (!entry) throw Error('Missing V2 entry');
+  optimizeV2Scripts(dist, result.metafile.outputs, entry);
   // Build-only audit: dynamic imports included; never delete test-only or external entry points automatically.
   const used = new Set(Object.keys(result.metafile.inputs).map(p => resolve(p)));
   function walk(dir) {

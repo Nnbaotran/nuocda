@@ -1,0 +1,7 @@
+# V2 Performance R01 — candidate 2026-12-28
+Baseline production `d93221e5ca0e9276e52ba0d6f3cbab62e127dd37`. V2 only: one combined, content-addressed stylesheet, content-addressed entry JS (byte-identical to original entry), explicit modulepreload for 14 static dependencies, excluding lazy route chunks and Supabase SDK. Existing navigation, authentication, data fetching, RLS, transaction writes, app functions, PWA update policy and V1 preserved. No server or database changes. No paid services.
+
+## Evidence
+- Production baseline public HTTP 200 for five entry/assets. Single cloud measurements: V2 HTML TTFB 1.77s, V2 CSS 3.14s. These include cloud-network conditions, not Vietnam device measurements.
+- Local isolated Chromium, 390x844, 120ms synthetic static response delay; 5 cold runs per variant, fixture API only, alternating order. Median time until login input: 653 → 516ms (-21%). Dashboard until first rendered stats card: 803 → 674ms (-16%). Asset requests: 17 → 16 at login, 19 → 18 at dashboard. No production login or writes. Timing improvement only for this controlled fixture, not measured on customer connection.
+- 128/128 unit tests; 44/44 mock browser parity checks at 390/1440px, 16 routes including POS, no save; V1 original JS/CSS byte-exact, HTML exact after normalizing build version. Real authenticated API and device latency remain unverified. Deploy only after Owner approval.
