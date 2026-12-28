@@ -416,3 +416,35 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+
+/* Mobile quick navigation: one floating pill, prominent round POS action.
+   Shared by the official and Retail themes; desktop and route semantics unchanged. */
+@media(max-width:767px){
+  html.lexuan-v2:root,html.lexuan-retail:root{
+    --app-nav-height:72px;
+    --app-nav-bottom:max(10px,var(--app-safe-bottom));
+  }
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:0;
+    left:max(12px,var(--app-safe-left));right:max(12px,var(--app-safe-right));max-width:560px;
+    height:var(--app-nav-height);bottom:var(--app-nav-bottom);margin-inline:auto;padding:4px 4px;
+    border:1px solid #e5eaf0;border-radius:999px;background:#fff;
+    box-shadow:0 5px 20px rgba(20,43,67,.14);backdrop-filter:none;
+  }
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-link{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+    width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:0 2px;border-radius:999px;
+    font-size:clamp(10px,2.9vw,12px);font-weight:500;line-height:1.2;color:var(--c-fg);
+    background:transparent;box-shadow:none;transform:none;transition:color 100ms ease;
+  }
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-link>svg{width:24px;height:24px;flex:none}
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-link:not(.bottom-primary)>span:last-child{max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-link:not(.bottom-primary)[data-active]{color:var(--c-accent-ink);background:transparent;box-shadow:none;font-weight:700}
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-primary-icon{
+    width:clamp(48px,14.8vw,60px);height:clamp(48px,14.8vw,60px);
+    border-radius:50%;background:var(--c-accent);color:#fff;box-shadow:none;
+  }
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-primary[data-active] .bottom-primary-icon{background:var(--c-accent-2)}
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-primary-glyph{width:29px;height:29px}
+  html:is(.lexuan-v2,.lexuan-retail) .app-shell .app-bottom-nav .bottom-link:focus-visible{outline:2px solid var(--c-accent);outline-offset:-2px}
+}
