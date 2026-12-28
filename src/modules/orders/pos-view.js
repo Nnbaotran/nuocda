@@ -12,7 +12,7 @@ import { mountPos } from './pos.js';
 
 /** #/ban-hang — chọn khách */
 export async function renderPosPickCustomer(root, { signal } = {}) {
-  setHtml(root, html`<section class="mx-auto max-w-2xl space-y-3">
+  setHtml(root, html`<section class="pos-customer-picker mx-auto max-w-2xl space-y-3">
     <h2 class="text-xl font-semibold text-fg">Bán cho khách nào?</h2>
     <label class="relative block">
       <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-subtle">${icon('search', 'size-6')}</span>
@@ -34,17 +34,17 @@ export async function renderPosPickCustomer(root, { signal } = {}) {
     }
     if (!rows.length) return setHtml(list, emptyState('Không tìm thấy khách. Kiểm tra lại tên hoặc số điện thoại.'));
     const p=pageSlice(rows,page);page=p.page;
-    setHtml(list, html`<ul class="space-y-2">
+    setHtml(list, html`<ul class="pos-customer-grid space-y-2">
       ${p.rows.map((c) => {
         const b = balances?.get(c.id);
-        return html`<li><a href="#/ban-hang/${c.id}" class="card card-hover flex min-h-16 items-center gap-3 p-3">
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-lg font-semibold text-accent-ink">${c.name.trim().charAt(0).toUpperCase()}</span>
-          <span class="min-w-0 flex-1">
+        return html`<li><a href="#/ban-hang/${c.id}" class="pos-customer-card card card-hover flex min-h-16 items-center gap-3 p-3">
+          <span class="pos-customer-avatar grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-lg font-semibold text-accent-ink">${c.name.trim().charAt(0).toUpperCase()}</span>
+          <span class="pos-customer-info min-w-0 flex-1">
             <span class="block truncate text-base font-semibold text-fg">${c.name}</span>
             <span class="block truncate text-sm text-muted">${c.phone || c.address || ' '}</span>
           </span>
-          ${balances===null ? html`<span class="text-xs text-muted">${balanceFailed?'Chưa tải nợ':'Đang tải nợ…'}</span>` : b > 0 ? html`<span class="text-right"><span class="block text-sm text-muted">Đang nợ</span><span class="text-lg font-bold text-warn tabular-nums">${formatVND(b)}</span></span>` : ''}
-          <span class="text-xl text-faint" aria-hidden="true">›</span>
+          ${balances===null ? html`<span class="pos-customer-debt text-xs text-muted">${balanceFailed?'Chưa tải nợ':'Đang tải nợ…'}</span>` : b > 0 ? html`<span class="pos-customer-debt text-right"><span class="block text-sm text-muted">Đang nợ</span><span class="text-lg font-bold text-warn tabular-nums">${formatVND(b)}</span></span>` : ''}
+          <span class="pos-customer-arrow text-xl text-faint" aria-hidden="true">›</span>
         </a></li>`;
       })}
     </ul>${pageControls(p)}`);

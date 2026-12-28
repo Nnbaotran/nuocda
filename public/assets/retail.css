@@ -80,3 +80,22 @@ html.lexuan-retail{
  .lexuan-retail .employee-card{gap:8px}
  .lexuan-retail .employee-actions>button{width:3.75rem;min-height:44px}
 }
+
+/* Retail R03: two customer columns, scoped to /v2/; all selection behavior stays unchanged. */
+.lexuan-retail .pos-customer-picker{max-width:56rem}
+.lexuan-retail .pos-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lexuan-retail .pos-customer-grid>li{min-width:0;margin-block:0}
+.lexuan-retail .pos-customer-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"avatar info arrow" "debt debt debt";gap:8px;min-width:0;height:100%}
+.lexuan-retail .pos-customer-avatar{grid-area:avatar}
+.lexuan-retail .pos-customer-info{grid-area:info}
+.lexuan-retail .pos-customer-info>span:first-child{white-space:normal;overflow-wrap:anywhere}
+.lexuan-retail .pos-customer-debt{grid-area:debt;display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;text-align:left;min-width:0;overflow-wrap:anywhere}
+.lexuan-retail .pos-customer-arrow{grid-area:arrow}
+@media(max-width:767px){
+ .lexuan-retail .pos-customer-grid{gap:8px}
+ .lexuan-retail .pos-customer-card{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info arrow" "debt debt";padding:10px;gap:5px}
+ .lexuan-retail .pos-customer-avatar{display:none}
+ .lexuan-retail .pos-customer-info>span:first-child{font-size:1rem;line-height:1.25}
+ .lexuan-retail .pos-customer-debt>span{font-size:.75rem}
+ .lexuan-retail .pos-customer-debt>span:last-child{font-size:.875rem}
+}
