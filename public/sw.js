@@ -38,13 +38,15 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
+    // Keep the two HTML entry points isolated, including offline fallback.
+    const entry = url.pathname === '/v2' || url.pathname.startsWith('/v2/') ? '/v2/' : '/';
     event.respondWith((async () => {
       try {
         const res = await fetch(req, {cache:'no-cache'});
-        if (res.headers.get('content-type')?.includes('text/html')) event.waitUntil(remember('/',res));
+        if (res.headers.get('content-type')?.includes('text/html')) event.waitUntil(remember(entry,res));
         return res;
       } catch {
-        return (await fallback('/')) || new Response('Không có kết nối mạng. Vui lòng kết nối lại.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+        return (await fallback(entry)) || new Response('Không có kết nối mạng. Vui lòng kết nối lại.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
       }
     })());
     return;
@@ -52,7 +54,7 @@ self.addEventListener('fetch', event => {
   if (!url.pathname.startsWith('/assets/')) return;
   event.respondWith((async () => {
     // Versioned entry URLs and hashed chunks use exact keys; unversioned app entry revalidates.
-    const mutable = ['/assets/app.js','/assets/app.css'].includes(url.pathname) && !url.searchParams.has('v');
+    const mutable = ['/assets/app.js','/assets/app.css','/assets/v2.css'].includes(url.pathname) && !url.searchParams.has('v');
     if (!mutable) {
       const hit = await caches.match(req,{cacheName:CACHE});
       if (hit) return hit;

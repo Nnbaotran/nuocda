@@ -1,0 +1,92 @@
+/* Hãng đá Lệ Xuân — V2, visual layer only. Design guidance: Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+html.lexuan-v2 {
+  --c-page:#edf4f9;
+  --c-surface:#fff;
+  --c-field:#fff;
+  --c-fg:#122e46;
+  --c-fg-2:#1e3b52;
+  --c-muted:#405a70;
+  --c-subtle:#536b80;
+  --c-faint:#617a8e;
+  --c-accent:#126499;
+  --c-accent-2:#0e527d;
+  --c-accent-ink:#0b527f;
+  --c-shadow:rgba(16,44,68,.12);
+  --v2-line:#d4e0e9;
+  --v2-soft:#e3eff7;
+  --v2-ease:cubic-bezier(.2,.7,.2,1);
+}
+.lexuan-v2 body { font-size:16px; font-weight:400; letter-spacing:0; }
+.lexuan-v2 h1,.lexuan-v2 h2,.lexuan-v2 h3 { letter-spacing:-.012em; }
+.lexuan-v2 .tabular-nums { font-variant-numeric:tabular-nums lining-nums; }
+.lexuan-v2 .gradient-text { color:var(--c-fg); }
+.lexuan-v2 .card,.lexuan-v2 .table-wrap { border-color:var(--v2-line); border-radius:12px; box-shadow:none; }
+.lexuan-v2 .card-hover { transition-property:background-color,border-color; }
+.lexuan-v2 .card-hover:hover { transform:none; translate:none; border-color:#9fbdd1; }
+.lexuan-v2 .btn,.lexuan-v2 .btn-primary,.lexuan-v2 .btn-secondary,.lexuan-v2 .btn-danger,
+.lexuan-v2 .btn-success,.lexuan-v2 .btn-info,.lexuan-v2 .pos-btn,.lexuan-v2 .pos-step,.lexuan-v2 .pos-key,.lexuan-v2 .input {
+  border-radius:8px; transition-property:color,background-color,border-color,box-shadow; transition-timing-function:var(--v2-ease);
+}
+.lexuan-v2 .btn-primary { background:var(--c-accent); }
+.lexuan-v2 .btn-primary:hover { background:var(--c-accent-2); filter:none; transform:none; translate:none; }
+.lexuan-v2 .btn-secondary { border-color:#b9cbd8; background:var(--c-surface); }
+.lexuan-v2 .btn-secondary:hover { background:var(--v2-soft); translate:none; }
+.lexuan-v2 .btn-icon { border-radius:8px; transition-property:color,background-color; }
+.lexuan-v2 .input { border-color:#b8cbd9; box-shadow:none; }
+.lexuan-v2 .input:focus { border-color:var(--c-accent); box-shadow:0 0 0 2px #12649924; }
+.lexuan-v2 :focus-visible { outline:2px solid var(--c-accent); outline-offset:2px; }
+.lexuan-v2 .field-label { font-weight:600; }
+.lexuan-v2 .range-preset { border-radius:8px; border-color:var(--v2-line); }
+.lexuan-v2 .range-preset[aria-pressed="true"] { background:var(--v2-soft); border-color:#9fbdd1; color:var(--c-accent-ink); }
+.lexuan-v2 .badge,.lexuan-v2 .badge-green,.lexuan-v2 .badge-gray { border-radius:6px; box-shadow:none; }
+.lexuan-v2 .table th { background:#e8f1f7; color:#38566d; font-weight:600; }
+.lexuan-v2 .table td { border-color:#e3ebf1; }
+.lexuan-v2 .table tbody tr:hover { background:#f2f7fb; }
+.lexuan-v2 .glass-nav { border-color:var(--v2-line); box-shadow:none; background:#fff; }
+.lexuan-v2 .app-header { border-radius:0; border-inline:0; border-top:0; }
+.lexuan-v2 .app-page-title { font-weight:650; }
+.lexuan-v2 .sidebar-brand { border-bottom:1px solid var(--v2-line); }
+.lexuan-v2 .sidebar-account { background:#f5f9fc; }
+.lexuan-v2 .sidebar-menu { gap:4px; padding-top:8px; }
+.lexuan-v2 .nav-link { border-radius:8px; transition-property:color,background-color; }
+.lexuan-v2 .nav-link:hover { translate:none; background:var(--v2-soft); }
+.lexuan-v2 .nav-link[aria-current="page"] { color:var(--c-accent-ink); background:var(--v2-soft); box-shadow:inset 3px 0 0 var(--c-accent); }
+.lexuan-v2 .app-bottom-nav { border-radius:12px; }
+.lexuan-v2 .app-bottom-nav .bottom-link { border-radius:8px; }
+.lexuan-v2 .app-bottom-nav .bottom-link:not(.bottom-primary)[data-active] { background:var(--v2-soft); box-shadow:none; color:var(--c-accent-ink); }
+.lexuan-v2 .bottom-primary-icon { border-radius:12px; }
+.lexuan-v2 .modal-panel { border-color:var(--v2-line); border-radius:16px 16px 0 0; box-shadow:0 12px 40px #142b4329; animation:rise .16s var(--v2-ease); }
+.lexuan-v2 .modal-panel > header,.lexuan-v2 .modal-panel > footer { border-color:var(--v2-line); }
+.lexuan-v2 .pos-tile { border-radius:12px; border-color:#c5d6e2; box-shadow:none; transition-property:background-color,border-color; }
+.lexuan-v2 .pos-tile:hover { translate:none; border-color:#8cb6d1; }
+.lexuan-v2 .pos-tile[data-in-cart="true"] { border-color:var(--c-accent); background:var(--v2-soft); }
+.lexuan-v2 .pos-badge { box-shadow:none; }
+.lexuan-v2 .pos-display { border-radius:8px; background:#f3f8fc; border-color:#b8cbd9; }
+.lexuan-v2 .pos-pay,.lexuan-v2 .reminder-day,.lexuan-v2 .form-error,.lexuan-v2 .toast { border-radius:8px; }
+.lexuan-v2 .home-dashboard { gap:16px; }
+.lexuan-v2 .home-dashboard h2 { font-weight:650; }
+.lexuan-v2 [data-home-stats] .card { padding:12px; border-top:2px solid #93b6cc; }
+.lexuan-v2 [data-home-stats] .card p:nth-child(2) { font-weight:700; line-height:1.2; }
+.lexuan-v2 [data-home-week] .rounded-full { border-radius:4px; }
+.lexuan-v2 .home-reminder { border-radius:12px; }
+.lexuan-v2 .home-reminder > span:first-child { border-radius:8px; }
+.lexuan-v2 #app > main:not(.app-page) > .max-w-sm { max-width:400px; }
+.lexuan-v2 #app > main:not(.app-page) > .max-w-sm > .text-center { text-align:left; margin-bottom:24px; }
+.lexuan-v2 #app > main:not(.app-page) > .max-w-sm > .text-center img { margin-inline:0; }
+.lexuan-v2 #app > main:not(.app-page) > .max-w-sm > .text-center h1 { font-size:28px; font-weight:650; }
+.lexuan-v2 #app > main:not(.app-page) form.card { padding:24px; border-top:3px solid var(--c-accent); }
+@media(min-width:768px){
+  .lexuan-v2 .app-sidebar { border-radius:0; top:0; bottom:0; left:0; width:16rem; border-left:0; border-top:0; border-bottom:0; }
+  .lexuan-v2 .app-header { left:16rem; right:0; top:0; }
+  .lexuan-v2 .app-page { --app-page-top:calc(var(--app-header-height) + 24px); padding-inline:24px; }
+  .lexuan-v2 .modal-panel { border-radius:16px; }
+  .lexuan-v2 .sidebar-brand { height:var(--app-header-height); }
+  .lexuan-v2 [data-home-stats] .card { padding:16px; }
+  .lexuan-v2 [data-home-stats] .card p:nth-child(2) { font-size:1.375rem; }
+}
+@media(max-width:767px){
+  .lexuan-v2 .app-bottom-nav .bottom-link { font-size:11px; }
+  .lexuan-v2 .home-dashboard { gap:12px; }
+  .lexuan-v2 #app > main:not(.app-page) form.card { padding:20px; }
+}
+@media(prefers-reduced-motion:reduce){.lexuan-v2 *,.lexuan-v2 *::before,.lexuan-v2 *::after { animation:none!important; transition:none!important; }}

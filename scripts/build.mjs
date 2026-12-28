@@ -39,6 +39,13 @@ function copyStatic() {
     .replaceAll('__SUPABASE_ORIGIN__', new URL(env.SUPABASE_URL).origin);
   writeFileSync(resolve(dist, 'index.html'), html);
   if (existsSync(resolve(root, 'public'))) cpSync(resolve(root, 'public'), dist, { recursive: true });
+  // V2 dùng chính JS và CSS nền V1; chỉ thêm lớp trình bày, không sao chép logic.
+  mkdirSync(resolve(dist, 'v2'), { recursive: true });
+  const v2 = html.replace('<html lang="vi">', '<html lang="vi" class="lexuan-v2">')
+    .replace('content="#eaf4fc"', 'content="#edf4f9"')
+    .replace('href="/manifest.webmanifest"', 'href="/v2/manifest.webmanifest"')
+    .replace('</head>', `  <link rel="stylesheet" href="/assets/v2.css?v=${version}" />\n  </head>`);
+  writeFileSync(resolve(dist, 'v2/index.html'), v2);
   // Mỗi bản build có mã riêng để service worker bỏ bộ nhớ đệm cũ
   const sw = resolve(dist, 'sw.js');
   if (existsSync(sw)) writeFileSync(sw, readFileSync(sw, 'utf8').replaceAll('__BUILD_VERSION__', version));

@@ -29,3 +29,16 @@
 /manifest.webmanifest
   Content-Type: application/manifest+json
   Cache-Control: no-cache
+
+/v2/
+  Cache-Control: no-cache
+
+/v2/index.html
+  Cache-Control: no-cache
+
+/v2/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+
+/assets/v2.css
+  Cache-Control: no-cache
