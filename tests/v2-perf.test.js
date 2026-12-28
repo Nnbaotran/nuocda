@@ -25,6 +25,11 @@ test('root and retail combine their own exact CSS and share hashed JS',()=>{
     const cssFile=markup=>markup.match(/href="\/assets\/(app-v2-[a-f0-9]+\.css)"/)[1];
     const root=readFileSync(join(dir,'index.html'),'utf8');
     assert.equal(readFileSync(join(dir,'assets',cssFile(root)),'utf8'),css+'\n'+v2);assert.equal(readFileSync(join(dir,'assets',cssFile(html)),'utf8'),css+'\n'+retail);
+    // Promotion: both root and /v2/ may select the same retail overlay.
+    writeFileSync(join(dir,'index.html'),index.replace('</head>','<link rel="stylesheet" href="/assets/retail.css?v=old" />\n</head>'));
+    writeFileSync(join(dir,'v2/index.html'),index.replace('</head>','<link rel="stylesheet" href="/assets/retail.css?v=old" />\n</head>'));
+    optimizeV2Css(dir);
+    assert.equal(cssFile(readFileSync(join(dir,'index.html'),'utf8')),cssFile(readFileSync(join(dir,'v2/index.html'),'utf8')));
     for(const markup of [root,html]){assert.match(markup,/href="\/assets\/chunks\/a.js"/);assert.doesNotMatch(markup,/\/assets\/(retail\.css|v2\.css|app\.css|app\.js)\?/);}
 
   }finally{rmSync(dir,{recursive:true,force:true});}

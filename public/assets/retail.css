@@ -99,3 +99,50 @@ html.lexuan-retail{
  .lexuan-retail .pos-customer-debt>span{font-size:.75rem}
  .lexuan-retail .pos-customer-debt>span:last-child{font-size:.875rem}
 }
+
+/* Retail R04 — compact desktop workbench; the mobile and original site stay unchanged.
+   Scroll long tables inside their panels, retain all rows, filters, exports and pagination. */
+@media(min-width:768px) and (min-height:560px){
+ .lexuan-retail .app-page:has(.retail-compact-orders,.retail-compact-report){
+  --app-page-top:calc(var(--app-header-height) + 10px);--app-page-bottom:10px;
+  display:flex;flex-direction:column;min-height:0;max-width:none;height:100dvh;
+ }
+ .lexuan-retail .app-page>div:has(>.retail-compact-orders,>.retail-compact-report){display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+ .lexuan-retail :is(.retail-compact-report,.retail-compact-orders){display:flex;flex-direction:column;flex:1;min-height:0;gap:8px;min-width:0}
+ .lexuan-retail :is(.retail-compact-report,.retail-compact-orders,.retail-report-content,.retail-report-details)>*{margin-block:0}
+ .lexuan-retail :is(.retail-compact-report,.retail-compact-orders) [data-range] .range-preset{min-height:32px;padding-inline:10px}
+ .lexuan-retail :is(.retail-compact-report,.retail-compact-orders) .input{min-height:32px;padding-block:5px;font-size:13px}
+ .lexuan-retail .retail-order-page-size{min-height:32px}
+ .lexuan-retail .retail-compact-orders [data-list]{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;min-width:0}
+ .lexuan-retail .retail-order-table{max-height:100%;overflow:auto;overscroll-behavior:contain}
+ .lexuan-retail .retail-compact-orders [data-pager]{flex:none;min-height:34px}
+ .lexuan-retail .retail-compact-orders [data-pager] .btn-secondary{min-height:32px;padding-block:4px}
+ .lexuan-retail :is(.retail-order-table,.retail-report-panel .table-wrap) thead th{position:sticky;top:0;z-index:1}
+ .lexuan-retail :is(.retail-order-table,.retail-report-panel) .table :is(th,td){padding:6px 9px;font-size:13px;line-height:1.25}
+ .lexuan-retail .retail-payroll-filter{min-height:28px;font-size:13px}
+ .lexuan-retail .retail-compact-report [data-body]{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+ .lexuan-retail .retail-report-content{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
+ .lexuan-retail .retail-report-period{line-height:1.3}
+ .lexuan-retail .retail-report-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .lexuan-retail .retail-report-summary .card{padding:8px 10px;min-width:0}
+ .lexuan-retail .retail-report-summary .card p:nth-child(2){font-size:clamp(.95rem,1.5vw,1.25rem);overflow-wrap:anywhere;line-height:1.18}
+ .lexuan-retail .retail-report-summary .card p:last-child{font-size:11px;line-height:1.25}
+ .lexuan-retail .retail-report-tabs{flex:none;padding:3px;border-radius:6px}
+ .lexuan-retail .retail-report-tabs [data-tab]{min-height:32px;border-radius:5px}
+ .lexuan-retail .retail-report-panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;min-width:0}
+ .lexuan-retail .retail-report-details{display:flex;flex-direction:column;min-height:0;flex:1;gap:6px}
+ .lexuan-retail .retail-report-details>.table-wrap{overflow:auto;overscroll-behavior:contain;min-height:0;max-height:100%;flex:0 1 auto}
+ .lexuan-retail .retail-report-details .btn-secondary{min-height:32px;padding-block:4px;font-size:13px}
+ .lexuan-retail .retail-report-details>[data-chart]{padding:10px;flex:none}
+ .lexuan-retail .retail-report-details>[data-chart] svg{display:block}
+}
+@media(min-width:1160px) and (min-height:560px){
+ .lexuan-retail .retail-compact-orders{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;align-items:start;gap:8px}
+ .lexuan-retail .retail-compact-orders>[data-range]{grid-column:1}
+ .lexuan-retail .retail-compact-orders>.retail-order-filters{grid-column:2}
+ .lexuan-retail .retail-compact-orders>.retail-order-page-size{grid-column:3}
+ .lexuan-retail .retail-compact-orders>[data-list]{grid-column:1/-1;align-self:stretch}
+ .lexuan-retail .retail-compact-orders>[data-pager]{grid-column:1/-1;justify-self:center}
+ .lexuan-retail .retail-compact-report{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);align-items:start}
+ .lexuan-retail .retail-compact-report>[data-body]{grid-column:1/-1;align-self:stretch}
+}

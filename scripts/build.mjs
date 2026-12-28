@@ -39,11 +39,11 @@ function copyStatic() {
     .replaceAll('__BUILD_VERSION__', version)
     .replaceAll('__SUPABASE_ORIGIN__', new URL(env.SUPABASE_URL).origin);
   if (existsSync(resolve(root, 'public'))) cpSync(resolve(root, 'public'), dist, { recursive: true });
-  // Promote the accepted former V2 to root; new experimental retail presentation at /v2/.
+  // Owner-approved Retail V2 is now the official root presentation; /v2/ remains compatible.
   const themed = (cls, color, css) => html.replace('<html lang="vi">', `<html lang="vi" class="${cls}">`)
     .replace('content="#eaf4fc"', `content="${color}"`)
     .replace('</head>', `  <link rel="stylesheet" href="/assets/${css}?v=${version}" />\n  </head>`);
-  writeFileSync(resolve(dist, 'index.html'), themed('lexuan-v2','#edf4f9','v2.css'));
+  writeFileSync(resolve(dist, 'index.html'), themed('lexuan-retail','#f4f5f7','retail.css'));
   mkdirSync(resolve(dist, 'v2'), { recursive: true });
   writeFileSync(resolve(dist, 'v2/index.html'), themed('lexuan-retail','#f4f5f7','retail.css')
     .replace('href="/manifest.webmanifest"', 'href="/v2/manifest.webmanifest"'));

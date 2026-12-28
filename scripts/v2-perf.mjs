@@ -28,12 +28,14 @@ export function optimizeV2Scripts(dist, outputs, entry) {
   console.log('[v2-perf] static dependencies preloaded:',paths.length);
 }
 export function optimizeV2Css(dist) {
-  for(const [entry,overlay] of [['index.html','v2.css'],['v2/index.html','retail.css']]){
+  for(const entry of ['index.html','v2/index.html']){
     const file=resolve(dist,entry);
+    const html=readFileSync(file,'utf8');
+    const overlay=html.match(/href="\/assets\/(v2\.css|retail\.css)\?v=[^"]+"/)?.[1];
+    if(!overlay)throw Error('Missing overlay for '+entry);
     const css=Buffer.concat([readFileSync(resolve(dist,'assets/app.css')),Buffer.from('\n'),readFileSync(resolve(dist,'assets',overlay))]);
     const name=`app-v2-${hash(css)}.css`;
     writeFileSync(resolve(dist,'assets',name),css);
-    const html=readFileSync(file,'utf8');
     writeFileSync(file,html.replace(/\/assets\/app\.css\?v=[^" ]+/g,`/assets/${name}`).replace(/^\s*<link rel="stylesheet" href="\/assets\/(?:v2|retail)\.css\?v=[^" ]+" \/>\n/m,''));
     console.log('[v2-perf] one stylesheet:',entry,name,css.length,'bytes');
   }

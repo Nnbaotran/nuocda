@@ -14,9 +14,9 @@ export function renderOrders(root, { signal } = {}) {
 
   setHtml(
     root,
-    html`<section class="space-y-4">
+    html`<section class="retail-compact-orders space-y-4">
       <div data-range></div>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="retail-order-filters grid grid-cols-2 gap-2">
         <select class="input" data-customer aria-label="Lọc theo khách"><option value="">Tất cả khách</option></select>
         <select class="input" data-status aria-label="Lọc trạng thái">
           <option value="all">Mọi trạng thái</option>
@@ -24,7 +24,7 @@ export function renderOrders(root, { signal } = {}) {
           <option value="cancelled">Đã huỷ</option>
         </select>
       </div>
-      <div class="flex items-center justify-between gap-2"><label class="flex items-center gap-2 text-sm text-muted">Số đơn/trang <select class="input w-auto" data-size><option>10</option><option>20</option><option>30</option></select></label><span class="text-xs text-muted" data-count></span></div>
+      <div class="retail-order-page-size flex items-center justify-between gap-2"><label class="flex items-center gap-2 text-sm text-muted">Số đơn/trang <select class="input w-auto" data-size><option>10</option><option>20</option><option>30</option></select></label><span class="text-xs text-muted" data-count></span></div>
       <div data-list>${loadingState()}</div>
       <div class="flex items-center justify-center gap-3" data-pager></div>
     </section>`,
@@ -88,7 +88,7 @@ export function renderOrders(root, { signal } = {}) {
             </div>
           </a></li>`,
         )}
-      </ul>` : html`<div class="table-wrap overflow-x-auto">
+      </ul>` : html`<div class="retail-order-table table-wrap overflow-x-auto">
         <table class="table">
           <thead><tr><th>Mã đơn</th><th>Ngày giờ</th><th>Khách</th><th class="text-right">Tổng tiền</th><th class="text-right">Đã trả</th><th class="text-right" title="Phần chưa trả lúc mua; khách trả nợ sau đó xem ở thẻ Công nợ">Ghi nợ</th><th>Trạng thái</th></tr></thead>
           <tbody>

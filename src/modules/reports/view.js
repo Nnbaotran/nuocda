@@ -25,9 +25,9 @@ export function renderReports(root, { signal } = {}) {
   const state = { range: null, includePayroll: true, tab: 'total', data: null, asTable: false };
   setHtml(
     root,
-    html`<section class="space-y-4">
+    html`<section class="retail-compact-report space-y-4">
       <div data-range></div>
-      <label class="flex min-h-11 items-center gap-2 text-sm text-fg-2">
+      <label class="retail-payroll-filter flex min-h-11 items-center gap-2 text-sm text-fg-2">
         <input type="checkbox" class="size-5 accent-accent" data-payroll checked /> Tính lương đã chi (gồm ứng lương) vào chi phí
       </label>
       <div data-body>${loadingState(3)}</div>
@@ -59,9 +59,9 @@ export function renderReports(root, { signal } = {}) {
     const open = state.includePayroll ? s.payroll_open_months : [];
     setHtml(
       body,
-      html`<div class="space-y-4">
-        <p class="text-xs text-subtle">Từ ${formatDateStr(d.range.from)} đến ${formatDateStr(d.range.to)}</p>
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      html`<div class="retail-report-content space-y-4">
+        <p class="retail-report-period text-xs text-subtle">Từ ${formatDateStr(d.range.from)} đến ${formatDateStr(d.range.to)}</p>
+        <div class="retail-report-summary grid grid-cols-2 gap-3 lg:grid-cols-4">
           ${statCard('Doanh thu', formatVND(s.revenue), { sub: `${s.order_count} đơn · đã thu ${formatVND(s.collected)}` })}
           ${statCard('Chi phí', formatVND(cost), { sub: state.includePayroll ? `chi ${formatVND(s.expenses)} + lương ${formatVND(s.payroll)}` : 'chưa gồm lương' })}
           ${statCard('Lợi nhuận', formatSignedVND(s.profit), { sub: s.profit < 0 ? 'Lỗ' : 'Doanh thu − chi phí', cls: s.profit < 0 ? 'text-bad' : 'text-good' })}
@@ -71,11 +71,11 @@ export function renderReports(root, { signal } = {}) {
           ? html`<p class="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-sm text-warn">
               Lương ${open.map((m) => monthLabel(m).toLowerCase()).join(', ')} còn kỳ chưa chốt; chi phí chỉ gồm các khoản lương đã chi.</p>`
           : ''}
-        <div class="flex gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1" role="tablist">
+        <div class="retail-report-tabs flex gap-1 rounded-2xl border border-fg/10 bg-surface/70 p-1" role="tablist">
           ${TABS.map((t) => html`<button role="tab" data-tab="${t.id}" aria-selected="${t.id === state.tab ? 'true' : 'false'}"
             class="${tabClass(t.id === state.tab)}">${t.label}</button>`)}
         </div>
-        <div  data-panel></div>
+        <div class="retail-report-panel" data-panel></div>
       </div>`,
     );
     drawPanel();
@@ -104,7 +104,7 @@ export function renderReports(root, { signal } = {}) {
     const d = state.data;
     const series = d.series.map((p) => ({ ...p, cost: Number(p.expenses) + Number(p.payroll) }));
     const long = (k) => bucketLabel(k, true);
-    setHtml(panel, html`<div class="space-y-3">
+    setHtml(panel, html`<div class="retail-report-details space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-sm text-muted">Theo ${d.granularity === 'day' ? 'ngày' : 'tháng'}</p>
         <div class="flex gap-2">
@@ -138,7 +138,7 @@ export function renderReports(root, { signal } = {}) {
   function drawCustomers(panel) {
     const rows = state.data.by_customer;
     if (!rows.length) return setHtml(panel, emptyState('Không có khách nào phát sinh trong khoảng này'));
-    setHtml(panel, html`<div class="space-y-3">
+    setHtml(panel, html`<div class="retail-report-details space-y-3">
       <div class="flex justify-end">${exportBtn('customers')}</div>
       <div class="table-wrap overflow-x-auto"><table class="table">
         <thead><tr><th>Khách</th><th class="text-right">Số đơn</th><th class="text-right">Doanh thu</th><th class="text-right">Đã thu</th><th class="text-right">Còn nợ</th></tr></thead>
@@ -158,7 +158,7 @@ export function renderReports(root, { signal } = {}) {
     const rows = state.data.by_product;
     if (!rows.length) return setHtml(panel, emptyState('Chưa bán sản phẩm nào trong khoảng này'));
     const total = rows.reduce((s, r) => s + Number(r.revenue), 0);
-    setHtml(panel, html`<div class="space-y-3">
+    setHtml(panel, html`<div class="retail-report-details space-y-3">
       <div class="flex justify-end">${exportBtn('products')}</div>
       <div class="table-wrap overflow-x-auto"><table class="table">
         <thead><tr><th>Sản phẩm</th><th class="text-right">Số lượng bán</th><th class="text-right">Doanh thu</th><th class="text-right">Tỷ trọng</th></tr></thead>
