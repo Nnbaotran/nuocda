@@ -136,7 +136,7 @@ export function mountPos(container, opts) {
             ? html`<div class="pos-product-grid">
                 ${active.map((r) => html`<div class="pos-tile" data-tile="${r.product_id}" role="button" tabindex="0" aria-label="Thêm 1 ${r.unit} ${r.name}">
                   <button type="button" class="pos-badge hidden" data-badge="${r.product_id}" aria-label="Nhập số lượng ${r.name}"></button>
-                  <span class="pr-7 text-base leading-tight font-bold text-fg md:text-lg">${r.name}</span>
+                  <span class="pos-product-name pr-7 text-base leading-tight font-bold text-fg md:text-lg">${r.name}</span>
                   <span>
                     <span class="flex w-full items-center justify-between gap-2">
                       <span class="text-base font-semibold text-accent-ink tabular-nums" data-price-text>${formatVND(r.price)}</span>
