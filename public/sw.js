@@ -54,7 +54,7 @@ self.addEventListener('fetch', event => {
   if (!url.pathname.startsWith('/assets/')) return;
   event.respondWith((async () => {
     // Versioned entry URLs and hashed chunks use exact keys; unversioned app entry revalidates.
-    const mutable = ['/assets/app.js','/assets/app.css','/assets/v2.css'].includes(url.pathname) && !url.searchParams.has('v');
+    const mutable = ['/assets/app.js','/assets/app.css','/assets/v2.css','/assets/retail.css'].includes(url.pathname) && !url.searchParams.has('v');
     if (!mutable) {
       const hit = await caches.match(req,{cacheName:CACHE});
       if (hit) return hit;
