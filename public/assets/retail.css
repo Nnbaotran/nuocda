@@ -44,3 +44,39 @@ html.lexuan-retail{--c-page:#f4f5f7;--c-surface:#fff;--c-field:#fff;--c-fg:#1723
  .lexuan-retail .home-dashboard .home-reminder{min-height:52px;padding:8px 12px}
 }
 .lexuan-retail .sidebar-menu .nav-link:nth-child(6),.lexuan-retail .sidebar-menu .nav-link:nth-child(9){margin-top:8px}
+
+/* Retail R02: lighter blue rail, readable transactions and compact actionable cards. */
+html.lexuan-retail{
+  --retail-rail:#edf4f9;
+  --retail-rail-text:#294b64;
+  --retail-rail-hover:#e0edf5;
+  --retail-rail-active:#d4e6f3;
+}
+.lexuan-retail .app-sidebar{background:var(--retail-rail);border-right:1px solid #d4e0e9;color:var(--retail-rail-text)}
+.lexuan-retail .app-sidebar .gradient-text,.lexuan-retail .app-sidebar .sidebar-account .text-fg{color:#173b55}
+.lexuan-retail .app-sidebar .sidebar-account .text-subtle{color:#526b80}
+.lexuan-retail .sidebar-brand{border-bottom-color:#d4e0e9}
+.lexuan-retail .sidebar-account{border-top-color:#d4e0e9;background:#f5f9fc}
+.lexuan-retail .sidebar-menu .nav-link,.lexuan-retail .sidebar-account .nav-link{color:var(--retail-rail-text)}
+.lexuan-retail .sidebar-menu .nav-link:hover,.lexuan-retail .sidebar-account .nav-link:hover{color:#124f79;background:var(--retail-rail-hover)}
+.lexuan-retail .sidebar-menu .nav-link[aria-current=page]{color:#124f79;background:var(--retail-rail-active);box-shadow:inset 3px 0 #126499}
+.lexuan-retail [data-drawer]>div:last-child{background:var(--retail-rail);color:var(--retail-rail-text)}
+.lexuan-retail [data-drawer] .nav-link[aria-current=page]{background:var(--retail-rail-active);color:#124f79;box-shadow:inset 3px 0 #126499}
+.lexuan-retail .cashbook-transactions{border:1px solid #e0e8ee;border-radius:6px;overflow:hidden}
+.lexuan-retail .cashbook-transactions>li{padding:12px 14px;background:#fff}
+.lexuan-retail .cashbook-transactions>li:nth-child(even){background:#eff5fa}
+.lexuan-retail .cashbook-transactions>li+li{border-color:#dce7ef}
+.lexuan-retail .pos-tile>.pos-product-name{display:flex;align-items:center;justify-content:center;flex:1;align-self:stretch;text-align:center;font-size:clamp(1.25rem,2.15vw,2.2rem);font-weight:800;line-height:1.18;overflow-wrap:anywhere;padding:.375rem .25rem;min-width:0}
+.lexuan-retail .pos-tile>span:last-child{width:100%;flex:none}
+.lexuan-retail .employee-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.lexuan-retail .employee-card .employee-details{min-width:0;align-self:center}
+.lexuan-retail .employee-card .employee-actions{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;border:0;align-items:stretch}
+.lexuan-retail .employee-actions>button{width:4.25rem;min-height:42px;padding:4px 6px;display:flex;justify-content:center;align-items:center;flex:none;font-size:13px}
+.lexuan-retail .employee-actions>button[data-delete]{color:var(--c-muted);border:1px solid #dce2e9;background:#fff;border-radius:6px}
+.lexuan-retail .employee-actions>button[data-delete]:hover{color:#a31838;background:#fff1f3}
+@media(max-width:767px){
+ .lexuan-retail .cashbook-transactions>li{padding:10px}
+ .lexuan-retail .pos-tile>.pos-product-name{font-size:clamp(1.125rem,4.6vw,1.55rem)}
+ .lexuan-retail .employee-card{gap:8px}
+ .lexuan-retail .employee-actions>button{width:3.75rem;min-height:44px}
+}
