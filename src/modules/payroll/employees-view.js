@@ -50,8 +50,8 @@ export function renderEmployees(root, { signal } = {}) {
       listEl,
       html`<ul class="grid gap-3 md:grid-cols-2">
         ${rows.map(
-          (e) => html`<li class="card ${e.is_active ? '' : 'opacity-60'}">
-            <div class="flex items-start gap-3">
+          (e) => html`<li class="card employee-card ${e.is_active ? '' : 'opacity-60'}">
+            <div class="employee-details flex items-start gap-3">
               <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 font-semibold text-fg">${e.name.trim().charAt(0).toUpperCase()}</span>
               <div class="min-w-0 flex-1">
                 <p class="truncate font-semibold text-fg">${e.name}</p>
@@ -61,7 +61,7 @@ export function renderEmployees(root, { signal } = {}) {
               </div>
               ${e.is_active ? '' : html`<span class="badge-gray">Nghỉ việc</span>`}
             </div>
-            <div class="mt-3 flex gap-1 border-t border-fg/5 pt-2">
+            <div class="employee-actions mt-3 flex gap-1 border-t border-fg/5 pt-2">
               <button class="btn-secondary flex-1" data-edit="${e.id}">${icon('edit', 'size-4')} Sửa</button>
               <button class="btn-icon hover:text-bad" data-delete="${e.id}" aria-label="Xoá ${e.name}">${icon('trash')}</button>
             </div>
