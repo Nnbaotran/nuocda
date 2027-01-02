@@ -9,12 +9,14 @@ import {settlePayroll,recordAdvance,deleteAdvance,payrollWorkspace,listSalaryHis
 import {correctedSalary,correctionGridTotals,daysInMonth,monthLabel,monthRange,payrollCashTotal,roundedPayrollNet,SALARY_TYPES,toCSV} from './logic.js';
 import {currentMonth,mountMonthPicker} from './month-picker.js';
 
-export function renderPayroll(root,{signal}={}) {
+export function renderAdvances(root, context={}) { return renderPayroll(root,{...context,advancesOnly:true}); }
+export function renderPayroll(root,{signal,advancesOnly=false}={}) {
  const desktop=window.matchMedia('(min-width:768px)');
  const state={ym:currentMonth(),closeDate:todayVN(),rows:[],adjustments:[],advances:[],locks:[],selected:new Set(),busy:false,ready:false};
  const active=()=>!signal?.aborted&&root.isConnected;
  setHtml(root,html`<section class="space-y-3"><div class="card p-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]" data-cutoff-panel><label class="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-medium" for="payroll-close-date">Ngày chốt lương</label><input class="input min-w-0" id="payroll-close-date" aria-label="Ngày chốt lương" data-close-date type="date" value="${state.closeDate}" max="${todayVN()}" required/><button class="btn-secondary whitespace-nowrap px-3 text-xs sm:text-sm" aria-label="Lịch nhắc chốt lương" data-payroll-reminder><span class="sm:hidden">Lịch nhắc</span><span class="hidden sm:inline">Lịch nhắc chốt lương</span></button></div><div data-body>${loadingState(3)}</div></section>`);
  const section=$('section',root),body=$('[data-body]',section),cutoffPanel=$('[data-cutoff-panel]',section),dateInput=$('[data-close-date]',section),dateDisplay=$('#payroll-close-date-display',section);
+ if(advancesOnly)cutoffPanel.style.display='none';
  $('[data-payroll-reminder]',section).addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{const {openPayrollReminder}=await import('../v4/payroll-reminder.js');if(active())await openPayrollReminder();}catch(err){toast(err.message,'error');}finally{b.disabled=false;}});
  let loadId=0;
  async function load(){
@@ -35,8 +37,14 @@ export function renderPayroll(root,{signal}={}) {
  const money=(n)=>html`<span class="whitespace-nowrap tabular-nums ${Number(n)<0?'text-bad':'text-accent-ink'}">${formatVND(n)}</span>`;
  // The rounded amount is the settlement authority; exact amount is reference only.
  const netMoney=(n,exact=n,rounded=roundedPayrollNet(n))=>html`<span class="inline-flex flex-col items-end whitespace-nowrap leading-tight"><span class="text-xl font-bold tabular-nums">${money(rounded)}</span><span class="text-good text-[10px] font-normal">Thực tế : ${formatVND(exact)}</span></span>`;
+ const advanceList=()=>html`<div class="space-y-2"><h3 class="font-semibold">Ứng lương trong tháng</h3>${!state.advances.length?html`<p class="text-sm text-muted">Chưa có khoản ứng.</p>`:html`<ul class="divide-y divide-fg/5 rounded-2xl bg-surface">${state.advances.map(a=>html`<li class="flex items-center gap-2 px-3 py-2"><span class="min-w-0 flex-1">${a.employees?.name??''}<span class="block text-xs text-muted">${formatDateStr(a.paid_on)}${a.effective_date!==a.paid_on?' · trừ từ '+formatDateStr(a.effective_date):''}</span></span><strong>${money(a.amount)}</strong>${locked(a.employee_id,a.effective_date)?html`<span class="text-xs text-muted">Đã chốt</span>`:html`<button type="button" class="btn-icon text-bad" data-del-advance="${a.id}" aria-label="Xoá khoản ứng">${icon('trash')}</button>`}</li>`)}</ul>`}</div>`;
+ function drawAdvances(){
+   setHtml(body,html`<div class="space-y-3"><div class="card p-3 flex flex-wrap items-center justify-between gap-3"><div><p class="text-sm text-muted">Tổng các khoản ứng trong ${monthLabel(state.ym)}</p><strong class="text-xl font-bold tabular-nums">${formatVND(sum(state.advances,'amount'))}</strong><p class="text-xs text-muted">${state.advances.length} khoản ứng</p></div><button class="btn-primary" data-advance>${icon('plus','size-4')} Ứng tiền</button></div><div class="card p-3"><div data-picker></div></div><div class="card p-3">${advanceList()}</div></div>`);
+   mountMonthPicker($('[data-picker]',body),{value:state.ym,onChange:ym=>{state.ym=ym;void load();}});
+ }
  function draw(){
    if(!active()||!state.ready)return;
+   if(advancesOnly){drawAdvances();return;}
    const rows=state.rows;
    setHtml(body,html`<div class="space-y-3">
     <div class="card payroll-summary p-3">
@@ -64,7 +72,7 @@ export function renderPayroll(root,{signal}={}) {
     <div class="space-y-2"><div class="flex items-center justify-between"><h3 class="font-semibold">Thưởng / phạt trong tháng</h3><button class="btn-secondary" data-add-adj>${icon('plus','size-4')} Thêm</button></div>
      ${!state.adjustments.length?html`<p class="text-sm text-muted">Chưa có khoản thưởng/phạt.</p>`:html`<ul class="divide-y divide-fg/5 rounded-2xl bg-surface">${state.adjustments.map(a=>html`<li class="flex items-center gap-2 px-3 py-2"><div class="min-w-0 flex-1"><p class="font-medium">${a.employees?.name??''}</p><p class="text-xs text-muted">${formatDateStr(a.adj_date)} · ${a.reason}</p></div>${money(a.kind==='bonus'?a.amount:-Number(a.amount))}${locked(a.employee_id,a.adj_date)?html`<span class="text-xs text-muted">Đã chốt</span>`:html`<button class="btn-icon" data-del-adj="${a.id}" aria-label="Xóa khoản">${icon('trash')}</button>`}</li>`)}</ul>`}
     </div>
-    <div class="space-y-2"><h3 class="font-semibold">Ứng lương trong tháng</h3>${!state.advances.length?html`<p class="text-sm text-muted">Chưa có khoản ứng.</p>`:html`<ul class="divide-y divide-fg/5 rounded-2xl bg-surface">${state.advances.map(a=>html`<li class="flex items-center gap-2 px-3 py-2"><span class="min-w-0 flex-1">${a.employees?.name??''}<span class="block text-xs text-muted">${formatDateStr(a.paid_on)}${a.effective_date!==a.paid_on?' · trừ từ '+formatDateStr(a.effective_date):''}</span></span><strong>${money(a.amount)}</strong>${locked(a.employee_id,a.effective_date)?html`<span class="text-xs text-muted">Đã chốt</span>`:html`<button type="button" class="btn-icon text-bad" data-del-advance="${a.id}" aria-label="Xoá khoản ứng">${icon('trash')}</button>`}</li>`)}</ul>`}</div>
+    ${advanceList()}
    </div>`);
    mountMonthPicker($('[data-picker]',body),{value:state.ym,onChange:ym=>{state.ym=ym;void load();}});
    syncSelection();

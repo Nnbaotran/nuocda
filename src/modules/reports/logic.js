@@ -66,3 +66,11 @@ export function bucketLabel(key, long = false) {
   if (key.length === 10) return long ? formatDateStr(key) : `${key.slice(8)}/${key.slice(5, 7)}`;
   return long ? `Tháng ${key.slice(5)}/${key.slice(0, 4)}` : `T${key.slice(5)}/${key.slice(2, 4)}`;
 }
+
+/** Existing accounting report only: no inferred inventory, supplier debt or costs. */
+export function reportFinanceSummary(report){
+  const s=report.summary,expenses=Number(s.expenses),payroll=Number(s.payroll),total=expenses+payroll;
+  const debt=report.by_customer.reduce((a,c)=>{const x=Number(c.debt);return {due:a.due+Math.max(0,x),credit:a.credit+Math.max(0,-x),dueCount:a.dueCount+(x>0?1:0)};},{due:0,credit:0,dueCount:0});
+  const revenue=Number(s.revenue),profit=Number(s.profit);
+  return {expenses,payroll,total,expensesPct:expenses>=0&&payroll>=0?(total>0?expenses/total*100:0):null,payrollPct:expenses>=0&&payroll>=0?(total>0?payroll/total*100:0):null,...debt,net:debt.due-debt.credit,margin:revenue>0?profit/revenue*100:null};
+}

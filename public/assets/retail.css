@@ -290,3 +290,153 @@ html.lexuan-retail{
   .retail-order-page-size{width:100%;justify-content:space-between}
   .retail-order-sidebar [data-custom].grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* R05B directories: consistent cards, dense desktop table and mobile touch layout. */
+.lexuan-retail .directory-workbench{display:flex;flex-direction:column;gap:10px;min-width:0}
+.directory-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.directory-top .btn-primary{min-height:36px;margin-left:auto;padding-inline:15px}
+.lexuan-retail .directory-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;overflow:hidden}
+.directory-stat{padding:12px 14px;min-width:0;border-right:1px solid var(--retail-line);border-bottom:1px solid var(--retail-line)}
+.directory-stat:nth-child(even){border-right:0}.directory-stat:nth-last-child(-n+2){border-bottom:0}
+.directory-stat-label,.directory-stat-detail{display:block;color:var(--c-muted);font-size:12px;line-height:1.35}
+.directory-stat-value{display:block;font-size:clamp(17px,1.5vw,23px);font-weight:750;line-height:1.5;overflow-wrap:anywhere}
+.lexuan-retail .directory-panel{display:flex;flex-direction:column;padding:0;min-width:0;overflow:hidden}
+.directory-tabs{display:flex;align-items:stretch;gap:14px;padding:0 12px;border-bottom:1px solid var(--retail-line);overflow:auto;flex-shrink:0}
+.directory-tabs button{display:flex;align-items:center;gap:5px;white-space:nowrap;font-weight:650;color:var(--c-muted);padding:13px 2px 10px;border-bottom:2px solid transparent}
+.directory-tabs button[aria-pressed=true]{color:var(--c-accent-ink);border-bottom-color:var(--c-accent)}
+.directory-tabs button span{font-size:12px;font-weight:500;color:var(--c-subtle)}
+.directory-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--retail-line);flex-shrink:0}
+.directory-search{display:flex;align-items:center;gap:7px;padding-inline:10px;flex:1 1 230px;max-width:480px;min-width:0;border:1px solid var(--retail-line);background:#f4f7fa;border-radius:6px;color:var(--c-muted)}
+.directory-search>span{flex-shrink:0}
+.directory-search .input{border:0;box-shadow:none;background:transparent;padding-inline:0;min-height:36px;min-width:0}
+.directory-search .input:focus{box-shadow:none}
+.directory-search:focus-within{border-color:var(--c-accent);box-shadow:0 0 0 2px #1557a226}
+.directory-toolbar .btn-secondary,.directory-toolbar .btn-icon{min-height:36px}
+.directory-filter-panel{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;padding:10px 12px;border-bottom:1px solid var(--retail-line)}
+.directory-filter-panel[hidden]{display:none}
+.directory-filter-panel label{font-size:12px;min-width:170px}
+.directory-filter-panel .input{min-height:34px;margin-top:4px}
+.directory-list{min-width:0;min-height:0;display:flex;flex-direction:column}
+.directory-table-scroll{overflow:auto;min-width:0;min-height:0;overscroll-behavior:contain}
+.directory-table{min-width:660px}
+.employee-directory .directory-table{min-width:850px}
+.directory-table thead th{position:sticky;top:0;z-index:1;background:#edf3f8;color:#435d75;white-space:nowrap}
+.directory-table tbody td{padding:8px 10px;font-size:13px;vertical-align:middle}
+.directory-table td:not(.directory-wrap){white-space:nowrap}
+.directory-table .directory-person{white-space:normal}
+.directory-person{display:flex;align-items:center;gap:10px;min-width:120px;color:var(--c-fg)}
+.directory-person strong{overflow-wrap:anywhere}
+.directory-avatar{display:grid;place-items:center;flex-shrink:0;width:38px;height:38px;border-radius:8px;background:var(--retail-soft);color:var(--c-accent-ink);font-weight:750;font-size:13px}
+.directory-wrap{max-width:240px;overflow-wrap:anywhere}
+.directory-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap}
+.directory-actions .btn-secondary{min-height:30px;font-size:12px;padding:4px 7px}
+.directory-actions .btn-icon{width:32px;height:32px}
+.directory-footer{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--retail-line);flex-shrink:0}
+.directory-footer label{display:flex;align-items:center;gap:6px;color:var(--c-muted);font-size:13px;white-space:nowrap}
+.directory-footer .input{width:auto;min-height:32px;padding-block:4px}
+.directory-pager{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}
+.directory-pager .btn-secondary{min-height:30px;padding:4px 8px;font-size:12px}
+.directory-page-number{min-width:38px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.directory-result-count{font-size:12px;color:var(--c-muted)}
+.directory-mobile-list{padding:10px;display:grid;gap:8px;list-style:none}
+.directory-mobile-card{display:flex;align-items:flex-start;gap:8px;padding:10px!important;min-width:0}
+.directory-mobile-card strong,.directory-mobile-card span{overflow-wrap:anywhere}
+.employee-directory .directory-mobile-card{display:grid;grid-template-columns:auto minmax(0,1fr)}
+.employee-directory .directory-mobile-card .directory-actions{grid-column:1/-1;border-top:1px solid var(--retail-line);padding-top:6px}
+@media(min-width:768px){
+ .lexuan-retail .directory-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .directory-stat{border-bottom:0}.directory-stat:nth-child(even){border-right:1px solid var(--retail-line)}.directory-stat:last-child{border-right:0}
+}
+@media(min-width:768px) and (min-height:560px){
+ .lexuan-retail .app-page:has(.directory-workbench){--app-page-top:calc(var(--app-header-height) + 10px);--app-page-bottom:10px;max-width:none;height:100dvh;min-height:0;display:flex;flex-direction:column}
+ .lexuan-retail .app-page>div:has(>.directory-workbench){flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+ .directory-workbench{flex:1;min-height:0}
+ .directory-top,.directory-kpis{flex-shrink:0}
+ .directory-panel,.directory-list,.directory-table-scroll{flex:1;min-height:0}
+}
+@media(max-width:767px){
+ .directory-top{justify-content:flex-end}.directory-top p{display:none}
+ .directory-stat{padding:9px 10px}
+ .directory-tabs{gap:10px;padding-inline:10px}
+ .directory-tabs button{font-size:12px;padding-block:10px}
+ .directory-toolbar{padding:8px;gap:6px}
+ .directory-search{flex-basis:100%;max-width:none}
+ .directory-footer{justify-content:center;padding:8px}
+ .directory-footer label{margin-right:auto}.directory-result-count{margin-left:auto}
+ .directory-mobile-card .directory-avatar{width:32px;height:32px}
+}
+
+/* Nhân viên group: independent child routes, keyboard-accessible disclosure. */
+.employee-nav-group{flex-shrink:0;min-width:0}
+.employee-nav-toggle{display:flex;align-items:center}
+.employee-nav-chevron{font-size:13px;line-height:1;transition:transform .15s}
+.employee-nav-toggle[aria-expanded=true] .employee-nav-chevron{transform:rotate(180deg)}
+.employee-subnav{display:grid;gap:1px;margin:1px 0 4px 22px;padding-left:8px;border-left:1px solid var(--retail-line)}
+.employee-subnav[hidden]{display:none}
+.lexuan-retail .sidebar-menu .employee-nav-child,.lexuan-retail .employee-nav-child{padding:6px 9px!important;min-height:31px!important;font-size:13px!important;margin-top:0!important;box-shadow:none}
+.lexuan-retail .employee-nav-group[data-active]>.employee-nav-toggle{background:var(--retail-rail-active);color:var(--c-accent-ink);font-weight:700}
+.lexuan-retail .employee-nav-group .employee-nav-child[aria-current=page]{background:var(--retail-rail-active);color:var(--c-accent-ink);font-weight:700;box-shadow:inset 2px 0 var(--c-accent)}
+
+/* Báo cáo kinh doanh: visual panels reuse only the existing report figures. */
+.lexuan-retail .retail-business-report{display:flex;flex-direction:column;gap:9px;min-width:0}
+.report-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 12px;gap:10px}
+.report-controls [data-range]{flex:1 1 430px;min-width:0}
+.report-controls .retail-payroll-filter{font-size:12px;min-height:30px}
+.retail-business-report .retail-report-summary .card{padding:12px}
+.retail-business-report .retail-report-summary .card p:nth-child(2){font-size:clamp(17px,1.25vw,22px);overflow-wrap:anywhere}
+.retail-business-report .retail-report-summary .card p:last-child{font-size:12px;line-height:1.35}
+.retail-business-report .report-overview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;flex:none;min-width:0}
+.report-visual-card{min-width:0;padding:12px;display:flex;flex-direction:column;gap:8px}
+.report-panel-title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:7px}
+.report-panel-title h2{font-size:14px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.report-panel-title h2 svg{color:var(--c-accent);flex-shrink:0}
+.report-panel-actions{display:flex;gap:5px}
+.report-panel-title .btn-secondary{min-height:30px;padding:4px 8px;font-size:12px}
+.report-cost-body{display:flex;align-items:center;justify-content:center;gap:20px;flex:1;min-height:200px;padding:8px}
+.report-donut{display:grid;place-items:center;flex-shrink:0;width:130px;height:130px;border-radius:50%;background:conic-gradient(var(--report-donut-color) var(--report-expense-pct),var(--report-payroll-color) 0)}
+.report-donut>div{height:92px;width:92px;border-radius:50%;background:var(--c-surface);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px;text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.report-donut span{color:var(--c-muted);font-size:11px}
+.report-donut strong{font-size:12px;max-width:100%}
+.report-cost-legend{min-width:0;display:grid;gap:12px;flex:1}
+.report-cost-item{display:flex;align-items:flex-start;gap:7px;font-size:13px}
+.report-cost-item>div{display:grid;gap:3px}
+.report-cost-item strong{font-size:14px;overflow-wrap:anywhere}
+.report-cost-item small{font-size:11px;color:var(--c-muted)}
+.report-dot{display:inline-block;border-radius:50%;width:9px;height:9px;margin-top:6px;flex-shrink:0}
+.report-expense{background:#1557a2}.report-payroll{background:#e18a36}
+.report-mini-bar{display:grid;gap:4px;min-width:0}
+.report-mini-bar>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12px;min-width:0}
+.report-mini-bar strong{font-weight:650;white-space:nowrap}
+.report-track{height:8px;background:#e7edf4;border-radius:4px;overflow:hidden}
+.report-track>span{display:block;height:100%;border-radius:4px}
+.report-top-list{display:grid;gap:9px}
+.report-debt-net{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--retail-line);padding-top:8px;font-size:13px}
+@media(min-width:1100px){.retail-business-report .report-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.report-controls{padding:9px}.report-cost-body{gap:10px;padding-inline:0}.report-donut{width:105px;height:105px}.report-donut>div{width:73px;height:73px}.report-donut strong{font-size:10px}.report-visual-card{padding:10px}}
+
+/* Sổ quỹ: directory table and existing transaction forms in a side sheet. */
+.cashbook-top-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto}
+.cashbook-top-actions .btn-primary,.cashbook-top-actions .btn-secondary{min-height:36px}
+.cashbook-balance{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px!important;flex-shrink:0}
+.cashbook-balance-main{min-width:0;flex:1}
+.cashbook-balance-heading{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.cashbook-balance-heading h2{font-size:14px;font-weight:700}
+.cashbook-accounts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-block:6px}
+.cashbook-accounts>div{display:grid;gap:2px}
+.cashbook-accounts>div span{font-size:11px;color:var(--c-muted)}
+.cashbook-accounts>div strong{font-size:14px;font-weight:700}
+.cashbook-balance-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:230px}
+.cashbook-balance-actions .btn-secondary{min-height:30px;font-size:12px;padding:5px 8px}
+.cashbook-toolbar select.input{width:auto;min-height:36px}
+.cashbook-toolbar .directory-search{max-width:480px}
+.cashbook-scope-note{padding:6px 12px;background:#f6f8fa;border-bottom:1px solid var(--retail-line);flex-shrink:0}
+.cashbook-mobile-card{padding:10px!important;display:grid;gap:6px}
+.cashbook-workbench .directory-table{min-width:720px}
+.cashbook-side-modal [data-other][hidden]{display:none}
+@media(min-width:768px){
+ .lexuan-retail .modal-backdrop.cashbook-side-modal{align-items:stretch;justify-content:flex-end;padding:0}
+ .lexuan-retail .cashbook-side-modal .modal-panel{width:min(480px,100%);max-width:480px;height:100dvh;max-height:100dvh;border-radius:0;animation:none;padding-bottom:var(--app-safe-bottom)}
+ .lexuan-retail .cashbook-side-modal .modal-panel>header,.lexuan-retail .cashbook-side-modal .modal-panel>footer{padding:14px 18px}
+ .lexuan-retail .cashbook-side-modal .modal-panel>.overflow-y-auto{max-height:none;padding:16px 18px}
+}
+@media(max-width:767px){.cashbook-top-actions{margin-left:0;width:100%;justify-content:flex-end}.cashbook-balance{flex-direction:column;align-items:stretch}.cashbook-balance-actions{max-width:none;justify-content:flex-start}.cashbook-toolbar select.input{flex:1;min-width:0}}

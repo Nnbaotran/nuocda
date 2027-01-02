@@ -43,3 +43,9 @@ test('bucketLabel', () => {
   assert.equal(bucketLabel('2026-11'), 'T11/26');
   assert.equal(bucketLabel('2026-11', true), 'Tháng 11/2026');
 });
+
+import { reportFinanceSummary } from '../src/modules/reports/logic.js';
+test('report cost structure and debt separate credit; no fabricated supplier balances',()=>{
+ const d={summary:{expenses:300,payroll:100,revenue:1000,profit:600},by_customer:[{debt:200},{debt:-50}]};
+ assert.deepEqual(reportFinanceSummary(d),{expenses:300,payroll:100,total:400,expensesPct:75,payrollPct:25,due:200,credit:50,dueCount:1,net:150,margin:60});
+});

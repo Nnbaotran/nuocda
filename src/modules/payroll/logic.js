@@ -160,3 +160,15 @@ export function validateEmployee(input, parseMoney) {
   const ok = Object.keys(errors).length === 0;
   return { ok, errors, value: ok ? { name, phone, position, salary_type, salary_amount, note, is_active: input.is_active !== false } : null };
 }
+
+/** Directory summary: expected payout for open periods, not a claim of overdue wages. */
+export function employeeDirectoryStats(items, records, payrollRows, today) {
+  const active=items.filter(e=>e.is_active);
+  const ids=new Set(active.map(e=>e.id));
+  const recorded=Array.isArray(records)?new Set(records.filter(r=>r.work_date===today&&ids.has(r.employee_id)).map(r=>r.employee_id)).size:null;
+  const allIds=new Set(items.map(e=>e.id));
+  const open=Array.isArray(payrollRows)?payrollRows.filter(r=>r.can_close&&allIds.has(r.employee_id)):null;
+  return {count:items.length,active:active.length,recorded,
+    payable:open?open.reduce((s,r)=>s+Math.max(0,roundedPayrollNet(Number(r.net_pay))),0):null,
+    advance:open?open.reduce((s,r)=>s+Math.max(0,Number(r.advance_amount)),0):null};
+}

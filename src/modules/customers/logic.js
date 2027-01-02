@@ -101,3 +101,11 @@ export function customerMatcher(query) {
 export function matchCustomer(c, query) {
   return customerMatcher(query)(c);
 }
+
+/** Directory totals are global, independent of search and pagination. Unknown balances stay unknown. */
+export function customerDirectoryStats(items,balances,sales){
+  const known=balances instanceof Map&&items.every(c=>balances.has(c.id)&&Number.isSafeInteger(balances.get(c.id)));
+  const totals=known?items.reduce((s,c)=>{const b=balances.get(c.id);return {debt:s.debt+Math.max(b,0),debtCount:s.debtCount+(b>0?1:0),credit:s.credit+Math.max(-b,0)};},{debt:0,debtCount:0,credit:0}):{debt:null,debtCount:null,credit:null};
+  const sold=sales instanceof Map?items.reduce((n,c)=>n+(sales.get(c.id)??0),0):null;
+  return {count:items.length,active:items.filter(c=>c.is_active).length,...totals,sold};
+}

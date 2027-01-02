@@ -17,6 +17,7 @@ const ordersList = lazy(() => import('./modules/orders/list-view.js'), 'renderOr
 const orderDetail = lazy(() => import('./modules/orders/detail-view.js'), 'renderOrderDetail');
 const products = lazy(() => import('./modules/products/view.js'), 'renderProducts');
 const attendance = lazy(() => import('./modules/payroll/attendance-view.js'), 'renderAttendance');
+const advances = lazy(() => import('./modules/payroll/payroll-view.js'), 'renderAdvances');
 const payroll = lazy(() => import('./modules/payroll/payroll-view.js'), 'renderPayroll');
 const employees = lazy(() => import('./modules/payroll/employees-view.js'), 'renderEmployees');
 const recurring = lazy(() => import('./modules/v4/recurring-view.js'), 'renderRecurring');
@@ -44,9 +45,10 @@ const ROUTES = [
   { path: '/san-pham', label: 'Sản phẩm', icon: 'box', roles: OWNER, render: products },
   { path: '/cham-cong', label: 'Chấm công', icon: 'calendar', roles: OWNER, render: attendance },
   { path: '/luong', label: 'Bảng lương', icon: 'cash', roles: OWNER, render: payroll },
+  { path: '/luong/ung-luong', label: 'Ứng lương', icon: 'wallet', roles: OWNER, render: advances },
   { path: '/nhan-vien', label: 'Nhân viên', icon: 'id', roles: OWNER, render: employees },
-  { path: '/chi-phi/dinh-ky', label: 'Chi phí định kỳ', icon: 'wallet', roles: OWNER, render: recurring, hidden:true, nav:'/chi-phi' },
-  { path: '/chi-phi', label: 'Chi phí', icon: 'wallet', roles: OWNER, render: expenses },
+  { path: '/chi-phi/dinh-ky', label: 'Chi phí định kỳ', icon: 'wallet', roles: OWNER, render: recurring, hidden:true, nav:'/so-quy' },
+  { path: '/chi-phi', label: 'Chi phí', icon: 'wallet', roles: OWNER, render: expenses, hidden: true, nav:'/so-quy' },
   { path: '/so-quy', label: 'Sổ quỹ', icon: 'wallet', roles: OWNER, render: cashbook },
   { path: '/sao-luu', label: 'Sao lưu dữ liệu', icon: 'box', roles: OWNER, render: backup },
   { path: '/bao-cao', label: 'Báo cáo', icon: 'chart', roles: OWNER, render: reports },

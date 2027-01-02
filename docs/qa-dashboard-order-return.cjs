@@ -11,14 +11,19 @@ const jwt=['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',Buffer.from(JSON.stringify({su
 const sess={access_token:jwt,refresh_token:'fixture',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user};
 const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const customer={id:'c1',name:'Khách DEMO',phone:'',address:'',note:'',is_active:true,reminder_days:[],opening_debt:0};
+const customerList=[customer,...Array.from({length:17},(_,i)=>({...customer,id:'c'+(i+2),name:'Khách DEMO '+String(i+2).padStart(2,'0'),phone:'09000000'+String(i+2).padStart(2,'0'),address:'Địa chỉ DEMO',is_active:(i+2)%5!==0}))];
+const employees=Array.from({length:17},(_,i)=>({id:'e'+(i+1),name:'Nhân viên DEMO '+String(i+1).padStart(2,'0'),phone:'09010000'+String(i+1).padStart(2,'0'),position:i%2?'Giao hàng':'Bán hàng',salary_type:i%2?'daily':'monthly',salary_amount:i%2?300000:6000000,note:'',is_active:(i+1)%5!==0}));
+const employeeRows=employees.map((e,i)=>({employee_id:e.id,employee_name:e.name,salary_type:e.salary_type,salary_amount:e.salary_amount,can_close:e.is_active,period_start:day.slice(0,7)+'-01',period_end:day,net_pay:1200000+i*1000,advance_amount:i===0?200000:0,carry_in:0,work_units:2,base_pay:1400000,bonus:0,penalty:0}));
+const attendanceRows=[{employee_id:'e1',work_date:day,status:'present',units:1},{employee_id:'e2',work_date:day,status:'half',units:.5}];
+let advanceWrites=0,employeeWrites=0;const expenseWrites=[],allocationWrites=[],manualWrites=[];
 const product={id:'p1',sku:'P1',name:'Đá viên DEMO',unit:'Bao',price:25000,is_active:true,created_at:'2026-01-01'};
 const order={id:'o1',code:'DH-DEMO-001',order_date:day+'T00:01:00+07:00',status:'active',total:50000,paid:0,note:'',customer_id:'c1',customers:{name:customer.name},items:[{product_id:'p1',product_name:product.name,unit:'Bao',quantity:2,unit_price:25000,line_total:50000}],logs:[]};
 let updates=0,failSave=false;
 const sampleOrders=[order,...Array.from({length:24},(_,i)=>({...order,id:'o'+(i+2),code:'DH-DEMO-'+String(i+2).padStart(3,'0'),total:(i+2)*25000,paid:i%2===0?25000:0,status:i%7===0?'cancelled':'active',customers:{name:'Khách DEMO '+(i+2)}}))];
 const ledger=()=>({opening:0,entries:[{kind:'order',id:'o1',code:order.code,date:day,total:order.total,paid:0,increase:order.total,decrease:0}],products:[{product_name:product.name,quantity:2,unit:'Bao',total:order.total}],daily:[],order_count:1,sales_total:order.total});
-function report(p){const from=p.p_from,to=p.p_to;const series=[];for(let t=Date.parse(from);t<=Date.parse(to);t+=86400000){const key=new Date(t).toISOString().slice(0,10);const revenue=from===to?50000:((series.length%7)+1)*650000;series.push({key,revenue,expenses:10000,payroll:0,profit:revenue-10000});}
+function report(p){const from=p.p_from??day,to=p.p_to??day,payroll=p.p_include_payroll?5000:0;const series=[];for(let t=Date.parse(from);t<=Date.parse(to);t+=86400000){const key=new Date(t).toISOString().slice(0,10);const revenue=from===to?50000:((series.length%7)+1)*650000;series.push({key,revenue,expenses:10000,payroll,profit:revenue-10000-payroll});}
  const revenue=series.reduce((s,r)=>s+r.revenue,0);
- return {summary:{revenue,collected:20000,expenses:10000,payroll:0,order_count:1,profit:revenue-10000,receivable:50000,payroll_open_months:[]},range:{from,to},by_customer:[{id:'c1',name:customer.name,debt:50000,revenue,order_count:1}],by_product:[{product_id:'p1',name:product.name,quantity:2,unit:'Bao',revenue}],granularity:'day',series};
+ return {summary:{revenue,collected:20000,expenses:10000,payroll,order_count:1,profit:revenue-10000-payroll,receivable:50000,payroll_open_months:[]},range:{from,to},by_customer:[{id:'c1',name:customer.name,debt:50000,revenue,order_count:1},...(p.p_from==null?[{id:'c2',name:'Khách DEMO 02',debt:-10000,revenue:20000,order_count:1}]:[])],by_product:[{product_id:'p1',name:product.name,quantity:2,unit:'Bao',revenue}],granularity:'day',series};
 }
 async function route(ctx){
  await ctx.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
@@ -29,6 +34,7 @@ async function route(ctx){
   let data=[];
   if(p.endsWith('/user'))data=user;else if(p.endsWith('/profiles'))data=profile;else if(p.endsWith('/token'))data=sess;
   else if(p.endsWith('/customers'))data=customer;
+  else if(p.endsWith('/employees')){if(method==='PATCH'){employeeWrites++;data={id:'e1'};}else data=employees;}
   else if(p.endsWith('/customer_prices'))data=[{product_id:'p1',price:25000,visible_in_pos:true}];
   else if(p.endsWith('/orders')){
    let rows=sampleOrders;
@@ -39,11 +45,18 @@ async function route(ctx){
    const offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||10);
    data=rows.slice(offset,offset+limit);headers['content-range']=rows.length?offset+'-'+(offset+data.length-1)+'/'+rows.length:'*/0';
   }
-  else if(p.endsWith('/customer_balances'))data=[{customer_id:'c1',balance:50000}];
-  else if(p.endsWith('/v8_list_delta')){const row=args.p_kind==='products'?product:customer;data={ids:[row.id],changed:[{row,version:'a'.repeat(64)}]};}
+  else if(p.endsWith('/customer_balances'))data=customerList.map(c=>({customer_id:c.id,balance:c.id==='c1'?50000:c.id==='c2'?-10000:0}));
+  else if(p.endsWith('/v8_list_delta')){const rows=args.p_kind==='products'?[product]:customerList;data={ids:rows.map(row=>row.id),changed:rows.map(row=>({row,version:'a'.repeat(64)}))};}
   else if(p.endsWith('/report_overview'))data=report(args);
-  else if(p.endsWith('/cashbook_overview'))data={totals:{in:123000,out:17000},rows:[],count:0};
-  else if(p.endsWith('/v8_attendance'))data={emps:[],recs:[],locks:[]};
+  else if(p.endsWith('/cashbook_overview')){
+   const rows=[{kind:'manual_in',source_id:'m1',event_date:day,amount:123000,label:'Thu khác DEMO',account:'cash'},{kind:'expense',source_id:'m2',event_date:day,amount:-17000,label:'Chi phí · electricity · DEMO',account:'bank'},{kind:'manual_transfer',source_id:'m3',event_date:day,amount:-10000,label:'Chuyển quỹ',account:'cash'},{kind:'manual_transfer_in',source_id:'m3',event_date:day,amount:10000,label:'Chuyển quỹ',account:'bank'}];
+   data={opening:{start_on:day.slice(0,7)+'-01',cash:100000,bank:200000},balances:{cash:213000,bank:193000,unassigned_net:0,unassigned_count:0},totals:{in:123000,out:17000,net:106000,unassigned_count:0},rows,count:rows.length};}
+  else if(p.endsWith('/expenses')&&method==='POST'){expenseWrites.push(args);data=null;}
+  else if(p.endsWith('/cashbook_classify')){allocationWrites.push(args);data=null;}
+  else if(p.endsWith('/cashbook_add')){manualWrites.push(args);data=null;}
+  else if(p.endsWith('/v8_attendance'))data={emps:employees,recs:attendanceRows,locks:[]};
+  else if(p.endsWith('/v8_payroll'))data={rows:employeeRows,adjustments:[],advances:[{id:'a1',employee_id:'e1',paid_on:day,effective_date:day,amount:200000,employees:{name:employees[0].name}}],locks:[]};
+  else if(p.endsWith('/record_salary_advance_on')){advanceWrites++;data={id:'new-advance'};}
   else if(p.endsWith('/v7_home_schedule'))data={pay:{day:0,count:0},due:0};
   else if(p.endsWith('/v8_order_detail'))data=order;
   else if(p.endsWith('/customer_debt_workspace')||p.endsWith('/customer_ledger'))data=ledger();
@@ -94,6 +107,63 @@ const base='http://localhost:5178';
    await pg.close();checks++;
   }await ctx.close();
  }
+ for(const width of [320,390,430,1280,1920]){
+  const ctx=await setup(b,width);
+  for(const entry of ['/','/v2/']){
+   const pg=await ctx.newPage();await pg.goto(base+entry+'#/khach-hang');await pg.locator('.customer-directory [data-list] a[href="#/khach-hang/c1"]').waitFor();
+   await pg.waitForFunction(()=>document.querySelector('[data-directory-stats]').innerText.includes('50.000'));
+   assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.match(await pg.locator('[data-directory-stats]').innerText(),/18/);
+   await pg.locator('[data-status-tab=all]').click();assert.equal(await pg.locator('[data-count]').innerText(),'18 khách');
+   await pg.screenshot({path:path.join(out,(entry==='/v2/'?'v2-customers-':'customers-')+width+'.png'),fullPage:true});
+   await pg.locator('[data-dir-page-to=last]').click();assert.match(await pg.locator('[data-pager]').innerText(),/2 \/ 2/);
+   await pg.locator('[data-search]').fill('khach demo 18');await pg.waitForFunction(()=>document.querySelector('[data-count]').innerText==='1 khách');
+   await pg.locator('[data-search]').fill('');await pg.waitForFunction(()=>document.querySelector('[data-count]').innerText==='18 khách');
+   await pg.locator('[data-filter-toggle]').click();await pg.locator('[data-debt]').selectOption('due');assert.equal(await pg.locator('[data-count]').innerText(),'1 khách');
+   await pg.locator('[data-reset]').click();assert.equal(await pg.locator('[data-debt]').inputValue(),'all');checks++;
+   await pg.goto(base+entry+'#/nhan-vien');await pg.locator('.employee-directory [data-edit=e1]').waitFor();await pg.waitForFunction(()=>document.querySelector('[data-directory-stats]').innerText.includes('200.000'));
+   assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await pg.locator('[data-status-tab=all]').click();assert.equal(await pg.locator('[data-count]').innerText(),'17 người');
+   await pg.screenshot({path:path.join(out,(entry==='/v2/'?'v2-employees-':'employees-')+width+'.png'),fullPage:true});
+   await pg.locator('[data-dir-page-to=last]').click();assert.match(await pg.locator('[data-pager]').innerText(),/2 \/ 2/);
+   await pg.locator('[data-search]').fill('nhan vien demo 01');await pg.waitForFunction(()=>document.querySelector('[data-count]').innerText==='1 người');
+   await pg.locator('[data-edit=e1]').click();assert.equal(await pg.locator('#ef-name').inputValue(),'Nhân viên DEMO 01');await pg.locator('.modal-panel [data-close]').first().click();await pg.locator('.modal-panel').waitFor({state:'hidden'});
+   if(width<768)await pg.locator('[data-open-menu]').click();
+   const scope=width<768?pg.locator('[data-drawer]'):pg.locator('.sidebar-menu');
+   const toggle=scope.locator('[data-employee-group-toggle]');assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+   assert.deepEqual(await scope.locator('[data-employee-subnav] a').evaluateAll(es=>es.map(e=>e.textContent.trim())),['Danh sách','Chấm công','Bảng lương','Ứng lương']);
+   await toggle.click();assert.equal(await scope.locator('[data-employee-subnav]').isVisible(),false);await toggle.click();
+   await scope.locator('a[href="#/luong/ung-luong"]').click();await pg.locator('[data-advance]').waitFor();assert.equal(await pg.locator('[data-close]').count(),0);assert.match(await pg.locator('#page').innerText(),/200.000/);
+   const priorAdvances=advanceWrites;await pg.locator('[data-advance]').click();await pg.getByRole('dialog',{name:'Ứng lương'}).waitFor();await pg.locator('.modal-panel input[name=amount]').fill('10000');await pg.locator('.modal-panel [data-submit]').click();await pg.locator('.modal-panel').waitFor({state:'hidden'});assert.equal(advanceWrites,priorAdvances+1);checks++;
+   await pg.close();
+  }await ctx.close();
+ }
+ for(const width of [320,390,1280,1920]){
+  const ctx=await setup(b,width);
+  for(const entry of ['/','/v2/']){
+   const pg=await ctx.newPage();await pg.goto(base+entry+'#/bao-cao');await pg.locator('.report-donut').waitFor();await pg.locator('.report-trend-card [data-chart] svg').waitFor();
+   assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.match(await pg.locator('.report-cost-body').innerText(),/5.000/);
+   await pg.screenshot({path:path.join(out,(entry==='/v2/'?'v2-reports-':'reports-')+width+'.png'),fullPage:true});
+   await pg.locator('[data-toggle-table]').click();await pg.locator('.report-trend-card table').waitFor();
+   await pg.locator('[data-toggle-table]').click();await pg.locator('.report-trend-card [data-chart] svg').waitFor();
+   await pg.locator('.report-visual-card [data-tab=customers]').click();await pg.locator('[data-export=customers]').waitFor();
+   await pg.locator('.retail-report-tabs [data-tab=products]').click();await pg.locator('[data-export=products]').waitFor();
+   await pg.locator('.retail-report-tabs [data-tab=total]').click();await pg.locator('.report-donut').waitFor();
+   await pg.locator('[data-payroll]').uncheck();await pg.waitForFunction(()=>document.querySelector('.report-cost-body')?.innerText.includes('đang loại trừ'));checks++;
+   await pg.goto(base+entry+'#/so-quy');await pg.waitForFunction(()=>document.querySelector('[data-cash-count]')?.innerText.includes('4 toàn kỳ'));assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   assert.match(await pg.locator('[data-cash-stats]').innerText(),/123.000/);assert.equal(await pg.locator('.sidebar-menu a[href="#/chi-phi"]').count(),0);
+   await pg.screenshot({path:path.join(out,(entry==='/v2/'?'v2-cashbook-':'cashbook-')+width+'.png'),fullPage:true});
+   await pg.locator('[data-cash-kind=out]').click();assert.match(await pg.locator('[data-cash-count]').innerText(),/^1 \/ 4/);await pg.locator('[data-cash-kind=all]').click();
+   const oldExpenses=expenseWrites.length,oldAllocations=allocationWrites.length;await pg.locator('[data-new=out]').click();
+   await pg.locator('.cashbook-side-modal [name=category]').selectOption('other');await pg.locator('.cashbook-side-modal [name=custom]').waitFor();await pg.locator('.cashbook-side-modal [name=custom]').fill('Thuê DEMO');
+   await pg.locator('.cashbook-side-modal [name=amount]').fill('12000');await pg.locator('.cashbook-side-modal [name=account]').selectOption('bank');
+   if(width===1280&&entry==='/')await pg.screenshot({path:path.join(out,'cashbook-voucher-1280.png')});
+   await pg.locator('.cashbook-side-modal [data-submit]').click();await pg.locator('.cashbook-side-modal').waitFor({state:'hidden'});
+   assert.equal(expenseWrites.length,oldExpenses+1);assert.equal(allocationWrites.length,oldAllocations+1);assert.equal(expenseWrites.at(-1).category,'other');assert.match(expenseWrites.at(-1).note,/Thuê DEMO/);assert.equal(allocationWrites.at(-1).p_id,expenseWrites.at(-1).id);assert.equal(allocationWrites.at(-1).p_amount,-12000);
+   await pg.locator('[data-new=out]').waitFor();const oldManual=manualWrites.length;
+   await pg.locator('[data-new=out]').click();await pg.locator('.cashbook-side-modal [name=business]').uncheck();await pg.locator('.cashbook-side-modal [name=category]').selectOption('electricity');await pg.locator('.cashbook-side-modal [name=amount]').fill('9000');await pg.locator('.cashbook-side-modal [data-submit]').click();await pg.locator('.cashbook-side-modal').waitFor({state:'hidden'});
+   assert.equal(manualWrites.length,oldManual+1);assert.equal(manualWrites.at(-1).p_kind,'out');assert.equal(manualWrites.at(-1).p_note,'Điện');assert.equal(expenseWrites.length,oldExpenses+1);checks++;await pg.close();
+  }await ctx.close();
+ }
  const c=await setup(b,1280),p=await c.newPage();p.on('pageerror',e=>console.log('pageerror',e.message));
  async function openDebt(){await p.goto(base+'/#/khach-hang/c1/cong-no');const link=p.locator('a[href="#/khach-hang/c1/cong-no/don-hang/o1"]');await link.waitFor();await link.click();await p.locator('[data-edit]').waitFor();assert.equal(await p.locator('[data-header-back]').getAttribute('href'),'#/khach-hang/c1/cong-no');}
  async function openOrders(){await p.goto(base+'/#/don-hang');const link=p.locator('a[href="#/don-hang/o1"]');await link.waitFor();await link.click();await p.locator('[data-edit]').waitFor();}
@@ -103,6 +173,25 @@ const base='http://localhost:5178';
  await openDebt();failSave=true;await edit();await p.locator('[data-error]:not(.hidden)').waitFor();assert.match(p.url(),/cong-no\/don-hang\/o1$/);assert.equal(updates,2);failSave=false;checks++;
  await p.locator('.modal-panel [data-close]').first().click();await p.locator('.modal-panel').waitFor({state:'hidden'});
  await openDebt();await p.locator('[data-edit-day]').click();const yesterday=new Date(Date.parse(day)-86400000).toISOString().slice(0,10).split('-').reverse().join('/');await p.locator('.modal-panel input[type=text]').fill(yesterday);await p.locator('.modal-panel [data-submit]').click();await p.waitForURL('**/#/khach-hang/c1/cong-no');assert.equal(updates,3);checks++;
- await c.close();console.log('PASS',checks,'browser scenarios');
+ await c.close();
+ // Real local service worker registration (dev app skips localhost automatically).
+ // Simulate standalone mobile UI; no production API or native-device install claimed.
+ const pw=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'allow'});
+ await route(pw);await pw.addInitScript(({profile,sess})=>{Object.defineProperty(navigator,'standalone',{value:true,configurable:true});localStorage.setItem('lexuan-profile',JSON.stringify(profile));localStorage.setItem('sb-fixture-auth-token',JSON.stringify(sess));},{profile,sess});
+ const pp=await pw.newPage();await pp.goto(base+'/#/');await pp.locator('.home-chart').waitFor();
+ assert.equal(await pp.locator('html').evaluate(e=>e.classList.contains('is-standalone')),true);
+ await pp.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});await navigator.serviceWorker.ready;});
+ await pp.waitForFunction(()=>!!navigator.serviceWorker.controller);await pp.reload();
+ for(const entry of ['/','/v2/']){
+   await pp.goto(base+entry+'#/khach-hang');await pp.reload();await pp.locator('.customer-directory [data-list] a').first().waitFor();
+   assert.equal(await pp.locator('html').evaluate(e=>e.classList.contains('is-standalone')),true);
+   await pp.goto(base+entry+'#/nhan-vien');await pp.locator('.employee-directory [data-edit]').first().waitFor();
+   await pp.locator('[data-open-menu]').click();assert.equal(await pp.locator('[data-drawer] [data-employee-subnav] a').count(),4);
+   await pp.locator('[data-drawer] a[href="#/luong/ung-luong"]').click();await pp.locator('[data-advance]').waitFor();checks++;
+ }
+ await pp.waitForFunction(async()=>{const root=await caches.match('/'),v2=await caches.match('/v2/');return root?.ok&&v2?.ok;});
+ await pw.setOffline(true);
+ for(const entry of ['/','/v2/']){const r=await pp.goto(base+entry+'#/');assert.equal(r.status(),200);assert.match(await r.text(),/lexuan-retail/);checks++;}
+ await pw.close();console.log('PASS',checks,'browser scenarios');
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

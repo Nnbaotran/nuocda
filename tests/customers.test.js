@@ -71,3 +71,10 @@ test('prepared customer search preserves name, address and phone filters', () =>
     assert.deepEqual(rows.filter(customerMatcher(q)),expected.map(i=>rows[i]));
   }
 });
+
+import { customerDirectoryStats } from '../src/modules/customers/logic.js';
+test('customer directory totals are global, separate credit and debt, unknowns never become zero',()=>{
+ const items=[{id:'a',is_active:true},{id:'b',is_active:false},{id:'c',is_active:true}];
+ assert.deepEqual(customerDirectoryStats(items,new Map([['a',300],['b',-100],['c',0]]),new Map([['a',1000],['b',2000]])),{count:3,active:2,debt:300,debtCount:1,credit:100,sold:3000});
+ assert.deepEqual(customerDirectoryStats(items,new Map([['a',300]]),null),{count:3,active:2,debt:null,debtCount:null,credit:null,sold:null});
+});

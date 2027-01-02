@@ -110,3 +110,12 @@ test('phiếu làm tròn: correction chỉ ghi chênh tiền phải trả, tiề
  p.salary_corrections=[{old_units:1,new_units:2,delta_amount:233000,exact_delta_amount:233333}];
  assert.deepEqual(correctedSalary(p),{units:3,delta:233000,net:700000,exactNet:700000});
 });
+
+import { employeeDirectoryStats } from '../src/modules/payroll/logic.js';
+test('staff directory combines current records and open-period payroll; never nets staff debts',()=>{
+ const items=[{id:'a',is_active:true},{id:'b',is_active:true},{id:'c',is_active:false}];
+ const records=[{employee_id:'a',work_date:'2027-01-02'},{employee_id:'a',work_date:'2027-01-02'},{employee_id:'c',work_date:'2027-01-02'},{employee_id:'b',work_date:'2027-01-01'}];
+ const rows=[{employee_id:'a',can_close:true,net_pay:1500,advance_amount:200},{employee_id:'b',can_close:true,net_pay:-3000,advance_amount:400},{employee_id:'c',can_close:false,net_pay:4000,advance_amount:600}];
+ assert.deepEqual(employeeDirectoryStats(items,records,rows,'2027-01-02'),{count:3,active:2,recorded:1,payable:2000,advance:600});
+ assert.deepEqual(employeeDirectoryStats(items,null,null,'2027-01-02'),{count:3,active:2,recorded:null,payable:null,advance:null});
+});

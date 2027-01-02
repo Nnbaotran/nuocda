@@ -7,12 +7,17 @@ import { $, $$, html, setHtml } from '../../lib/dom.js';
 import { confirmDialog, icon } from '../../lib/ui.js';
 import { currentProfile, displayName, ROLE_LABELS, signOut } from '../auth/session.js';
 
-function navLinks(routes) {
-  return routes.map(
-    (r) => html`<a href="#${r.path}" class="nav-link" data-path="${r.path}">
-      ${icon(r.icon)}<span class="flex-1">${r.label}</span>
-    </a>`,
-  );
+const EMPLOYEE_NAV=[['/nhan-vien','Danh sách'],['/cham-cong','Chấm công'],['/luong','Bảng lương'],['/luong/ung-luong','Ứng lương']];
+const isEmployeeNav=path=>EMPLOYEE_NAV.some(([p])=>p===path);
+function navLinks(routes,scope) {
+  let grouped=false;
+  const link=(r,label=r.label,child=false)=>html`<a href="#${r.path}" class="nav-link ${child?'employee-nav-child':''}" data-path="${r.path}">${child?'':icon(r.icon)}<span class="flex-1">${label}</span></a>`;
+  return routes.map(r=>{
+    if(!isEmployeeNav(r.path))return link(r);
+    if(grouped)return '';grouped=true;
+    const children=EMPLOYEE_NAV.map(([p,label])=>{const child=routes.find(x=>x.path===p);return child?link(child,label,true):'';});
+    return html`<div class="employee-nav-group" data-employee-group><button type="button" class="nav-link w-full employee-nav-toggle" data-employee-group-toggle aria-expanded="false" aria-controls="employee-subnav-${scope}">${icon('users')}<span class="flex-1 text-left">Nhân viên</span><span class="employee-nav-chevron" aria-hidden="true">▾</span></button><div id="employee-subnav-${scope}" class="employee-subnav" data-employee-subnav hidden>${children}</div></div>`;
+  });
 }
 
 export function renderShell(root, routes) {
@@ -29,7 +34,7 @@ export function renderShell(root, routes) {
           <img src="/assets/logo-v5.svg" alt="" class="size-9" />
           <span class="gradient-text text-lg font-bold">${APP_NAME}</span>
         </div>
-        <nav class="sidebar-menu flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1" aria-label="Menu chính">${navLinks(routes)}</nav>
+        <nav class="sidebar-menu flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-1" aria-label="Menu chính">${navLinks(routes,'sidebar')}</nav>
         <div class="sidebar-account shrink-0 border-t border-fg/10">
           <div class="mb-1 px-2 text-sm">
             <p class="truncate font-medium text-fg">${displayName()}</p>
@@ -75,7 +80,7 @@ export function renderShell(root, routes) {
   const bottomLinks = $$('.app-bottom-nav [data-path]', root);
   const bottomPaths = new Set(bottom.map(r => r.path));
   let activePath = '/';
-  let menuOpen = false;
+  let menuOpen = false, employeeExpanded=false;
   function syncBottomNav() {
     const moreActive = menuOpen || !bottomPaths.has(activePath);
     for (const link of bottomLinks) link.toggleAttribute('data-active', !moreActive && link.dataset.path === activePath);
@@ -86,11 +91,22 @@ export function renderShell(root, routes) {
       else moreButton.removeAttribute('aria-current');
     }
   }
+  function syncEmployeeGroup(scope){
+    for(const group of $$('[data-employee-group]',scope)){
+      group.toggleAttribute('data-active',isEmployeeNav(activePath));
+      const toggle=$('[data-employee-group-toggle]',group),list=$('[data-employee-subnav]',group);
+      toggle.setAttribute('aria-expanded',String(employeeExpanded));list.hidden=!employeeExpanded;
+    }
+  }
+  const onEmployeeToggle=e=>{if(e.target.closest('[data-employee-group-toggle]')){employeeExpanded=!employeeExpanded;syncEmployeeGroup(root);}};
+  $('.sidebar-menu',root)?.addEventListener('click',onEmployeeToggle);
+  drawer.addEventListener('click',onEmployeeToggle);
   function markActive(scope) {
     for (const link of $$('[data-path]', scope)) {
       if (link.dataset.path === activePath) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
+    syncEmployeeGroup(scope);
   }
   const openMenu = () => {
     if (menuOpen) return;
@@ -100,7 +116,7 @@ export function renderShell(root, routes) {
             <span class="gradient-text font-bold">${APP_NAME}</span>
             <button class="btn-icon" data-close-menu aria-label="Đóng menu">${icon('x')}</button>
           </div>
-          <nav class="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menu đầy đủ">${navLinks(routes)}</nav>
+          <nav class="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Menu đầy đủ">${navLinks(routes,'drawer')}</nav>
           <div class="border-t border-fg/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <p class="truncate px-2 text-sm font-medium text-fg">${displayName()}</p>
             <p class="mb-2 px-2 text-xs text-subtle">${ROLE_LABELS[p.role]}</p>
@@ -188,6 +204,7 @@ export function renderShell(root, routes) {
     setHeader,
     setActive(route) {
       activePath = route.navPath;
+      employeeExpanded=isEmployeeNav(activePath);
       const customerProfile = route.path === '/khach-hang/:id' || route.path === '/khach-hang/:id/:tab';
       const orderDetail = route.path === '/don-hang/:id' || route.path === '/khach-hang/:customerId/cong-no/don-hang/:id';
       const hasBack = customerProfile || orderDetail;
