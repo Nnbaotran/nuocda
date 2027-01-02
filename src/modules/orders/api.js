@@ -1,3 +1,4 @@
+import { orderCodePattern } from './logic.js';
 import { notifyDebtChanged } from '../customers/reminders.js';
 // Gọi database cho đơn hàng & công nợ. Mọi thao tác ghi đi qua hàm (RPC) để tiền không bị lệch.
 import { rangeToTimestamps } from '../../lib/dates.js';
@@ -85,17 +86,19 @@ async function fetchBalances(customerId) {
 }
 
 // Single query filter path for page data and out-of-range recovery.
-function filterOrders(query,{from,to,customerId,status}) {
+function filterOrders(query,{from,to,customerId,status,search}) {
   const {gte,lt}=rangeToTimestamps(from,to);
   if(gte) query=query.gte('order_date',gte);
   if(lt) query=query.lt('order_date',lt);
   if(customerId) query=query.eq('customer_id',customerId);
   if(status!=='all') query=query.eq('status',status);
+  const pattern=orderCodePattern(search);
+  if(pattern)query=query.ilike('code',pattern);
   return query;
 }
-export async function listOrdersPage({from,to,customerId,status='all',page=1,size=10}={}) {
+export async function listOrdersPage({from,to,customerId,status='all',search='',page=1,size=10}={}) {
   if (![10,20,30].includes(size) || !Number.isSafeInteger(page) || page < 1) throw new Error('Trang không hợp lệ');
-  const sb=await db(),filters={from,to,customerId,status};
+  const sb=await db(),filters={from,to,customerId,status,search};
   const query=filterOrders(sb.from('orders').select(ORDER_COLS,{count:'exact'}),filters)
     .order('order_date',{ascending:false}).order('id',{ascending:false});
   const start=(page-1)*size;

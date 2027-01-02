@@ -64,3 +64,16 @@ export function cancelResultText(code, r) {
   return `Đã huỷ đơn ${code}. Trả lại khách ${formatVND(refund)}`
     + (fromPay ? ` (gồm ${formatVND(fromPay)} từ phiếu thu đã huỷ theo)` : '');
 }
+
+/** Literal substring search, with SQL LIKE metacharacters escaped (PostgREST also treats * as %). */
+export function orderCodePattern(value) {
+  const term=String(value??'').trim().slice(0,80);
+  return term ? '%'+term.replace(/[\\%_*]/g,c=>'\\'+c)+'%' : null;
+}
+/** Active orders only, and only this loaded page: not a full-period total. */
+export function orderPageTotals(rows) {
+  return rows.filter(o=>o.status==='active').reduce((s,o)=>{
+    const total=Number(o.total),paid=Number(o.paid);
+    return {total:s.total+total,paid:s.paid+paid,debt:s.debt+total-paid,count:s.count+1};
+  },{total:0,paid:0,debt:0,count:0});
+}

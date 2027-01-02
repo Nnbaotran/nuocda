@@ -80,3 +80,14 @@ test('thông báo huỷ đơn: tiền trả lại khách', () => {
   assert.equal(n(cancelResultText('DH1', { paid_in_order: 10000, payments_refund: 20000 })),
     n('Đã huỷ đơn DH1. Trả lại khách 30.000 ₫ (gồm 20.000 ₫ từ phiếu thu đã huỷ theo)'));
 });
+
+import { orderCodePattern, orderPageTotals } from '../src/modules/orders/logic.js';
+test('order code search is literal, trimmed, capped, and optional',()=>{
+ assert.equal(orderCodePattern('  DH123 '),'%DH123%');
+ assert.equal(orderCodePattern('   '),null);
+ assert.equal(orderCodePattern('A%_*\\'),'%'+'A\\%\\_\\*\\\\'+'%');
+ assert.equal(orderCodePattern('X'.repeat(100)).length,82);
+});
+test('page subtotal counts active rows only, not cancelled or full-period amount',()=>{
+ assert.deepEqual(orderPageTotals([{status:'active',total:'50000',paid:'12000'},{status:'cancelled',total:99999,paid:0},{status:'active',total:20000,paid:20000}]),{total:70000,paid:32000,debt:38000,count:2});
+});

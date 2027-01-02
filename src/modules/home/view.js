@@ -17,7 +17,7 @@ export function renderHome(root, { signal }={}) {
     <div class="home-main-column">
       <div class="card home-today-panel"><h2>Kết quả bán hàng hôm nay</h2><div data-home-stats aria-live="polite"></div></div>
       <div class="card home-revenue-panel">
-        <div class="home-panel-head"><h2>Doanh thu <strong class="home-chart-total" data-home-total></strong></h2><select class="input home-period-select" data-home-period aria-label="Khoảng doanh thu"><option value="month">Tháng này</option><option value="7d">7 ngày qua</option><option value="lastmonth">Tháng trước</option></select></div>
+        <div class="home-panel-head"><h2><span>Doanh thu</span> <strong class="home-chart-total" data-home-total>—</strong></h2><select class="input home-period-select" data-home-period aria-label="Khoảng doanh thu"><option value="month">Tháng này</option><option value="7d">7 ngày qua</option><option value="lastmonth">Tháng trước</option></select></div>
         <div class="home-chart-tabs" aria-label="Nhóm biểu đồ"><button data-home-group="day" aria-pressed="true">Theo ngày</button><button data-home-group="weekday" aria-pressed="false">Theo thứ</button><a href="#/bao-cao">Báo cáo ›</a></div>
         <div data-home-week aria-live="polite"></div>
       </div>
@@ -35,7 +35,7 @@ export function renderHome(root, { signal }={}) {
   </section>`);
   const section=$('section',root),stats=$('[data-home-stats]',section),week=$('[data-home-week]',section),attendance=$('[data-attendance-task]',section),payroll=$('[data-payroll-task]',section),refresh=$('[data-home-refresh]',section),dateLabel=$('[data-home-date]',section);
   const reminder=$('[data-reminders]',section),v4=$('[data-v4-tasks]',section),notice=$('[data-home-notice]',section),cash=$('[data-home-cash]',section),recent=$('[data-home-recent]',section),period=$('[data-home-period]',section),chartTotal=$('[data-home-total]',section),products=$('[data-home-products]',section),customers=$('[data-home-customers]',section),productMetric=$('[data-home-product-metric]',section);
-  let selectedGroup='day',periodData=null,periodSeq=0;
+  let selectedGroup='day',periodData=null,periodSeq=0,lastChartSize='';
   void mountReminderSummary(reminder);
   let seq=0,taskSeq=0,shownDay=todayVN(),timer;
   const reads=latestRead(signal), periodReads=latestRead(signal);
@@ -61,16 +61,22 @@ export function renderHome(root, { signal }={}) {
     ]);
     if(current())scheduleNext();
   }
+  // Fixed physical chart height: period length changes only bar width, not layout.
+  const chartSize=()=>({
+    available:Math.max(260,Math.floor(week.clientWidth)),
+    height:Number.parseFloat(getComputedStyle(week).getPropertyValue('--home-chart-height'))||242,
+  });
   function drawChart(){
     if(!periodData||!live())return;
     const {data,range}=periodData,rows=dashboardPeriodRows(data,range,selectedGroup);
     const ticks=niceTicks(0,Math.max(0,...rows.map(r=>r.revenue))),max=Math.max(1,ticks.at(-1));
-    const width=Math.max(440,rows.length*26+64),height=290,left=52,right=12,top=12,bottom=36,innerW=width-left-right,innerH=height-top-bottom,step=innerW/Math.max(rows.length,1),bar=Math.min(32,step*.72);
-    const every=Math.max(1,Math.ceil(rows.length/12));
+    const {available,height}=chartSize();lastChartSize=available+':'+height;
+    const width=Math.max(available,rows.length*20+56),left=44,right=12,top=10,bottom=28,innerW=width-left-right,innerH=height-top-bottom,step=innerW/Math.max(rows.length,1),bar=Math.min(36,step*.72);
+    const every=Math.max(1,Math.ceil(42/step));
     setHtml(chartTotal,formatVND(dashboardStats(data).revenue));
-    setHtml(week,html`<div class="home-chart-scroll" tabindex="0" aria-label="Biểu đồ có thể cuộn ngang"><svg class="home-chart" viewBox="0 0 ${width} ${height}" style="min-width:${Math.max(280,rows.length*19+48)}px" role="img" aria-label="Doanh thu ${selectedGroup==='day'?'theo ngày':'theo thứ trong tuần'}">
+    setHtml(week,html`<div class="home-chart-scroll" tabindex="0" aria-label="Biểu đồ có thể cuộn ngang"><svg class="home-chart" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="width:${width}px;height:${height}px" role="img" aria-label="Doanh thu ${selectedGroup==='day'?'theo ngày':'theo thứ trong tuần'}">
       ${ticks.map(t=>{const y=top+innerH*(1-t/max);return html`<line x1="${left}" x2="${width-right}" y1="${y}" y2="${y}" class="home-chart-grid"/><text x="${left-8}" y="${y+4}" text-anchor="end" class="home-chart-label">${compactVND(t)}</text>`;})}
-      ${rows.map((r,i)=>{const x=left+step*(i+.5),h=innerH*Math.max(0,r.revenue)/max;return html`<g><title>${r.label}: ${formatVND(r.revenue)}</title><rect x="${x-bar/2}" y="${top+innerH-h}" width="${bar}" height="${h}" rx="2" class="home-chart-bar"/>${i%every===0||i===rows.length-1?html`<text x="${x}" y="${height-13}" text-anchor="middle" class="home-chart-label">${r.label}</text>`:''}</g>`;})}
+      ${rows.map((r,i)=>{const x=left+step*(i+.5),h=innerH*Math.max(0,r.revenue)/max;return html`<g><title>${r.label}: ${formatVND(r.revenue)}</title><rect x="${x-bar/2}" y="${top+innerH-h}" width="${bar}" height="${h}" rx="2" class="home-chart-bar"/>${i===rows.length-1||(i%every===0&&(rows.length-1-i>=every||i===0))?html`<text x="${x}" y="${height-13}" text-anchor="middle" class="home-chart-label">${r.label}</text>`:''}</g>`;})}
     </svg></div><p class="home-chart-hint">Vuốt ngang để xem thêm ngày</p><p class="home-chart-legend"><span></span> Doanh thu đơn còn hiệu lực · ${formatDateStr(range.from)} – ${formatDateStr(range.to)}</p>`);
   }
   function drawRanking(el,rows,metric,customer=false){
@@ -81,7 +87,7 @@ export function renderHome(root, { signal }={}) {
   async function loadPeriod(){
     if(!live())return;
     const id=++periodSeq,range=presetRange(period.value,todayVN()),readSignal=periodReads.begin();
-    periodData=null;chartTotal.textContent='';for(const el of [week,products,customers])setHtml(el,pending());
+    periodData=null;chartTotal.textContent='—';for(const el of [week,products,customers])setHtml(el,pending());
     const ok=()=>live()&&periodSeq===id&&!readSignal.aborted;
     try{
       const data=await reportOverview({...range,includePayroll:false,signal:readSignal});
@@ -111,6 +117,11 @@ export function renderHome(root, { signal }={}) {
     }catch{if(current()){setHtml(stats,failed());setHtml(notice,failed());setHtml(cash,failed());setHtml(recent,failed());}}
     finally{if(current())refresh.disabled=false;}
   }
+  // Resize in-place without fetching data again; ignore height-only observer notifications.
+  const resizeChart=()=>{if(!periodData||!live())return;const {available,height}=chartSize();if(lastChartSize!==available+':'+height)drawChart();};
+  const chartObserver=typeof ResizeObserver==='function'?new ResizeObserver(resizeChart):null;
+  chartObserver?.observe(week);
+  if(!chartObserver)window.addEventListener('resize',resizeChart);
   period.addEventListener('change',()=>void loadPeriod());
   productMetric.addEventListener('change',drawRanks);
   for(const button of section.querySelectorAll('[data-home-group]'))button.addEventListener('click',()=>{
@@ -119,6 +130,6 @@ export function renderHome(root, { signal }={}) {
   refresh.addEventListener('click',()=>{reminder.dispatchEvent(new Event('reminder-refresh'));void load(true);});
   const onVisible=()=>{if(document.hidden){clearTimeout(timer);return;}if(live()&&!refresh.disabled)void load();};
   document.addEventListener('visibilitychange',onVisible);
-  signal?.addEventListener('abort',()=>{seq++;taskSeq++;periodSeq++;clearTimeout(timer);document.removeEventListener('visibilitychange',onVisible);},{once:true});
+  signal?.addEventListener('abort',()=>{seq++;taskSeq++;periodSeq++;chartObserver?.disconnect();window.removeEventListener('resize',resizeChart);clearTimeout(timer);document.removeEventListener('visibilitychange',onVisible);},{once:true});
   void load();
 }

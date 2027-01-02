@@ -14,6 +14,7 @@ const customer={id:'c1',name:'Khách DEMO',phone:'',address:'',note:'',is_active
 const product={id:'p1',sku:'P1',name:'Đá viên DEMO',unit:'Bao',price:25000,is_active:true,created_at:'2026-01-01'};
 const order={id:'o1',code:'DH-DEMO-001',order_date:day+'T00:01:00+07:00',status:'active',total:50000,paid:0,note:'',customer_id:'c1',customers:{name:customer.name},items:[{product_id:'p1',product_name:product.name,unit:'Bao',quantity:2,unit_price:25000,line_total:50000}],logs:[]};
 let updates=0,failSave=false;
+const sampleOrders=[order,...Array.from({length:24},(_,i)=>({...order,id:'o'+(i+2),code:'DH-DEMO-'+String(i+2).padStart(3,'0'),total:(i+2)*25000,paid:i%2===0?25000:0,status:i%7===0?'cancelled':'active',customers:{name:'Khách DEMO '+(i+2)}}))];
 const ledger=()=>({opening:0,entries:[{kind:'order',id:'o1',code:order.code,date:day,total:order.total,paid:0,increase:order.total,decrease:0}],products:[{product_name:product.name,quantity:2,unit:'Bao',total:order.total}],daily:[],order_count:1,sales_total:order.total});
 function report(p){const from=p.p_from,to=p.p_to;const series=[];for(let t=Date.parse(from);t<=Date.parse(to);t+=86400000){const key=new Date(t).toISOString().slice(0,10);const revenue=from===to?50000:((series.length%7)+1)*650000;series.push({key,revenue,expenses:10000,payroll:0,profit:revenue-10000});}
  const revenue=series.reduce((s,r)=>s+r.revenue,0);
@@ -22,14 +23,22 @@ function report(p){const from=p.p_from,to=p.p_to;const series=[];for(let t=Date.
 async function route(ctx){
  await ctx.route('**/*',r=>new URL(r.request().url()).hostname==='localhost'?r.continue():r.abort());
  await ctx.route('https://fixture.invalid/**',async r=>{
-  const req=r.request(),p=new URL(req.url()).pathname,method=req.method();let args={};try{args=req.postDataJSON()??{}}catch{}
-  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','content-type':'application/json','content-range':'0-0/1'};
+  const req=r.request(),url=new URL(req.url()),p=url.pathname,method=req.method();let args={};try{args=req.postDataJSON()??{}}catch{}
+  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'content-range','content-type':'application/json','content-range':'0-0/1'};
   if(method==='OPTIONS')return r.fulfill({status:204,headers});
   let data=[];
   if(p.endsWith('/user'))data=user;else if(p.endsWith('/profiles'))data=profile;else if(p.endsWith('/token'))data=sess;
   else if(p.endsWith('/customers'))data=customer;
   else if(p.endsWith('/customer_prices'))data=[{product_id:'p1',price:25000,visible_in_pos:true}];
-  else if(p.endsWith('/orders'))data=[order];
+  else if(p.endsWith('/orders')){
+   let rows=sampleOrders;
+   const filter=url.searchParams.get('code'),status=url.searchParams.get('status'),cust=url.searchParams.get('customer_id');
+   if(filter)rows=rows.filter(o=>o.code.toLowerCase().includes(filter.replace(/^ilike\.%|%$/g,'').toLowerCase()));
+   if(status)rows=rows.filter(o=>status==='eq.'+o.status);
+   if(cust)rows=rows.filter(o=>cust==='eq.'+o.customer_id);
+   const offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||10);
+   data=rows.slice(offset,offset+limit);headers['content-range']=rows.length?offset+'-'+(offset+data.length-1)+'/'+rows.length:'*/0';
+  }
   else if(p.endsWith('/customer_balances'))data=[{customer_id:'c1',balance:50000}];
   else if(p.endsWith('/v8_list_delta')){const row=args.p_kind==='products'?product:customer;data={ids:[row.id],changed:[{row,version:'a'.repeat(64)}]};}
   else if(p.endsWith('/report_overview'))data=report(args);
@@ -54,18 +63,36 @@ const base='http://localhost:5178';
   for(const entry of ['/','/v2/']){
    const p=await c.newPage();p.on('pageerror',e=>console.log('pageerror',e.message));
    await p.goto(base+entry+'#/');await p.locator('.home-metric-value').first().waitFor();await p.locator('.home-chart').waitFor();
-   await p.locator('.home-recent-row').first().waitFor();await p.locator('[data-home-cash] a').waitFor();assert.match(await p.locator('[data-home-cash]').innerText(),/123[.]000/);await p.locator('[data-home-period]').selectOption('lastmonth');
+   const heightBefore=await p.locator('.home-chart').evaluate(e=>e.getBoundingClientRect().height);const cardBefore=await p.locator('.home-revenue-panel').evaluate(e=>e.getBoundingClientRect().height);await p.locator('.home-recent-row').first().waitFor();await p.locator('[data-home-cash] a').waitFor();assert.match(await p.locator('[data-home-cash]').innerText(),/123[.]000/);if(entry==='/'&&width===1280)await p.screenshot({path:path.join(out,'home-month-1280.png'),fullPage:true});await p.locator('[data-home-period]').selectOption('lastmonth');
    await p.waitForFunction(()=>document.querySelectorAll('.home-chart-bar').length>=28);
    assert.equal(await p.locator('.home-rank-list').count(),2);
+   const chartHeight=()=>p.locator('.home-chart').evaluate(e=>e.getBoundingClientRect().height);const cardHeight=()=>p.locator('.home-revenue-panel').evaluate(e=>e.getBoundingClientRect().height);
+   assert.equal(await chartHeight(),heightBefore,'month vs lastmonth chart height '+width);assert.ok(Math.abs(await cardHeight()-cardBefore)<=1,'month vs lastmonth panel height '+width);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'page overflows '+width);
    await p.screenshot({path:path.join(out,entry==='/v2/'?'v2-'+width+'.png':'home-'+width+'.png'),fullPage:true});
    await p.locator('[data-home-group=weekday]').click();
-   assert.equal(await p.locator('.home-chart-bar').count(),7);
+   assert.equal(await p.locator('.home-chart-bar').count(),7);assert.equal(await chartHeight(),heightBefore);assert.ok(Math.abs(await cardHeight()-cardBefore)<=1);
+   await p.locator('[data-home-group=day]').click();await p.locator('[data-home-period]').selectOption('7d');await p.waitForFunction(()=>document.querySelectorAll('.home-chart-bar').length===7);assert.equal(await chartHeight(),heightBefore);assert.ok(Math.abs(await cardHeight()-cardBefore)<=1);
    await p.locator('[data-home-product-metric]').selectOption('quantity');
    assert.match(await p.locator('[data-home-products]').innerText(),/2 Bao/);
-   await p.close();checks++;
+   if(entry==='/'&&width===1280){await p.setViewportSize({width:390,height:844});await p.waitForFunction(()=>document.querySelector('.home-chart')?.getBoundingClientRect().height===200);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await p.setViewportSize({width:1280,height:1000});await p.waitForFunction(()=>document.querySelector('.home-chart')?.getBoundingClientRect().height===242);}await p.close();checks++;
   }
   await c.close();
+ }
+ for(const width of [320,390,1024,1280,1920]){
+  const ctx=await setup(b,width);for(const entry of ['/','/v2/']){
+   const pg=await ctx.newPage();await pg.goto(base+entry+'#/don-hang');await pg.locator('a[href="#/don-hang/o1"]').waitFor();
+   assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   if(width>=1050){const rail=await pg.locator('.retail-order-sidebar').boundingBox(), table=await pg.locator('.retail-order-results').boundingBox();assert.ok(rail.x+rail.width<=table.x+1);assert.equal(await pg.locator('.retail-order-subtotal').count(),1);}
+   else {assert.equal(await pg.locator('[data-filter-panel]').isVisible(),false);await pg.locator('[data-filter-toggle]').click();assert.equal(await pg.locator('[data-filter-panel]').isVisible(),true);await pg.locator('[data-filter-toggle]').click();}
+   await pg.screenshot({path:path.join(out,(entry==='/v2/'?'v2-orders-':'orders-')+width+'.png'),fullPage:true});
+   const query=pg.locator('[data-search]');await query.fill('DH-DEMO-025');await query.press('Enter');await pg.locator('a[href="#/don-hang/o25"]').waitFor();assert.equal(await pg.locator('[data-count]').innerText(),'1 đơn');
+   await query.fill('NONE');await query.press('Enter');await pg.getByText('Không có đơn nào trong khoảng này').waitFor();
+   await query.fill('');await query.press('Enter');await pg.locator('a[href="#/don-hang/o1"]').waitFor();
+   await pg.locator('[data-page-to=last]').click();await pg.locator('a[href="#/don-hang/o25"]').waitFor();assert.match(await pg.locator('[data-pager]').innerText(),/3 \/ 3/);
+   await pg.locator('[data-page-to=first]').click();await pg.locator('a[href="#/don-hang/o1"]').waitFor();assert.match(await pg.locator('[data-pager]').innerText(),/1 \/ 3/);
+   await pg.close();checks++;
+  }await ctx.close();
  }
  const c=await setup(b,1280),p=await c.newPage();p.on('pageerror',e=>console.log('pageerror',e.message));
  async function openDebt(){await p.goto(base+'/#/khach-hang/c1/cong-no');const link=p.locator('a[href="#/khach-hang/c1/cong-no/don-hang/o1"]');await link.waitFor();await link.click();await p.locator('[data-edit]').waitFor();assert.equal(await p.locator('[data-header-back]').getAttribute('href'),'#/khach-hang/c1/cong-no');}

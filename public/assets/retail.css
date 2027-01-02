@@ -159,7 +159,7 @@ html.lexuan-retail{
 .home-chart-tabs button[aria-pressed=true]{color:var(--c-accent-ink);border-color:var(--c-accent)}
 .home-chart-tabs a{margin-left:auto;color:var(--c-accent-ink);font-size:13px}
 .home-chart-scroll{overflow-x:auto;min-width:0}
-.home-chart{width:100%;height:auto;display:block;max-height:365px}
+.home-chart{display:block;max-width:none;max-height:none;flex:none}
 .home-chart-grid{stroke:var(--retail-line);stroke-width:.8}
 .home-chart-label{font:11px system-ui,sans-serif;fill:var(--c-muted)}
 .home-chart-bar{fill:var(--c-accent)}
@@ -195,3 +195,98 @@ html.lexuan-retail{
 
 .home-chart-hint{display:none;font-size:11px;color:var(--c-muted);text-align:right;margin-top:3px}.home-chart-scroll:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
 @media(max-width:767px){.home-chart-hint{display:block}}
+
+/* R05A: do not grow/shrink the revenue card when the selected date count changes. */
+.home-retail-dashboard{--home-chart-height:242px}
+.lexuan-retail .home-retail-dashboard{gap:10px}
+.home-main-column,.home-rank-grid{gap:10px}
+.home-dashboard-heading{min-height:26px}
+.home-retail-dashboard .card{padding:13px 14px}
+.home-revenue-panel .home-panel-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-bottom:5px;min-height:36px}
+.home-revenue-panel .home-panel-head h2{display:flex;align-items:center;gap:6px;min-width:0}
+.home-revenue-panel .home-chart-total{margin:0;line-height:1.25;font-size:19px;padding:3px 6px}
+.home-chart-tabs{margin-bottom:4px;gap:14px}
+.home-chart-tabs button{padding:7px 2px}
+.home-revenue-panel [data-home-week]{min-height:calc(var(--home-chart-height) + 34px);min-width:0}
+.home-chart-scroll{height:calc(var(--home-chart-height) + 10px);overflow-y:hidden;scrollbar-width:thin}
+.home-chart-legend{min-height:24px;margin:0;font-size:11px;line-height:1.35}
+.home-metrics{margin-top:8px}
+.home-metric{padding-block:9px}
+.home-retail-dashboard .home-activity-panel .home-reminder{min-height:47px;padding-block:7px}
+.home-recent-row{padding-block:9px}
+@media(min-width:1050px){.lexuan-retail .home-retail-dashboard{gap:12px}}
+@media(max-width:767px){
+ .home-retail-dashboard{--home-chart-height:200px}
+ .home-retail-dashboard .card{padding:11px}
+ .home-revenue-panel .home-panel-head{min-height:48px}
+ .home-revenue-panel .home-panel-head h2{display:grid;gap:2px;justify-items:start}
+ .home-revenue-panel .home-chart-total{font-size:15px}
+ .home-revenue-panel [data-home-week]{min-height:calc(var(--home-chart-height) + 59px)}
+ .home-chart-hint{height:16px;margin:1px 0 0}
+ .home-chart-legend{min-height:32px}
+}
+
+/* R05A Orders — split filter rail and true paged table. Only this screen is affected. */
+.lexuan-retail .retail-order-workbench{min-width:0;display:flex;flex-direction:column;gap:10px}
+.retail-order-toolbar{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.retail-order-search{display:flex;align-items:center;min-width:0;flex:1 1 240px;max-width:460px;gap:7px;padding-left:10px;background:var(--c-surface);border:1px solid var(--retail-line);border-radius:6px;color:var(--c-muted)}
+.retail-order-search svg{flex:none}
+.retail-order-search .input{border:none;box-shadow:none;min-width:0;flex:1;padding-inline:0;background:transparent}
+.retail-order-search .input:focus{box-shadow:none}
+.retail-order-search:focus-within{border-color:var(--c-accent);box-shadow:0 0 0 2px #1557a226}
+.retail-order-search .btn-secondary{border-width:0 0 0 1px;border-radius:0 5px 5px 0;min-height:36px;padding-inline:12px}
+.retail-order-create{margin-left:auto;min-height:36px;padding-inline:15px}
+.retail-filter-toggle{min-height:36px}
+.retail-order-sidebar{min-width:0;padding:12px}
+.retail-filter-head{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--retail-line);padding-bottom:10px}
+.retail-filter-head h2{font-size:14px;font-weight:700}
+.retail-filter-section{display:grid;gap:6px;margin-top:12px;min-width:0}
+.retail-filter-section h3,.retail-filter-section>span{font-weight:650;color:var(--c-fg);font-size:13px}
+.retail-filter-section select{width:100%;min-width:0}
+.retail-order-sidebar [data-range] [role=group]{gap:3px}
+.retail-order-sidebar [data-range] .range-preset{min-height:31px;white-space:nowrap}
+.retail-order-sidebar [data-custom]{grid-template-columns:1fr}
+.retail-order-filters{display:grid;gap:0}
+.retail-order-results{display:flex;flex-direction:column;min-width:0;gap:0}
+.retail-order-results>[data-list]{min-width:0}
+.retail-order-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
+.retail-order-page-size,.retail-order-pager{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.retail-order-pager{justify-content:center;gap:4px}
+.retail-order-pager .btn-secondary{font-size:12px;min-height:31px;padding:4px 8px}
+.retail-order-page-size .input{min-height:32px}
+.retail-order-workbench .retail-order-table{min-width:0;background:var(--c-surface)}
+.retail-order-workbench .retail-order-table table{min-width:690px}
+.retail-order-workbench .retail-order-table td:not(:nth-child(3)),.retail-order-workbench .retail-order-table th{white-space:nowrap}
+.retail-order-workbench .retail-order-table .retail-order-subtotal td{background:#e7f1fc;color:#154982;font-weight:700;border-bottom:1px solid #c7d9ee}
+.retail-order-workbench .retail-order-table .retail-order-subtotal td:first-child{white-space:normal;font-size:12px}
+@media(max-width:1049px){
+  .retail-order-sidebar:not([data-expanded]){display:none}
+  .retail-order-sidebar[data-expanded]{display:block}
+  .retail-order-sidebar .retail-order-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .retail-order-sidebar [data-custom].grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1050px){
+  .lexuan-retail .retail-order-workbench{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;align-items:stretch}
+  .retail-order-toolbar{grid-column:1/-1}
+  .retail-filter-toggle{display:none!important}
+  .retail-order-sidebar{grid-column:1;grid-row:2}
+  .retail-order-results{grid-column:2;grid-row:2}
+  .retail-order-sidebar [data-range] [role=group]{display:grid;grid-template-columns:minmax(0,1fr)}
+  .retail-order-sidebar [data-range] .range-preset{text-align:left;padding-left:12px;position:relative;justify-content:flex-start}
+  .retail-order-sidebar [data-range] .range-preset[aria-pressed=true]{font-weight:700}
+}
+@media(min-width:1050px) and (min-height:560px){
+  .retail-order-sidebar{min-height:0;overflow:auto;overscroll-behavior:contain}
+  .retail-order-results{min-height:0}
+  .lexuan-retail .retail-order-workbench .retail-order-results>[data-list]{overflow:hidden;min-height:0}
+  .retail-order-workbench .retail-order-table{flex:1;min-height:0;overflow:auto}
+  .retail-order-workbench .retail-order-footer{flex:none}
+}
+@media(max-width:767px){
+  .lexuan-retail .retail-order-workbench{gap:8px}
+  .retail-order-search{flex-basis:100%;max-width:none}
+  .retail-order-create{margin-left:auto}
+  .retail-order-footer{justify-content:center}
+  .retail-order-page-size{width:100%;justify-content:space-between}
+  .retail-order-sidebar [data-custom].grid{grid-template-columns:minmax(0,1fr)}
+}
