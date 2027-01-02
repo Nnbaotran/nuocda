@@ -19,3 +19,21 @@ test('attendance excludes inactive staff, explicitly marked absences and already
 test('payroll reminder counts eligible open periods only',()=>{
   assert.equal(dashboardPayroll([{can_close:true},{can_close:false},{can_close:true}]),2);
 });
+
+import { dashboardPeriodRows, dashboardRanking, dashboardDebt } from '../src/modules/home/logic.js';
+test('dashboard period supports actual daily figures and weekday totals across year boundary',()=>{
+ const report={granularity:'day',series:[{key:'2026-12-31',revenue:1200},{key:'2027-01-02',revenue:800}]};
+ const range={from:'2026-12-31',to:'2027-01-02'};
+ const days=dashboardPeriodRows(report,range);assert.deepEqual(days.map(r=>r.revenue),[1200,0,800]);
+ const week=dashboardPeriodRows(report,range,'weekday');assert.equal(week[3].revenue,1200);assert.equal(week[5].revenue,800);assert.equal(week.reduce((sum,x)=>sum+x.revenue,0),2000);
+ assert.throws(()=>dashboardPeriodRows(report,{from:'2026-12-01',to:'2027-01-02'}));
+});
+test('rank only positive actual data, cap at ten, sort by selected metric',()=>{
+ const rows=Array.from({length:12},(_,i)=>({name:'P'+i,revenue:i*100,quantity:12-i}));
+ assert.equal(dashboardRanking(rows).length,10);assert.equal(dashboardRanking(rows)[0].name,'P11');
+ assert.equal(dashboardRanking(rows,'quantity')[0].name,'P0');
+ assert.deepEqual(dashboardRanking([{name:'empty',revenue:0}]),[]);
+});
+test('debt notification counts positive balances only',()=>{
+ assert.deepEqual(dashboardDebt({by_customer:[{debt:100},{debt:-200},{debt:'50'},{debt:0}]}),{count:2,total:150});
+});

@@ -1,5 +1,6 @@
 // Khung giao diện: header dính trên cùng, sidebar (máy tính), thanh điều hướng dưới + menu trượt (điện thoại).
 import { listDueReminders } from '../customers/reminders.js';
+import { orderReturnHref } from '../../lib/order-navigation.js';
 import { todayVN } from '../../lib/dates.js';
 import { APP_NAME } from '../../config.js';
 import { $, $$, html, setHtml } from '../../lib/dom.js';
@@ -188,10 +189,11 @@ export function renderShell(root, routes) {
     setActive(route) {
       activePath = route.navPath;
       const customerProfile = route.path === '/khach-hang/:id' || route.path === '/khach-hang/:id/:tab';
-      const orderDetail = route.path === '/don-hang/:id';
+      const orderDetail = route.path === '/don-hang/:id' || route.path === '/khach-hang/:customerId/cong-no/don-hang/:id';
       const hasBack = customerProfile || orderDetail;
-      const backLabel = orderDetail ? 'Quay lại danh sách đơn' : 'Quay lại danh sách khách';
-      backEl.setAttribute('href', orderDetail ? '#/don-hang' : '#/khach-hang');
+      const orderBack = orderReturnHref(route.params);
+      const backLabel = orderDetail ? (route.params?.customerId ? 'Quay lại công nợ' : 'Quay lại danh sách đơn') : 'Quay lại danh sách khách';
+      backEl.setAttribute('href', orderDetail ? orderBack : '#/khach-hang');
       backEl.setAttribute('aria-label', backLabel);
       backEl.title = backLabel;
       backEl.hidden = !hasBack;

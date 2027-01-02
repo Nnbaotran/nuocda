@@ -33,16 +33,6 @@ html.lexuan-retail{--c-page:#f4f5f7;--c-surface:#fff;--c-field:#fff;--c-fg:#1723
 @media(min-width:768px){.lexuan-retail .app-sidebar{top:0;bottom:0;left:0;width:16rem}.lexuan-retail .sidebar-brand{height:var(--app-header-height)}.lexuan-retail .app-header{left:16rem;right:0;top:0}.lexuan-retail .app-page{--app-page-top:calc(var(--app-header-height) + 24px);padding-inline:24px;max-width:1440px}.lexuan-retail .modal-panel{border-radius:8px}.lexuan-retail .home-dashboard [data-home-stats] .card{min-height:116px}.lexuan-retail [data-home-stats] .card p:nth-child(2){font-size:1.55rem}}
 @media(max-width:767px){html.lexuan-retail{--app-header-height:56px;--app-nav-bottom:var(--app-safe-bottom);--app-nav-height:64px}.lexuan-retail .app-page{padding-inline:max(12px,var(--app-safe-right))}.lexuan-retail .app-bottom-nav{left:var(--app-safe-left);right:var(--app-safe-right)}.lexuan-retail .home-dashboard{gap:12px}.lexuan-retail [data-home-stats] .card{padding:12px;min-height:93px}.lexuan-retail [data-home-stats] .card p:nth-child(2){font-size:1.15rem}.lexuan-retail .app-header.has-profile-actions .app-page-title{font-size:.9375rem}.lexuan-retail #app>main:not(.app-page) form.card{padding:20px}}
 @media(prefers-reduced-motion:reduce){.lexuan-retail *,.lexuan-retail *::before,.lexuan-retail *::after{animation:none!important;transition:none!important}}
-/* Desktop workbench: stats full-width, sales trend and task queue side by side. */
-@media(min-width:1160px){
- .lexuan-retail .home-dashboard{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:20px}
- .lexuan-retail .home-dashboard>div:nth-child(1),.lexuan-retail .home-dashboard>[data-home-stats]{grid-column:1/-1}
- .lexuan-retail .home-dashboard>div:nth-child(3){grid-column:1;padding:20px;min-height:280px}
- .lexuan-retail .home-dashboard>div:last-child{grid-column:2;min-width:0}
- .lexuan-retail .home-dashboard>div:last-child .grid{grid-template-columns:minmax(0,1fr)}
- .lexuan-retail [data-home-week] .flex{min-height:28px}
- .lexuan-retail .home-dashboard .home-reminder{min-height:52px;padding:8px 12px}
-}
 .lexuan-retail .sidebar-menu .nav-link:nth-child(6),.lexuan-retail .sidebar-menu .nav-link:nth-child(9){margin-top:8px}
 
 /* Retail R02: lighter blue rail, readable transactions and compact actionable cards. */
@@ -146,3 +136,62 @@ html.lexuan-retail{
  .lexuan-retail .retail-compact-report{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);align-items:start}
  .lexuan-retail .retail-compact-report>[data-body]{grid-column:1/-1;align-self:stretch}
 }
+
+/* Dashboard R05: actual report figures, wide main column and compact activity rail. */
+.lexuan-retail .app-page:has(.home-retail-dashboard){max-width:none;--app-page-top:calc(var(--app-header-height) + 12px)}
+.lexuan-retail .home-retail-dashboard{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px}
+.home-dashboard-heading{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+.home-main-column{display:grid;min-width:0;gap:14px}
+.home-retail-dashboard .card{padding:16px;min-width:0}
+.home-retail-dashboard h2{font-size:16px;font-weight:700;line-height:1.4}
+.home-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.home-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:14px}
+.home-metric{min-width:0;display:flex;gap:10px;align-items:flex-start;padding:12px 8px;color:var(--c-fg);border-bottom:1px solid var(--retail-line)}
+.home-metric:hover{background:var(--retail-soft)}
+.home-metric-icon{display:grid;place-items:center;width:26px;height:26px;flex-shrink:0}
+.home-metric-icon svg{width:24px;height:24px}
+.home-metric-label,.home-metric-sub{display:block;color:var(--c-muted);font-size:12px}
+.home-metric-value{display:block;font-size:clamp(16px,1.3vw,23px);line-height:1.4;overflow-wrap:anywhere;font-weight:750}
+.home-chart-total{display:inline-block;margin-left:8px;font-size:20px;color:var(--c-accent-ink);background:var(--retail-soft);border-radius:5px;padding:3px 8px;overflow-wrap:anywhere}
+.home-retail-dashboard select.input{width:auto;max-width:100%;min-height:34px;font-size:13px}
+.home-chart-tabs{display:flex;gap:18px;align-items:center;border-bottom:1px solid var(--retail-line);margin-bottom:8px}
+.home-chart-tabs button{padding:9px 2px;border-bottom:2px solid transparent;color:var(--c-muted);font-weight:600}
+.home-chart-tabs button[aria-pressed=true]{color:var(--c-accent-ink);border-color:var(--c-accent)}
+.home-chart-tabs a{margin-left:auto;color:var(--c-accent-ink);font-size:13px}
+.home-chart-scroll{overflow-x:auto;min-width:0}
+.home-chart{width:100%;height:auto;display:block;max-height:365px}
+.home-chart-grid{stroke:var(--retail-line);stroke-width:.8}
+.home-chart-label{font:11px system-ui,sans-serif;fill:var(--c-muted)}
+.home-chart-bar{fill:var(--c-accent)}
+.home-chart-bar:hover{fill:#3388cb}
+.home-chart-legend{display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:var(--c-muted);text-align:center}
+.home-chart-legend span{width:10px;height:10px;border-radius:2px;background:var(--c-accent);flex-shrink:0}
+.home-rank-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.home-rank-list{display:grid;gap:10px}
+.home-rank-row{min-width:0}
+.home-rank-name{display:block;font-size:13px;font-weight:550;margin-bottom:3px;overflow-wrap:anywhere}
+.home-rank-name a:hover{text-decoration:underline}
+.home-rank-line{display:flex;align-items:center;gap:8px}
+.home-rank-line strong{font-size:12px;white-space:nowrap}
+.home-rank-track{height:12px;background:var(--retail-soft);border-radius:3px;overflow:hidden;flex:1;min-width:0}
+.home-rank-track>span{display:block;height:100%;background:var(--c-accent);border-radius:3px}
+.home-activity-panel{min-width:0}
+.home-retail-dashboard .home-activity-panel .home-reminder{border:0;border-bottom:1px solid var(--retail-line);border-radius:0;box-shadow:none;padding:10px 0;min-height:54px}
+.home-retail-dashboard .home-activity-panel .home-reminder:hover,.home-recent-row:hover{background:var(--retail-soft)}
+.home-activity-head{margin-top:22px;margin-bottom:0}
+.home-recent-row{display:flex;align-items:flex-start;gap:10px;padding:14px 0;border-bottom:1px solid var(--retail-line);overflow-wrap:anywhere}
+.home-recent-row:last-child{border-bottom:0}
+.home-recent-icon{display:grid;place-items:center;background:var(--retail-soft);color:var(--c-accent-ink);border-radius:50%;width:32px;height:32px;flex-shrink:0}
+.home-recent-icon svg{width:16px;height:16px}
+@media(min-width:1050px){
+  .lexuan-retail .home-retail-dashboard{grid-template-columns:minmax(0,1fr) minmax(230px,27%);gap:16px}
+  .home-dashboard-heading{grid-column:1/-1}
+  .home-main-column{grid-column:1}
+  .home-activity-panel{grid-column:2;align-self:start}
+}
+@media(min-width:1260px){.home-rank-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-metric{padding:12px 10px}}
+@media(min-width:1440px){.home-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.home-metric{border-bottom:0;border-right:1px solid var(--retail-line)}.home-metric:last-child{border-right:0}}
+@media(max-width:767px){.lexuan-retail .app-page:has(.home-retail-dashboard){--app-page-top:calc(var(--app-header-height) + 12px + var(--app-safe-top))}.home-retail-dashboard .card{padding:12px}.home-metric{gap:6px;padding:9px 3px}.home-metric-icon{width:20px;height:20px}.home-metric-icon svg{width:20px;height:20px}.home-chart-total{font-size:16px;margin-left:4px}.home-chart-tabs{gap:12px}.home-recent-row{padding:10px 0}}
+
+.home-chart-hint{display:none;font-size:11px;color:var(--c-muted);text-align:right;margin-top:3px}.home-chart-scroll:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+@media(max-width:767px){.home-chart-hint{display:block}}

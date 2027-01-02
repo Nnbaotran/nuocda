@@ -9,7 +9,7 @@ test('customer and order detail share one header back link with correct destinat
  assert.match(shell,/route.path === '\/khach-hang\/:id' \|\| route.path === '\/khach-hang\/:id\/:tab'/);
  assert.match(shell,/const orderDetail = route.path === '\/don-hang\/:id'/);
  assert.match(shell,/const hasBack = customerProfile \|\| orderDetail/);
- assert.match(shell,/backEl.setAttribute\('href', orderDetail \? '#\/don-hang' : '#\/khach-hang'\)/);
+ assert.match(shell,/backEl.setAttribute\('href', orderDetail \? orderBack : '#\/khach-hang'\)/);
  assert.match(shell,/backEl.hidden = !hasBack/);
  assert.match(shell,/logoEl.classList.toggle\('hidden', hasBack\)/);
  assert.doesNotMatch(detail,/‹ Danh sách khách/);

@@ -1,4 +1,5 @@
 // Chi tiết đơn: các dòng hàng, tổng/đã trả/còn nợ, Sửa đơn, Huỷ đơn, lịch sử sửa/huỷ.
+import { orderReturnHref } from '../../lib/order-navigation.js';
 import { $, html, setHtml } from '../../lib/dom.js';
 import { todayVN,toLocalInputVN,isDateStr } from '../../lib/dates.js';
 import { formatDateTime, formatQty, formatVND } from '../../lib/format.js';
@@ -30,6 +31,9 @@ function describeLog(log) {
 export function renderOrderDetail(root, { params, signal }) {
   const id = params.id;
   let order = null;
+  const returnAfterSave = () => {
+    if (root.isConnected && !signal?.aborted) location.hash = orderReturnHref(params, order.customer_id);
+  };
 
   setHtml(root, html`<section class="space-y-4">
     <div data-body>${loadingState(3)}</div>
@@ -150,14 +154,14 @@ export function renderOrderDetail(root, { params, signal }) {
       onDone: () => {
         toast('Đã lưu thay đổi của đơn');
         close();
-        load();
+        returnAfterSave();
       },
     });
   }
 
   function openEditDay(){
     const o=order,original=toLocalInputVN(o.order_date).slice(0,10),today=todayVN();
-    openModal({title:'Đổi ngày lập đơn '+o.code,submitLabel:'Lưu ngày',compact:true,autoFocus:false,body:html`<div class="space-y-3"><label class="block text-sm">Ngày lập đơn<input class="input" name="day" type="date" value="${original}" max="${today}" required/></label><p class="text-xs text-muted">Giữ nguyên mã đơn, giờ lập, hàng hóa, giá và tiền đã trả. Công nợ, doanh thu và Sổ quỹ sẽ chuyển theo ngày mới. Phiếu thu nợ riêng giữ nguyên ngày thu.</p></div>`,onSubmit:async f=>{const day=f.elements.day.value;if(!isDateStr(day)||day>today)throw Error('Ngày lập đơn không hợp lệ');if(day===original)return;await changeOrderDay(o.id,o.order_date,day);toast('Đã đổi ngày lập đơn');if(root.isConnected&&!signal?.aborted)await load();}});
+    openModal({title:'Đổi ngày lập đơn '+o.code,submitLabel:'Lưu ngày',compact:true,autoFocus:false,body:html`<div class="space-y-3"><label class="block text-sm">Ngày lập đơn<input class="input" name="day" type="date" value="${original}" max="${today}" required/></label><p class="text-xs text-muted">Giữ nguyên mã đơn, giờ lập, hàng hóa, giá và tiền đã trả. Công nợ, doanh thu và Sổ quỹ sẽ chuyển theo ngày mới. Phiếu thu nợ riêng giữ nguyên ngày thu.</p></div>`,onSubmit:async f=>{const day=f.elements.day.value;if(!isDateStr(day)||day>today)throw Error('Ngày lập đơn không hợp lệ');if(day===original)return;await changeOrderDay(o.id,o.order_date,day);toast('Đã đổi ngày lập đơn');returnAfterSave();}});
   }
 
   async function onCancel() {

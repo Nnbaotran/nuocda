@@ -1,5 +1,6 @@
 // Thẻ "Công nợ": nợ đầu kỳ, phát sinh tăng (đơn ghi nợ), phát sinh giảm (khách trả), nợ cuối kỳ
 // theo khoảng ngày; ghi nhận khách trả nợ; huỷ phiếu thu nhập nhầm.
+import { debtOrderHref } from '../../lib/order-navigation.js';
 import { formatDateStr, todayVN } from '../../lib/dates.js';
 import { $, html, setHtml } from '../../lib/dom.js';
 import { formatSignedVND, formatVND, formatQty, groupThousands } from '../../lib/format.js';
@@ -102,7 +103,7 @@ export function renderDebtTab(panel, { customer }) {
                     ${r.kind === 'opening'
                       ? html`<p class="font-medium text-fg">Nợ cũ</p><p class="text-xs text-subtle">Khách nợ từ trước khi dùng app</p>`
                       : r.kind === 'order'
-                      ? html`<p class="font-medium text-fg">Đơn <a class="text-accent-ink hover:underline" href="#/don-hang/${r.id}">${r.code}</a></p>
+                      ? html`<p class="font-medium text-fg">Đơn <a class="text-accent-ink hover:underline" href="${debtOrderHref(customer.id,r.id)}">${r.code}</a></p>
                           <p class="text-xs text-subtle">Tổng ${formatVND(r.total)} · đã trả ${formatVND(r.paid)}</p>`
                       : html`<p class="font-medium text-fg">Khách trả nợ</p>
                           ${r.note ? html`<p class="text-xs text-subtle">${r.note}</p>` : ''}`}
