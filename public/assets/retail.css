@@ -71,7 +71,7 @@ html.lexuan-retail{
  .lexuan-retail .employee-actions>button{width:3.75rem;min-height:44px}
 }
 
-/* Retail R03: two customer columns, scoped to /v2/; all selection behavior stays unchanged. */
+/* Retail R05C: four customers per desktop row; retain readable two-column mobile cards. */
 .lexuan-retail .pos-customer-picker{max-width:56rem}
 .lexuan-retail .pos-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .lexuan-retail .pos-customer-grid>li{min-width:0;margin-block:0}
@@ -81,6 +81,13 @@ html.lexuan-retail{
 .lexuan-retail .pos-customer-info>span:first-child{white-space:normal;overflow-wrap:anywhere}
 .lexuan-retail .pos-customer-debt{grid-area:debt;display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;text-align:left;min-width:0;overflow-wrap:anywhere}
 .lexuan-retail .pos-customer-arrow{grid-area:arrow}
+@media(min-width:1024px){
+ .lexuan-retail .pos-customer-picker{max-width:100rem}
+ .lexuan-retail .pos-customer-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .lexuan-retail .pos-customer-card{gap:6px;padding:10px;min-height:82px}
+ .lexuan-retail .pos-customer-avatar{width:2rem;height:2rem;font-size:.9rem}
+ .lexuan-retail .pos-customer-info>span:first-child{line-height:1.3}
+}
 @media(max-width:767px){
  .lexuan-retail .pos-customer-grid{gap:8px}
  .lexuan-retail .pos-customer-card{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info arrow" "debt debt";padding:10px;gap:5px}

@@ -137,6 +137,19 @@ const base='http://localhost:5178';
    await pg.close();
   }await ctx.close();
  }
+ for(const width of [320,390,768,1024,1280,1920]){
+  const ctx=await setup(b,width);
+  for(const entry of ['/','/v2/']){
+   const pg=await ctx.newPage();await pg.goto(base+entry+'#/ban-hang');await pg.locator('.pos-customer-grid a[href="#/ban-hang/c1"]').waitFor();await pg.waitForFunction(()=>document.querySelector('.pos-customer-grid').innerText.includes('50.000'));
+   const expected=width>=1024?4:2;const cols=await pg.locator('.pos-customer-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);assert.equal(cols,expected);assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   const coords=await pg.locator('.pos-customer-grid > li').evaluateAll((es,n)=>es.slice(0,n+1).map(e=>e.getBoundingClientRect().top),expected);assert.ok(coords.slice(0,expected).every(y=>Math.abs(y-coords[0])<1));assert.ok(coords[expected]>coords[0]);
+   if(entry==='/'&&[390,1280].includes(width))await pg.screenshot({path:path.join(out,'pos-'+width+'.png'),fullPage:true});
+   await pg.locator('[data-q]').fill('Khách DEMO 02');await pg.locator('.pos-customer-grid a[href="#/ban-hang/c2"]').waitFor();await pg.waitForFunction(()=>document.querySelectorAll('.pos-customer-grid a').length===1);checks++;
+   await pg.goto(base+entry+'#/luong');await pg.locator('[data-close]').waitFor();assert.equal(await pg.locator('[data-advance]').count(),0);assert.equal(await pg.getByRole('heading',{name:'Ứng lương trong tháng'}).count(),0);assert.equal(await pg.locator('[data-del-advance]').count(),0);assert.match(await pg.locator('[data-body]').innerText(),/200.000/);
+   await pg.goto(base+entry+'#/luong/ung-luong');await pg.locator('[data-advance]').waitFor();assert.equal(await pg.getByRole('heading',{name:'Ứng lương trong tháng'}).count(),1);assert.equal(await pg.locator('[data-del-advance]').count(),1);checks++;
+   await pg.close();
+  }await ctx.close();
+ }
  for(const width of [320,390,1280,1920]){
   const ctx=await setup(b,width);
   for(const entry of ['/','/v2/']){

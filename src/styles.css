@@ -250,7 +250,7 @@
   .payroll-summary { display:grid; gap:.75rem; }
   .payroll-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
   .payroll-actions > button { min-width:0; padding-inline:.5rem; }
-  @media(min-width:1024px){ .payroll-summary {grid-template-columns:1fr auto;align-items:center;} .payroll-actions {grid-template-columns:repeat(4,auto);} }
+  @media(min-width:1024px){ .payroll-summary {grid-template-columns:1fr auto;align-items:center;} .payroll-actions {grid-template-columns:repeat(3,auto);} }
   .app-header.has-meta .header-title-group { display:flex; align-items:center; flex-wrap:wrap; gap:.125rem .5rem; }
   .app-header.has-meta .app-page-title { flex:0 1 auto; max-width:100%; }
   .header-customer-meta:not(.hidden) { display:flex; align-items:center; gap:.375rem; min-width:0; max-width:100%; font-size:.75rem; }

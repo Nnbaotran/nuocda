@@ -50,7 +50,6 @@ export function renderPayroll(root,{signal,advancesOnly=false}={}) {
     <div class="card payroll-summary p-3">
      <div class="min-w-0"><p class="text-xs text-muted">Tổng tiền chi trả lương cho nhân viên · đến ${formatDateStr(state.closeDate)}</p><p class="text-2xl font-bold tabular-nums">${money(payrollCashTotal(rows.filter(r=>r.can_close)))}</p><p class="text-xs text-muted" data-selected-total></p></div>
      <div class="payroll-actions">
-      <button class="btn-secondary" data-advance>Ứng lương</button>
       <button class="btn-secondary" data-history>Xem lại</button>
       <button class="btn-secondary" data-export>Xuất CSV</button>
       <button class="btn-primary" data-close disabled>Chốt lương</button>
@@ -68,11 +67,10 @@ export function renderPayroll(root,{signal,advancesOnly=false}={}) {
     </ul>`:html`<div class="table-wrap"><table class="table"><thead><tr><th>Chọn</th><th>Nhân viên / kỳ</th><th>Công</th><th class="text-right">Theo công</th><th class="text-right">Thưởng</th><th class="text-right">Phạt</th><th class="text-right">Ứng lương</th><th class="text-right">Số dư trước</th><th class="text-right">Thực lĩnh</th></tr></thead><tbody>
      ${rows.map(r=>html`<tr><td>${check(r)}</td><td class="font-medium">${r.employee_name}<span class="block text-xs text-muted">${period(r)}</span></td><td>${formatQty(r.work_units)}</td><td class="text-right">${money(r.base_pay)}</td><td class="text-right">${money(r.bonus)}</td><td class="text-right">${money(r.penalty)}</td><td class="text-right">${money(r.advance_amount)}</td><td class="text-right">${money(r.carry_in)}</td><td class="text-right font-bold">${netMoney(r.net_pay)}</td></tr>`)}
     </tbody></table></div>`}
-    <div class="card p-3 space-y-2"><p class="text-xs text-muted">Tháng xem thưởng/phạt và ứng lương (không giới hạn kỳ chốt lương)</p><div data-picker></div></div>
+    <div class="card p-3 space-y-2"><p class="text-xs text-muted">Tháng xem thưởng/phạt (không giới hạn kỳ chốt lương)</p><div data-picker></div></div>
     <div class="space-y-2"><div class="flex items-center justify-between"><h3 class="font-semibold">Thưởng / phạt trong tháng</h3><button class="btn-secondary" data-add-adj>${icon('plus','size-4')} Thêm</button></div>
      ${!state.adjustments.length?html`<p class="text-sm text-muted">Chưa có khoản thưởng/phạt.</p>`:html`<ul class="divide-y divide-fg/5 rounded-2xl bg-surface">${state.adjustments.map(a=>html`<li class="flex items-center gap-2 px-3 py-2"><div class="min-w-0 flex-1"><p class="font-medium">${a.employees?.name??''}</p><p class="text-xs text-muted">${formatDateStr(a.adj_date)} · ${a.reason}</p></div>${money(a.kind==='bonus'?a.amount:-Number(a.amount))}${locked(a.employee_id,a.adj_date)?html`<span class="text-xs text-muted">Đã chốt</span>`:html`<button class="btn-icon" data-del-adj="${a.id}" aria-label="Xóa khoản">${icon('trash')}</button>`}</li>`)}</ul>`}
     </div>
-    ${advanceList()}
    </div>`);
    mountMonthPicker($('[data-picker]',body),{value:state.ym,onChange:ym=>{state.ym=ym;void load();}});
    syncSelection();
