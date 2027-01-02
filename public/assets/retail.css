@@ -300,8 +300,6 @@ html.lexuan-retail{
 
 /* R05B directories: consistent cards, dense desktop table and mobile touch layout. */
 .lexuan-retail .directory-workbench{display:flex;flex-direction:column;gap:10px;min-width:0}
-.directory-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.directory-top .btn-primary{min-height:36px;margin-left:auto;padding-inline:15px}
 .lexuan-retail .directory-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;overflow:hidden}
 .directory-stat{padding:12px 14px;min-width:0;border-right:1px solid var(--retail-line);border-bottom:1px solid var(--retail-line)}
 .directory-stat:nth-child(even){border-right:0}.directory-stat:nth-last-child(-n+2){border-bottom:0}
@@ -319,6 +317,8 @@ html.lexuan-retail{
 .directory-search .input:focus{box-shadow:none}
 .directory-search:focus-within{border-color:var(--c-accent);box-shadow:0 0 0 2px #1557a226}
 .directory-toolbar .btn-secondary,.directory-toolbar .btn-icon{min-height:36px}
+.directory-toolbar .directory-create{margin-left:auto;min-height:36px;white-space:nowrap;padding-inline:15px}
+.directory-create-short{display:none}
 .directory-filter-panel{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;padding:10px 12px;border-bottom:1px solid var(--retail-line)}
 .directory-filter-panel[hidden]{display:none}
 .directory-filter-panel label{font-size:12px;min-width:170px}
@@ -348,8 +348,10 @@ html.lexuan-retail{
 .directory-mobile-list{padding:10px;display:grid;gap:8px;list-style:none}
 .directory-mobile-card{display:flex;align-items:flex-start;gap:8px;padding:10px!important;min-width:0}
 .directory-mobile-card strong,.directory-mobile-card span{overflow-wrap:anywhere}
-.employee-directory .directory-mobile-card{display:grid;grid-template-columns:auto minmax(0,1fr)}
-.employee-directory .directory-mobile-card .directory-actions{grid-column:1/-1;border-top:1px solid var(--retail-line);padding-top:6px}
+.employee-directory .directory-mobile-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.employee-directory .directory-mobile-card .directory-actions{grid-column:3;align-self:center;gap:3px}
+.employee-directory .directory-mobile-card .directory-actions button{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0}
+.employee-directory .directory-mobile-card .directory-edit-label{display:none}
 @media(min-width:768px){
  .lexuan-retail .directory-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
  .directory-stat{border-bottom:0}.directory-stat:nth-child(even){border-right:1px solid var(--retail-line)}.directory-stat:last-child{border-right:0}
@@ -358,19 +360,30 @@ html.lexuan-retail{
  .lexuan-retail .app-page:has(.directory-workbench){--app-page-top:calc(var(--app-header-height) + 10px);--app-page-bottom:10px;max-width:none;height:100dvh;min-height:0;display:flex;flex-direction:column}
  .lexuan-retail .app-page>div:has(>.directory-workbench){flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
  .directory-workbench{flex:1;min-height:0}
- .directory-top,.directory-kpis{flex-shrink:0}
+ .directory-kpis{flex-shrink:0}
  .directory-panel,.directory-list,.directory-table-scroll{flex:1;min-height:0}
 }
 @media(max-width:767px){
- .directory-top{justify-content:flex-end}.directory-top p{display:none}
  .directory-stat{padding:9px 10px}
  .directory-tabs{gap:10px;padding-inline:10px}
  .directory-tabs button{font-size:12px;padding-block:10px}
  .directory-toolbar{padding:8px;gap:6px}
  .directory-search{flex-basis:100%;max-width:none}
+ .customer-directory .directory-toolbar .directory-create,.employee-directory .directory-toolbar .directory-create{padding-inline:10px;min-height:36px;font-size:12px}
+ .directory-create-full{display:none}.directory-create-short{display:inline}
+ .employee-directory .directory-toolbar .btn-secondary{padding-inline:9px;font-size:12px}
  .directory-footer{justify-content:center;padding:8px}
  .directory-footer label{margin-right:auto}.directory-result-count{margin-left:auto}
  .directory-mobile-card .directory-avatar{width:32px;height:32px}
+}
+
+@media(max-width:360px){
+ .employee-directory .directory-toolbar{gap:4px}
+ .employee-directory .directory-toolbar .btn-secondary{padding-inline:6px;min-width:0;font-size:11px}
+ .employee-directory .directory-toolbar .btn-icon{width:32px;min-width:32px;padding:0}
+ .employee-directory .directory-toolbar .directory-create{min-width:0;padding-inline:7px}
+ .employee-directory .directory-mobile-card{gap:6px}
+ .employee-directory .directory-mobile-card .directory-actions button{width:36px}
 }
 
 /* Nhân viên group: independent child routes, keyboard-accessible disclosure. */

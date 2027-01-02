@@ -113,6 +113,9 @@ const base='http://localhost:5178';
    const pg=await ctx.newPage();await pg.goto(base+entry+'#/khach-hang');await pg.locator('.customer-directory [data-list] a[href="#/khach-hang/c1"]').waitFor();
    await pg.waitForFunction(()=>document.querySelector('[data-directory-stats]').innerText.includes('50.000'));
    assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.match(await pg.locator('[data-directory-stats]').innerText(),/18/);
+   assert.equal(await pg.getByText('Quản lý hồ sơ và công nợ khách hàng',{exact:true}).count(),0);
+   const ca=pg.locator('.customer-directory .directory-toolbar [data-add]');assert.equal(await ca.count(),1);const caBox=await ca.boundingBox(),cfBox=await pg.locator('.customer-directory [data-filter-toggle]').boundingBox(),ctBox=await pg.locator('.customer-directory .directory-toolbar').boundingBox();assert.ok(caBox.x>cfBox.x);assert.ok(Math.abs(caBox.y-cfBox.y)<=2);assert.ok(ctBox.x+ctBox.width-caBox.x-caBox.width<=15);
+   await ca.click();await pg.getByRole('dialog',{name:'Thêm khách – Bước 1/2: Thông tin'}).waitFor();await pg.locator('.modal-panel [data-close]').first().click();await pg.locator('.modal-panel').waitFor({state:'hidden'});
    await pg.locator('[data-status-tab=all]').click();assert.equal(await pg.locator('[data-count]').innerText(),'18 khách');
    await pg.screenshot({path:path.join(out,(entry==='/v2/'?'v2-customers-':'customers-')+width+'.png'),fullPage:true});
    await pg.locator('[data-dir-page-to=last]').click();assert.match(await pg.locator('[data-pager]').innerText(),/2 \/ 2/);
@@ -122,6 +125,11 @@ const base='http://localhost:5178';
    await pg.locator('[data-reset]').click();assert.equal(await pg.locator('[data-debt]').inputValue(),'all');checks++;
    await pg.goto(base+entry+'#/nhan-vien');await pg.locator('.employee-directory [data-edit=e1]').waitFor();await pg.waitForFunction(()=>document.querySelector('[data-directory-stats]').innerText.includes('200.000'));
    assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   assert.equal(await pg.getByText('Quản lý nhân sự, mức lương và chấm công',{exact:true}).count(),0);
+   const ea=pg.locator('.employee-directory .directory-toolbar [data-add]');assert.equal(await ea.count(),1);const eaBox=await ea.boundingBox(),etBox=await pg.locator('.employee-directory .directory-toolbar').boundingBox();assert.ok(etBox.x+etBox.width-eaBox.x-eaBox.width<=15);
+   if(width>=1280||width<768){const eFilter=await pg.locator('.employee-directory .directory-toolbar a[href="#/cham-cong"]').boundingBox();assert.ok(Math.abs(eaBox.y-eFilter.y)<=2);}
+   if(width<768){const card=pg.locator('.employee-directory .directory-mobile-card').first();const cb=await card.boundingBox(),edit=await card.locator('[data-edit]').boundingBox(),del=await card.locator('[data-delete]').boundingBox(),info=await card.locator('span.flex-1').boundingBox();assert.ok(edit.x>=info.x+info.width-1);assert.ok(del.x>edit.x);assert.ok(Math.abs(edit.y-del.y)<=1);assert.ok(del.x+del.width<=cb.x+cb.width);assert.ok(edit.y>=cb.y&&edit.y+edit.height<=cb.y+cb.height);}
+   await ea.click();await pg.getByRole('dialog',{name:'Thêm nhân viên'}).waitFor();await pg.locator('.modal-panel [data-close]').first().click();await pg.locator('.modal-panel').waitFor({state:'hidden'});
    await pg.locator('[data-status-tab=all]').click();assert.equal(await pg.locator('[data-count]').innerText(),'17 người');
    await pg.screenshot({path:path.join(out,(entry==='/v2/'?'v2-employees-':'employees-')+width+'.png'),fullPage:true});
    await pg.locator('[data-dir-page-to=last]').click();assert.match(await pg.locator('[data-pager]').innerText(),/2 \/ 2/);
